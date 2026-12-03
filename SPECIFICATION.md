@@ -383,6 +383,8 @@ src/
     agamaClient.ts        # typed calls of §2.1, Problem Details parsing, timeouts (AbortController)
     types.ts              # Status, SystemInfo subset, Issue, Question, Problem, …
     probe.ts              # connection diagnosis (§7.2.3)
+    probeScheduler.ts     # when probes run (§7.2.1), at most 6 at a time, fast re-probe (§7.2.2)
+    localNetwork.ts       # the local-network permission (§4.1)
     eventStream.ts        # WebSocket per instance: connect, reconnect, event → query invalidation (§7.7.3)
   model/
     instance.ts           # Instance, ConnectionState, derived InstanceStatus
@@ -391,14 +393,16 @@ src/
     status.ts             # Status + issues → InstanceStatus (§7.4)
     addresses.ts          # URL normalisation, next-free-name suggestion, IP selection
   store/
-    instances.ts, profiles.ts, credentials.ts, settings.ts, persistence.ts (versioning/migration)
+    instances.ts, connections.ts (runtime state), notifications.ts, profiles.ts, credentials.ts,
+    settings.ts, persistence.ts (versioning/migration)
   components/
     instances/ (InstanceTable, AddInstanceWizard, InstanceDetailsDrawer, HardwareSummary,
                 ProgressCell, CertificateTrustStep, LoginDialog, InstallConfirmDialog, …)
     profiles/  (ProfileList, ProfileEditor, ImportProfile, LoadProfileDialog)
     settings/  (SettingsPage, KnownPasswords)
     common/    (CopyableCode, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
-  utils/ (redact.ts, bytes.ts, jwt.ts, uuid.ts)
+  utils/ (redact.ts, bytes.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
+  services.tsx            # creates the stores and the scheduler, provided via React context
 tests/e2e/ …, tests/mock-agama/ …
 ```
 
@@ -536,7 +540,11 @@ The **Add instance** button opens a PatternFly modal wizard with these steps:
    * Validation: syntactically valid host or IP. The URL must not already be registered (comparison
      against all known addresses of all instances).
    * The **CORS note** (§7.1.2) is always visible in this step.
-2. **Trust certificate** (§7.2.2). This step is skipped automatically if the probe already succeeds.
+2. **Connection**: the result of the diagnosis (§7.2.3) with its message and actions (§10): the
+   certificate trust flow (§7.2.2) for `unreachableOrUntrusted`, the boot parameter for
+   `corsNotEnabled`. While the step is shown, the instance is re-probed every 2 s. The wizard
+   advances by itself as soon as `/api/ping` works with CORS, so the step is skipped when the first
+   probe already succeeds.
 3. **Log in** (§7.3). Skipped if a known password works. The user may also choose **Log in later**.
 4. **Summary**: the hostname, both addresses (§7.2.4) and the status. Finish.
 
@@ -566,8 +574,9 @@ parameters?" expands an inline help: edit the GRUB entry with `e`, append the pa
 * The candidates are `https://agama.local`, `https://agama-2.local`, `https://agama-3.local`, and so
   on. (There is no `agama-1`. This matches Avahi's conflict renaming.)
 * The suggestion is the first candidate **not used** by any registered instance. A candidate counts
-  as used if it equals any `InstanceAddress.url` of any instance, or if `<hostname>.local` of any
-  connected instance equals it.
+  as used if its host equals the host of any `InstanceAddress.url` of any instance (with any port:
+  `https://agama.local:9443` uses `agama.local`), or if `<hostname>.local` of any instance's last
+  known host name equals it.
 * Implemented as a pure function `suggestNextUrl(instances): string` with unit tests.
 
 #### 7.1.4 Deduplication
@@ -1346,7 +1355,8 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
 "untrusted certificate" path.
 
 1. Empty state shows the CORS note with the correct origin. Copy works.
-2. Add `https://agama.local` (mapped to the mock): the suggestion is `agama.local`, and the next
+2. Add `https://agama.local` (resolved to the loopback address in both browsers, so no real
+   instance on the network is reached): the suggestion is `agama.local`, and the next
    suggestion is `agama-2.local`.
 3. Untrusted certificate → the state message and the "Open to accept" button.
 4. CORS disabled on the mock → `corsNotEnabled` message.

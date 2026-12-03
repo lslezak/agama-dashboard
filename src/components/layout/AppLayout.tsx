@@ -14,6 +14,7 @@ import {
 } from "@patternfly/react-core";
 import { Link, Outlet, useLocation } from "react-router";
 import { t } from "../../utils/i18n";
+import { Notifications } from "../common/Notifications";
 
 const NAV_ITEMS = [
   { to: "/instances", label: () => t("Instances") },
@@ -59,6 +60,7 @@ export function AppLayout() {
     // Desktop only (minimum width 1280 px, §1.3): the sidebar is always open, no toggle.
     <Page masthead={masthead} sidebar={sidebar} mainContainerId="main-content">
       <Outlet />
+      <Notifications />
     </Page>
   );
 }

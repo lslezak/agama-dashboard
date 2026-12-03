@@ -6,6 +6,11 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const DASHBOARD_PORT = 4173;
 const isCI = Boolean(process.env["CI"]);
+/**
+ * The suggested instance names resolve to the loopback address, where nothing listens on port 443,
+ * so tests never reach a real Agama announced on the local network.
+ */
+const MDNS_NAMES = ["agama.local", "agama-2.local", "agama-3.local"];
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -24,11 +29,21 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 800 },
+        launchOptions: {
+          args: [`--host-resolver-rules=${MDNS_NAMES.map((n) => `MAP ${n} 127.0.0.1`).join(", ")}`],
+        },
+      },
     },
     {
       name: "firefox",
-      use: { ...devices["Desktop Firefox"], viewport: { width: 1280, height: 800 } },
+      use: {
+        ...devices["Desktop Firefox"],
+        viewport: { width: 1280, height: 800 },
+        launchOptions: { firefoxUserPrefs: { "network.dns.localDomains": MDNS_NAMES.join(",") } },
+      },
     },
   ],
   webServer: [

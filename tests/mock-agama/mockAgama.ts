@@ -843,9 +843,12 @@ export class MockAgama {
         case "POST /__control/questions/delete":
           this.deleteQuestion(object["id"] as number);
           return reply(200, {});
-        case "POST /__control/mode":
-          this.setMode(object["mode"] as Mode);
+        case "POST /__control/mode": {
+          // Answer first: "down" destroys every connection, including this one.
+          const mode = object["mode"] as Mode;
+          res.once("finish", () => this.setMode(mode));
           return reply(200, {});
+        }
         case "POST /__control/ws/drop":
           this.dropSockets();
           return reply(200, {});

@@ -1,0 +1,161 @@
+/**
+ * HTTP client for one Agama instance (SPECIFICATION.md §5.3, §5.4): Bearer authentication,
+ * timeouts and Problem Details. M1 needs only the unauthenticated ping and the token check; the
+ * other calls of §2.1 are added with the features that use them.
+ */
+
+/** RFC 9457 Problem Details, as Agama sends them (§2.1). */
+export interface Problem {
+  type?: string;
+  title?: string;
+  detail?: string;
+  status?: number;
+  errors?: string[];
+}
+
+export type ApiErrorKind = "network" | "timeout" | "http" | "unexpected";
+
+export class ApiError extends Error {
+  constructor(
+    readonly kind: ApiErrorKind,
+    message: string,
+    readonly status?: number,
+    readonly problem?: Problem,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export const DEFAULT_TIMEOUT_MS = 10_000;
+/** For `profile/evaluate`, `PUT`/`PATCH /api/config` and `action` (§5.4) */
+export const LONG_TIMEOUT_MS = 60_000;
+
+/**
+ * The only request headers the dashboard sets. Agama with A1 allows exactly these in CORS
+ * preflights; any other custom header fails with a network error (§2.3).
+ */
+export const ALLOWED_REQUEST_HEADERS = ["authorization", "content-type", "accept-language"];
+
+export interface RequestOptions {
+  body?: unknown;
+  timeoutMs?: number;
+  /** Send the Bearer token (default true) */
+  auth?: boolean;
+}
+
+export interface AgamaClientOptions {
+  fetch?: typeof fetch;
+  /** The browser language, so Agama translates step and issue texts (§8.4) */
+  language?: () => string;
+}
+
+function parseProblem(value: unknown): Problem | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const v = value as Record<string, unknown>;
+  const text = (key: string) => (typeof v[key] === "string" ? v[key] : undefined);
+  const problem: Problem = {};
+  const type = text("type");
+  const title = text("title");
+  const detail = text("detail");
+  if (type !== undefined) problem.type = type;
+  if (title !== undefined) problem.title = title;
+  if (detail !== undefined) problem.detail = detail;
+  if (typeof v["status"] === "number") problem.status = v["status"];
+  if (Array.isArray(v["errors"])) problem.errors = v["errors"].map(String);
+  return problem;
+}
+
+export class AgamaClient {
+  private readonly fetchImpl: typeof fetch;
+  private readonly language: () => string;
+
+  constructor(
+    readonly baseUrl: string,
+    private readonly getToken: () => string | undefined,
+    options: AgamaClientOptions = {},
+  ) {
+    this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
+    this.language = options.language ?? (() => navigator.language);
+  }
+
+  /** Sends a request; network failures and timeouts become an {@link ApiError}. */
+  async request(method: string, path: string, options: RequestOptions = {}): Promise<Response> {
+    const { body, timeoutMs = DEFAULT_TIMEOUT_MS, auth = true } = options;
+    const headers: Record<string, string> = { "Accept-Language": this.language() };
+    const token = auth ? this.getToken() : undefined;
+    if (token !== undefined) headers["Authorization"] = `Bearer ${token}`;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    try {
+      return await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method,
+        headers,
+        mode: "cors",
+        credentials: "omit",
+        signal: controller.signal,
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    } catch {
+      throw timedOut
+        ? new ApiError("timeout", `No response from instance within ${timeoutMs / 1000} s`)
+        : new ApiError("network", "Network error");
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Throws an {@link ApiError} with the Problem Details of a non-2xx response. */
+  async ensureOk(response: Response): Promise<Response> {
+    if (response.ok) return response;
+    let problem: Problem | undefined;
+    try {
+      problem = parseProblem(await response.json());
+    } catch {
+      problem = undefined;
+    }
+    throw new ApiError(
+      "http",
+      problem?.title ?? `HTTP ${response.status}`,
+      response.status,
+      problem,
+    );
+  }
+
+  /** `GET /api/ping` (no authentication): true if the body is Agama's `{"status":"success"}`. */
+  async ping(timeoutMs?: number): Promise<boolean> {
+    const response = await this.request("GET", "/api/ping", {
+      auth: false,
+      ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    });
+    if (!response.ok) return false;
+    try {
+      const body = (await response.json()) as unknown;
+      return (
+        typeof body === "object" &&
+        body !== null &&
+        (body as Record<string, unknown>)["status"] === "success"
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  /** `GET /api/auth` with the Bearer token: whether the token is still valid. */
+  async checkAuth(timeoutMs?: number): Promise<boolean> {
+    const response = await this.request(
+      "GET",
+      "/api/auth",
+      timeoutMs === undefined ? {} : { timeoutMs },
+    );
+    if (response.status === 401) return false;
+    await this.ensureOk(response);
+    return true;
+  }
+}
