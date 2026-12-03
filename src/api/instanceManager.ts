@@ -178,6 +178,12 @@ export class InstanceManager {
     return this.o.sessions.getState().sessions[id]?.expiresAt;
   }
 
+  /** A client for the instance's active address with its session, for one-off calls (§7.8). */
+  api(id: string): AgamaClient | undefined {
+    const instance = this.instance(id);
+    return instance ? this.client(id, instance.activeAddress) : undefined;
+  }
+
   private client(id: string, address: string): AgamaClient {
     return new AgamaClient(
       address,

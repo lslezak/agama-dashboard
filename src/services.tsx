@@ -27,6 +27,8 @@ import {
   type InstancesState,
 } from "./store/instances";
 import { createNotificationsStore, type NotificationsState } from "./store/notifications";
+import { createProfilesStore, PROFILES_KEY, type ProfilesState } from "./store/profiles";
+import { loadProfiles } from "./model/profile";
 import { clearStoredData, isQuotaError, persistStore } from "./store/persistence";
 import {
   bindSessionStorage,
@@ -48,6 +50,7 @@ export interface Services {
   connections: StoreApi<ConnectionsState>;
   notifications: StoreApi<NotificationsState>;
   settings: StoreApi<SettingsState>;
+  profiles: StoreApi<ProfilesState>;
   sessions: StoreApi<SessionsState>;
   /** Memory only (§9.2) */
   credentials: StoreApi<CredentialsState>;
@@ -83,6 +86,7 @@ export function createServices(options: ServicesOptions = {}): Services {
   const connections = createConnectionsStore();
   const notifications = createNotificationsStore();
   const settings = createSettingsStore(storage ?? undefined);
+  const profiles = createProfilesStore(storage ? { storage } : {});
   const credentials = createCredentialsStore();
   const queryClient = options.queryClient ?? createQueryClient();
 
@@ -142,6 +146,14 @@ export function createServices(options: ServicesOptions = {}): Services {
           target: win,
           onWriteError: saveError(t("Cannot save the settings")),
         }),
+        persistStore(profiles, {
+          storage,
+          key: PROFILES_KEY,
+          select: (state) => state.profiles,
+          load: (stored) => ({ profiles: loadProfiles(stored) }),
+          target: win,
+          onWriteError: saveError(t("Cannot save the profiles")),
+        }),
       );
     }
     const sessionStorages = [storage, tabStorage].filter((s): s is Storage => s !== null);
@@ -193,6 +205,7 @@ export function createServices(options: ServicesOptions = {}): Services {
     connections,
     notifications,
     settings,
+    profiles,
     sessions,
     credentials,
     queryClient,
@@ -237,6 +250,10 @@ export function useNotifications<T>(selector: (state: NotificationsState) => T):
 
 export function useSettings<T>(selector: (state: SettingsState) => T): T {
   return useStore(useServices().settings, selector);
+}
+
+export function useProfiles<T>(selector: (state: ProfilesState) => T): T {
+  return useStore(useServices().profiles, selector);
 }
 
 export function useCredentials<T>(selector: (state: CredentialsState) => T): T {

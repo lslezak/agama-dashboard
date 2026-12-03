@@ -9,3 +9,4 @@ tests/mock-agama/fixtures/
 # Hand-wrapped prose; reformatting would only add diff noise
 SPECIFICATION.md
 .devcontainer/
+src/assets/agama/

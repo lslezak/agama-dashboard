@@ -2,7 +2,7 @@
  * HTTP client for one Agama instance (SPECIFICATION.md §5.3, §5.4): Bearer authentication,
  * timeouts and Problem Details.
  */
-import { isIssueList, isQuestionList, isStatus, isSystemInfo } from "./types";
+import { isIssueList, isJsonObject, isQuestionList, isStatus, isSystemInfo } from "./types";
 
 /** RFC 9457 Problem Details, as Agama sends them (§2.1). */
 export interface Problem {
@@ -164,6 +164,33 @@ export class AgamaClient {
   getIssues = () => this.getJson("/api/issues", isIssueList);
   getQuestions = () => this.getJson("/api/questions", isQuestionList);
   getSystem = () => this.getJson("/api/system", isSystemInfo);
+  /** `GET /api/config`: the user configuration, as a profile would set it (§7.8.2) */
+  getConfig = () => this.getJson("/api/config", isJsonObject);
+
+  /**
+   * `POST /api/private/profile/evaluate`: evaluates Jsonnet **on the instance**, with its
+   * `hw.libsonnet` (§2.1). Returns the JSON text; a Jsonnet error is an {@link ApiError} (400)
+   * whose `problem.detail` holds the message.
+   */
+  async evaluateProfile(jsonnet: string): Promise<string> {
+    const response = await this.ensureOk(
+      await this.request("POST", "/api/private/profile/evaluate", {
+        body: { profile: jsonnet },
+        timeoutMs: LONG_TIMEOUT_MS,
+      }),
+    );
+    return response.text();
+  }
+
+  /**
+   * `POST /api/private/profile/validate`: validates JSON text against the instance's own schema.
+   * Invalid profiles are an {@link ApiError} (400) with the messages in `problem.errors`.
+   */
+  async validateProfile(json: string): Promise<void> {
+    await this.ensureOk(
+      await this.request("POST", "/api/private/profile/validate", { body: { profile: json } }),
+    );
+  }
 
   /**
    * `POST /api/auth`: returns the token. A wrong password is an {@link ApiError} with status 401.

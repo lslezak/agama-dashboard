@@ -19,7 +19,15 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true
+    "exactOptionalPropertyTypes": true,
+
+    // Monaco 0.58's package exports hide the deep path that the type declarations of
+    // @patternfly/react-code-editor and @monaco-editor/react import (types only).
+    "paths": {
+      "monaco-editor/esm/vs/editor/editor.api": [
+        "./node_modules/monaco-editor/esm/vs/editor/editor.api.d.ts"
+      ]
+    }
   },
   "include": ["src"]
 }

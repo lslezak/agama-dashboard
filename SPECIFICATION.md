@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **In implementation**: M0, M1 and M2 done (2026-12-03), next M3 (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
+| Status | **In implementation**: M0, M1 and M2 done (2026-12-03), M3 implemented and waiting for CI (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
 | Date | 2026-12-03 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
@@ -366,7 +366,7 @@ wildcard.
 | Build | Vite | Simple static build. Uses Vite's `?worker` imports for the Monaco workers. |
 | Server state | TanStack Query v5 (one query namespace per instance) | Caching, invalidation driven by WebSocket events, retries. Agama uses it too. No `refetchInterval` anywhere. |
 | Local state | Zustand with a persistence middleware writing to localStorage | Small, testable |
-| Editor | Monaco via `@patternfly/react-code-editor`, **bundled locally** (configure `@monaco-editor/react`'s `loader.config({ monaco })`). By default it loads from a CDN, which is **forbidden** here. | JSON schema validation, syntax highlighting |
+| Editor | Monaco via `@patternfly/react-code-editor`, **bundled locally** (configure `@monaco-editor/react`'s `loader.config({ monaco })`). By default it loads from a CDN, which is **forbidden** here. Only the JSON language service and the editor worker are bundled: Vite aliases replace Monaco's CSS, HTML and TypeScript services and its LSP client with an empty module, which keeps the lazily loaded editor chunk at about 1.1 MB gzipped. Jsonnet gets a small Monarch tokenizer (highlighting only). | JSON schema validation, syntax highlighting |
 | JSON Schema | Bundled copy of Agama's `config.schema.json` for editor hints. Authoritative validation happens on the instance (§7.8.5). | Works offline |
 | Routing | `react-router` in hash mode (`#/instances`) | Works on any static server without rewrites |
 | Unit tests | Vitest + React Testing Library + MSW (Mock Service Worker) | Fast. MSW mocks the Agama API. |
@@ -388,9 +388,10 @@ src/
     eventStream.ts        # one event WebSocket: open with timeout, parse and validate messages (§2.4)
     instanceManager.ts    # per instance: logins, event stream, initial sync, status from events,
                           # coalesced refetches, reconnect, liveness, token expiry, addresses (§7.2–§7.7)
+    profileCheck.ts       # evaluate Jsonnet, parse, validate on an instance (§7.8.5, steps 4.2–4.4)
   model/
     instance.ts           # Instance, ConnectionState, derived InstanceStatus
-    profile.ts            # Profile, format detection
+    profile.ts            # Profile, format detection, names, bundles
     hardware.ts           # SystemInfo → HardwareSummary
     status.ts             # Status + issues → InstanceStatus (§7.4)
     addresses.ts          # URL normalisation, next-free-name suggestion, IP selection
@@ -401,10 +402,16 @@ src/
   components/
     instances/ (InstanceTable, AddInstanceWizard, InstanceDetails (drawer), InstanceStatusCell,
                 ConnectionStatus, LoginDialog, InstallConfirmDialog, …)
-    profiles/  (ProfileList, ProfileEditor, ImportProfile, LoadProfileDialog)
+    profiles/  (ProfilesPage, ProfileDialogs (new, import conflicts, delete), ProfileEditorPage,
+                ValidateOnInstanceDialog, useProfileFiles (upload and bundle import),
+                LoadProfileDialog (M4),
+                editor/ (monaco.ts: bundled Monaco, workers and schema; jsonnet.ts: highlighting;
+                         ProfileCodeEditor; monacoUnused.ts: stub for the aliased services))
     settings/  (SettingsPage, KnownPasswords)
     common/    (CorsNote, PasswordInput, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
   utils/ (redact.ts, errors.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
+  assets/agama/           # bundled copies of Agama's config.schema.json and example profiles,
+                          # with their provenance in README.md
   services.tsx            # creates the stores, the query client, the instance manager and the
                           # scheduler, provided via React context
   test/                   # test setup and an in-memory fake Agama (fetch + WebSocket)
@@ -953,8 +960,8 @@ dashboard is out of scope for v1.
 #### 7.8.1 Library
 
 The **Profiles** page is a PatternFly table (or a card view toggle) with these columns: Name ·
-Format (JSON or Jsonnet) · Size · Last modified · Actions (Edit, Duplicate, Export, Load into…,
-Delete).
+Format (JSON or Jsonnet) · Size · Description · Last modified · Actions (Edit, Duplicate, Export,
+Load into… (M4), Delete).
 
 * Search by name. Sort by name or date.
 * Bulk delete with confirmation.
@@ -978,6 +985,7 @@ Delete).
     first, e.g. on a running Agama: `agama config generate profile.xml > profile.json`, then upload
     the JSON." Agama's `/api/private/profile/autoyast` endpoint is not used.
   * The name defaults to the file name without extension, with ` (2)` appended on collision.
+  * An uploaded `.json` file that is a profile bundle (below) is imported as a bundle.
 * **Import/export of the library**: export all (or selected) profiles as a single
   `agama-dashboard-profiles.json` bundle `{ version: 1, profiles: Profile[] }`. Importing such a
   bundle merges it, and asks per conflict: keep both, replace or skip. Single-profile export
@@ -1504,7 +1512,7 @@ Where each user-facing feature and constraint is specified.
 | M0 | Project scaffold, CI, mock Agama server with A1/A2 behaviour and legacy mode. (A1 and A2 are done, §3.) | CI green | ✔ Done (2026-12-03) |
 | M1 | Instance registry, Add wizard, URL suggestion, CORS note, probe and diagnosis, certificate flow | E2E 1–4 | ✔ Done (2026-12-03). The wizard's login step (§7.1.1, step 3) comes with M2. |
 | M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 | ✔ Done (2026-12-03). Instance deduplication (§7.1.4) is not part of M2. |
-| M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | |
+| M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | Implemented (2026-12-03), waiting for CI. "Load into…" (§7.8.5) comes with M4; the card view is not implemented. |
 | M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | |
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | |
 | M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | |

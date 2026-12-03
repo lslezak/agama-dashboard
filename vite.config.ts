@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 
 /**
  * Content Security Policy of the built app (SPECIFICATION.md §9.1).
@@ -37,10 +38,23 @@ function cspPlugin(): Plugin {
   };
 }
 
+/**
+ * Monaco's main entry registers every language service. Only JSON is used (§7.8.3); the others
+ * are replaced by an empty module, so their workers are not bundled.
+ */
+const MONACO_UNUSED = fileURLToPath(
+  new URL("./src/components/profiles/editor/monacoUnused.ts", import.meta.url),
+);
+const monacoAliases = [
+  /^\.\/languages\/features\/(css|html|typescript)\/register\.js$/,
+  /^\.\.\/external\/monaco-lsp-client\/out\/index\.js$/,
+].map((find) => ({ find, replacement: MONACO_UNUSED }));
+
 export default defineConfig({
   // Relative asset paths: the app is served from a sub-path on GitHub Pages (§4.1).
   base: "./",
   plugins: [react(), cspPlugin()],
+  resolve: { alias: monacoAliases },
   build: {
     // Inline assets would need a looser CSP (data: in font-src); keep everything as files.
     assetsInlineLimit: 0,

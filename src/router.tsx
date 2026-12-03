@@ -13,6 +13,13 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to="/instances" replace /> },
       { path: "instances", element: <InstancesPage /> },
       { path: "profiles", element: <ProfilesPage /> },
+      {
+        // Monaco is large: the editor is loaded only when opened (§11).
+        path: "profiles/:id",
+        lazy: async () => ({
+          Component: (await import("./components/profiles/ProfileEditorPage")).ProfileEditorPage,
+        }),
+      },
       { path: "settings", element: <SettingsPage /> },
       { path: "*", element: <Navigate to="/instances" replace /> },
     ],

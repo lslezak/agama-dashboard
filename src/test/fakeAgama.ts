@@ -66,6 +66,7 @@ export interface FakeInstance {
   issues: Issue[];
   questions: Question[];
   system: Json;
+  config: Json;
   sockets: FakeSocket[];
   /** "METHOD /path" of every request that reached the instance */
   requests: string[];
@@ -91,6 +92,7 @@ export class FakeAgama {
       issues: [],
       questions: [],
       system: {},
+      config: {},
       sockets: [],
       requests: [],
       ...patch,
@@ -158,6 +160,8 @@ export class FakeAgama {
         return json(instance.questions);
       case "/api/system":
         return json(instance.system);
+      case "/api/config":
+        return json(instance.config);
       default:
         return json({ title: "Not Found" }, 404);
     }

@@ -49,6 +49,11 @@ export interface AgamaEvent {
 /** `GET /api/system` is large and loosely typed; only the parts used are read, defensively. */
 export type SystemInfo = Record<string, unknown>;
 
+/** A JSON object, e.g. the configuration of `GET /api/config` */
+export function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return isObject(value);
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
