@@ -799,14 +799,17 @@ one that also includes A1 and A2 (§3). It is detected by behaviour (§7.2.3, st
 Built from `GET /api/system` once after login, on **Refresh**, and on `SystemChanged` events. The
 pure function `toHardwareSummary(system)` follows the mapping in §2.1.
 
-* **Instance table columns:** Model · CPU · RAM (binary units, `4 GiB`) · Disks (`1 × 32 GiB`, or
-  `3 disks: 2 × 512 GiB, 1 × 1 TiB`) · NICs (count).
+* **Instance table:** one **Hardware** column lists, one per line with the term on the left:
+  Model · CPU (cut with an ellipsis, at least 8rem wide, the full name on hover) · RAM (binary
+  units, `4 GiB`) · Disks (`1 × 32 GiB`, or `3 disks: 2 × 512 GiB, 1 × 1 TiB`) · Network (the
+  interfaces by type, in order of appearance: `1 × ethernet`, `2 × ethernet, 1 × wireless`).
+  Without any hardware data (never connected) the cell shows "–".
 * **Details drawer:** per disk name, size, vendor/model and bus; per NIC name, type, MAC, IP
   addresses and state; plus the full CPU string.
 * Missing fields show "–". The last summary is cached in `lastKnown` and shown greyed out when the
   instance is offline.
 * **Disks before a product is selected:** Agama probes storage only after product selection, so
-  `/api/system` has no `storage` on a fresh instance (§2.1). The Disks column then shows an info
+  `/api/system` has no `storage` on a fresh instance (§2.1). The Disks line then shows an info
   icon (ⓘ) with the tooltip "Disks are detected after a product is selected" (also as
   screen-reader text). The `SystemChanged` event that
   follows product selection refetches the system (§7.7.3), which fills it in.
@@ -818,6 +821,9 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
   Without a token, open `<activeAddress>/`.
   * Note: the token appears in that tab's URL only for the redirect. It is never logged by the
     dashboard. This is acceptable because the token is not the password and expires in 24 h.
+* Entry points: **Open UI** in the row menu, and a monitor icon right of the instance name in the
+  Instance column (tooltip "Open UI in a new tab", accessible name "Open UI of <name> in a new
+  tab").
 * Embedding the Agama UI in an iframe is out of scope (§2.7).
 
 ### 7.7 Installation
@@ -863,10 +869,6 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
 
 * The instance row shows a PatternFly `Progress` component with the percentage and step text, plus
   the detail text in small type.
-* The details drawer shows the manager step list (`steps[]`) as a `ProgressStepper` (current, done
-  and pending), like the Agama UI, plus the current step of the other areas (software, storage).
-  Agama drops the progress when the installation ends, so afterwards the tab says "The installation
-  has finished" (or failed).
 * An aggregate header ("2 installing · 1 installed · 1 failed") summarises all instances.
 * `failed`: a red badge, with links to **Open UI** and **Download logs**
   (`GET /api/private/download_logs`, saved as a file via a Blob, for convenience). The file is
@@ -1195,25 +1197,29 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 ┌ Instances ─────────────────────────────────────────────────────────────────────────────┐
 │ [Add instance] [Log in…] [Load profile…] [Install] [⋮]               🔎 filter  │ 2 installing │
 ├──┬──────────────────────────┬────────────────────┬──────────────┬──────────┬─────┬──────┬───┤
-│☐ │ Instance                 │ Status             │ Model        │ CPU      │ RAM │Disks │NIC│
-├──┼──────────────────────────┼────────────────────┼──────────────┼──────────┼─────┼──────┼───┤
-│☐ │ agama-test               │ ● Ready to install │ innotek 1.2  │ Ryzen 9… │4 GiB│1×32G │ 1 │
-│  │ agama.local · 192.168.1.113                   │              │          │     │      │   │
-│☐ │ lab-node-2               │ ▓▓▓▓▓░░ 63 % Installing software  (pkg 412/980)  …      │   │
-│  │ agama-2.local · 192.168.1.120                 │              │          │     │      │   │
-│☐ │ agama-3.local            │ ⚠ Certificate not trusted or offline  [Open to accept] [Retry]│
-└──┴──────────────────────────┴────────────────────┴──────────────┴──────────┴─────┴──────┴───┘
+│☐ │ Instance                 │ Status             │ Hardware                               │   │
+├──┼──────────────────────────┼────────────────────┼────────────────────────────────────────┼───┤
+│☐ │ agama-test 🖥             │ ● Ready to install │ Model    innotek GmbH 1.2              │ ⋮ │
+│  │ agama.local · 192.168.1.113                   │ CPU      AMD Ryzen 9 7950X3D…          │   │
+│  │                          │                    │ RAM      4 GiB                         │   │
+│  │                          │                    │ Disks    1 × 32 GiB                    │   │
+│  │                          │                    │ Network  1 × ethernet                  │   │
+│☐ │ lab-node-2 🖥             │ ▓▓▓▓▓░░ 63 % Installing software │ Model    …                │ ⋮ │
+│☐ │ agama-3.local 🖥          │ ⚠ Certificate not trusted or offline  [Open to accept] [Retry] │
+└──┴──────────────────────────┴────────────────────┴────────────────────────────────────────┴───┘
    Row actions (kebab): Open UI ▸ new tab | Log in / Log out | Load profile… | Install |
                         Reboot/Power off | Refresh | Details | Rename | Remove
 ```
 
 * Selecting a row opens the **details drawer** with these tabs: Overview (addresses, status, issues,
-  questions), Hardware, Configuration (read-only `GET /api/config` viewer and "Save as profile"),
-  and Progress.
+  questions), Hardware, and Configuration (read-only `GET /api/config` viewer and "Save as
+  profile"). The installation progress is shown only in the Status column (§7.7.2).
 * Profile rows dragged from the side panel ("Profiles" quick list on the right of the Instances
   page, shown when profiles exist, hidden and shown with "Hide profiles" / "Show profiles") can be
-  dropped onto instance rows. Each entry also has a "Load…" button that opens the Load dialog for
-  the selected instances (the keyboard alternative).
+  dropped onto instance rows. When the table and the panel do not fit side by side, the panel
+  moves below the table instead of making the page scroll sideways. Hovering an entry shows the
+  profile's description in a tooltip on its left (hidden when the drag starts). Without a mouse,
+  "Load profile…" in the toolbar (for the selected instances) or in the row menu does the same.
 * **Filter:** the search field above the table matches the label, the host name and the addresses
   (case-insensitive substring). While filtering, "Displaying X of Y instances" is shown right of
   the field (a status, so screen readers announce it). "Select all" and the bulk actions apply to
@@ -1489,8 +1495,8 @@ runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa
 and fails on any serious or critical violation. Monaco's internals are excluded. This test runs in
 Chromium only: the rules check the DOM, which is the same in both browsers, and Firefox's content
 process crashes when axe runs next to Monaco. A keyboard-only test adds and logs in to an
-instance, opens the details drawer and loads a profile from the quick list with Tab, Enter, Space
-and Escape only.
+instance, opens the details drawer and opens "Load profile…" for the selected row with Tab, Enter,
+Space and Escape only.
 
 ### 13.3 Mock Agama server (`tests/mock-agama/`)
 

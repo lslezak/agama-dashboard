@@ -1,0 +1,22 @@
+/*
+ * The profiles panel next to the instance table (SPECIFICATION.md §8.2). PatternFly puts it beside
+ * the table from the md breakpoint on, even when the table does not fit next to it, and the page
+ * then scrolls sideways. Here the row wraps instead: when the table's narrowest layout and the panel
+ * do not fit side by side, the panel moves below the table, as PatternFly shows it on small screens.
+ * (Above the table, the sticky panel would cover the toolbar and the focused rows when scrolling.)
+ */
+@media (min-width: 48rem) {
+  .instances-sidebar > .pf-v6-c-sidebar__main {
+    flex-wrap: wrap;
+  }
+
+  .instances-sidebar > .pf-v6-c-sidebar__main > .pf-v6-c-sidebar__content {
+    /* Wraps only below its narrowest layout (min-width: auto); otherwise takes the free space. */
+    flex: 999 1 0;
+  }
+
+  .instances-sidebar > .pf-v6-c-sidebar__main > .pf-v6-c-sidebar__panel {
+    /* Its usual width beside the table, the full width on its own line. */
+    flex: 1 0 var(--pf-v6-c-sidebar__panel--FlexBasis);
+  }
+}

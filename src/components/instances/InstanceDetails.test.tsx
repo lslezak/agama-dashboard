@@ -107,13 +107,7 @@ describe("Instances page (§8.2)", () => {
         content: '{\n  "product": {\n    "id": "MicroOS"\n  }\n}\n',
       },
     ]);
-
-    // The Progress tab before an installation.
-    await user.click(screen.getByRole("tab", { name: "Progress" }));
-    expect(
-      within(screen.getByRole("tabpanel", { name: "Progress" })).getByText(
-        "No installation is running.",
-      ),
-    ).toBeInTheDocument();
+    // The installation progress is in the Status column, not in the drawer.
+    expect(screen.queryByRole("tab", { name: "Progress" })).not.toBeInTheDocument();
   });
 });

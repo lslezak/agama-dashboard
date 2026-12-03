@@ -44,8 +44,8 @@ self-signed certificate first (see [Certificates](#certificates)).
 diagnoses the connection and guides you through the certificate and `inst.cors` problems, then
 asks for the root password of the installer. After login, the row shows the status, the product,
 the hardware and both addresses of the instance (its name and its IP address). The details drawer
-(click the name) has the Overview, Hardware, Configuration and Progress tabs. The Configuration
-tab shows the instance's current configuration, read-only, and can save it as a profile.
+(click the name) has the Overview, Hardware and Configuration tabs. The Configuration tab shows
+the instance's current configuration, read-only, and can save it as a profile.
 
 Select rows with the checkboxes to act on several instances at once: **Log in…**, **Load
 profile…**, **Install…**, **Remove** and, under **More actions**, the finish actions. The filter
@@ -77,10 +77,9 @@ questions). The confirmation shows the product and what happens to the disks: wh
 lose data, and which partitions are deleted or shrunk. With several instances you confirm by
 typing their number. Instances that are not ready are listed as skipped.
 
-While installing, the row shows the current step and a progress bar, and the Progress tab of the
-details drawer lists the installation steps. A summary above the table counts the instances that
-are installing, installed and failed. Everything is updated from the instances' event streams;
-the dashboard does not poll.
+While installing, the row shows the current step and a progress bar. A summary above the table
+counts the instances that are installing, installed and failed. Everything is updated from the
+instances' event streams; the dashboard does not poll.
 
 When the installation has finished, **Reboot…**, **Power off…** and **Halt…** are offered. The
 row then shows "Rebooted (installer no longer running)" (or "Powered off", "Halted"), which is not

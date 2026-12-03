@@ -62,18 +62,8 @@ test("11. busy → not configured → ready → install → progress → finishe
   await expect(page.getByRole("status", { name: "Summary" })).toHaveText("1 installing");
   await expect(status).toContainText("Install software", { timeout: 15_000 });
 
-  // The details drawer lists the manager steps (§7.7.2).
-  await row.getByRole("button", { name: "agama", exact: true }).click();
-  await page.getByRole("tab", { name: "Progress" }).click();
-  const steps = page.getByRole("list", { name: "Installation steps" });
-  await expect(steps.locator('[aria-current="step"]')).toContainText("Install software");
-
   await expect(status).toContainText("Installed", { timeout: 30_000 });
   await expect(page.getByRole("status", { name: "Summary" })).toHaveText("1 installed");
-  await expect(page.getByRole("tabpanel", { name: "Progress" })).toContainText(
-    "The installation has finished.",
-  );
-  await page.getByRole("button", { name: "Close details" }).click();
 
   const paths = (await requestsOf(request, MOCKS.current)).map((r) => `${r.method} ${r.path}`);
   expect(paths).toContain("POST /api/action");

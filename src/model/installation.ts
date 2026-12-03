@@ -2,7 +2,7 @@
  * Installation (SPECIFICATION.md §7.7): when Install and the finish actions are possible, the
  * storage summary shown before installing, and the aggregate status header.
  */
-import type { FinishAction, JsonObject, Status, SystemInfo } from "../api/types";
+import type { FinishAction, JsonObject, SystemInfo } from "../api/types";
 import { t } from "../utils/i18n";
 import { formatBytes } from "./hardware";
 import type { ConnectionState } from "./instance";
@@ -200,24 +200,3 @@ export const FINISH_LABEL = {
   poweroff: () => t("Power off"),
   halt: () => t("Halt"),
 } as const;
-
-export interface InstallationStep {
-  name: string;
-  state: "done" | "current" | "pending";
-}
-
-/**
- * The manager's step list for the Progress tab (§7.7.2), like the Agama UI: steps before the
- * current one are done, all of them once the installation has finished. Empty before installing.
- */
-export function installationSteps(status: Status | undefined): InstallationStep[] {
-  if (!status || (status.stage !== "installing" && status.stage !== "finished")) return [];
-  const manager = status.progresses.find((p) => p.scope === "manager");
-  if (!manager) return [];
-  const current = manager.index - 1;
-  const finished = status.stage === "finished";
-  return (manager.steps ?? []).map((name, index) => ({
-    name,
-    state: finished || index < current ? "done" : index === current ? "current" : "pending",
-  }));
-}

@@ -107,7 +107,9 @@ test("6. automatic login with a known password across three instances", async ({
   await expect(page.getByText("Login required")).toHaveCount(0);
 });
 
-test("12. Open UI opens the instance logged in, through /login?token=", async ({ page }) => {
+test("12. Open UI (menu and monitor icon) opens the instance logged in, through /login?token=", async ({
+  page,
+}) => {
   await page.goto("./");
   await addAndLogIn(page, MOCKS.current, PASSWORD);
   const row = rowWith(page, "9443");
@@ -121,6 +123,11 @@ test("12. Open UI opens the instance logged in, through /login?token=", async ({
   expect(url).toMatch(/^https:\/\/(localhost|127\.0\.0\.1):9443\/login\?token=[\w.-]+$/);
   expect([target, features]).toEqual(["_blank", "noopener,noreferrer"]);
 
+  // The monitor icon next to the name does the same.
+  await row.getByRole("button", { name: /^Open UI of .+ in a new tab$/ }).click();
+  const byIcon = (await recorded(page, "__opened")) as string[][];
+  expect(byIcon[1]).toEqual(opened[0]);
+
   // Logged out, the UI opens without a token.
   await row.getByRole("button", { name: "Kebab toggle" }).click();
   await page.getByRole("menuitem", { name: "Log out" }).click();
@@ -128,7 +135,7 @@ test("12. Open UI opens the instance logged in, through /login?token=", async ({
   await row.getByRole("button", { name: "Kebab toggle" }).click();
   await page.getByRole("menuitem", { name: "Open UI" }).click();
   const after = (await recorded(page, "__opened")) as string[][];
-  expect(after[1]?.[0]).toMatch(/^https:\/\/(localhost|127\.0\.0\.1):9443\/$/);
+  expect(after[2]?.[0]).toMatch(/^https:\/\/(localhost|127\.0\.0\.1):9443\/$/);
 });
 
 test("15. an Agama without A1/A2 shows agamaTooOld after login, and nothing polls", async ({

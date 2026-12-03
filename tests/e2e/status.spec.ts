@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addAndLogIn, addInstance, rowWith, stubBrowserApis } from "./helpers.ts";
 import { control, MOCKS, PASSWORD } from "./mocks.ts";
 
@@ -18,28 +18,30 @@ async function addKnown(page: Page, address: string) {
   await expect(wizard).toBeHidden();
 }
 
-test("7. hardware columns and the details drawer show the fixture values", async ({ page }) => {
+/** A value in the Hardware column of `row`, by its term (§7.5). */
+const hardware = (row: Locator, term: string) =>
+  row.locator(`td[data-label="Hardware"] dt:text-is("${term}") + dd`);
+
+test("7. the Hardware column and the details drawer show the fixture values", async ({ page }) => {
   await page.goto("./");
   await addAndLogIn(page, MOCKS.current, PASSWORD);
   await addKnown(page, MOCKS.second);
 
   // Before a product is selected, storage is not probed yet: no disks (§7.5).
   const initial = rowWith(page, "9443");
-  await expect(initial.locator('td[data-label="Model"]')).toHaveText("innotek GmbH 1.2");
-  await expect(initial.locator('td[data-label="CPU"]')).toHaveText(
-    "AMD Ryzen 9 7950X3D 16-Core Processor",
-  );
-  await expect(initial.locator('td[data-label="RAM"]')).toHaveText("4 GiB");
-  const noDisks = initial.locator('td[data-label="Disks"]');
+  await expect(hardware(initial, "Model")).toHaveText("innotek GmbH 1.2");
+  await expect(hardware(initial, "CPU")).toHaveText("AMD Ryzen 9 7950X3D 16-Core Processor");
+  await expect(hardware(initial, "RAM")).toHaveText("4 GiB");
+  const noDisks = hardware(initial, "Disks");
   await expect(noDisks).toHaveText("Disks are detected after a product is selected");
   await noDisks.locator("span").first().hover();
   await expect(page.getByRole("tooltip")).toHaveText(
     "Disks are detected after a product is selected",
   );
-  await expect(initial.locator('td[data-label="NICs"]')).toHaveText("1");
+  await expect(hardware(initial, "Network")).toHaveText("1 × ethernet");
 
   const product = rowWith(page, "9447");
-  await expect(product.locator('td[data-label="Disks"]')).toHaveText("1 × 64 GiB");
+  await expect(hardware(product, "Disks")).toHaveText("1 × 64 GiB");
 
   await product.getByRole("button", { name: "agama", exact: true }).click();
   await page.getByRole("tab", { name: "Hardware" }).click();

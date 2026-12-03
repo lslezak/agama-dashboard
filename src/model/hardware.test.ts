@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import systemInitial from "../../tests/mock-agama/fixtures/system.initial.json";
 import systemProduct from "../../tests/mock-agama/fixtures/system.product.json";
-import { formatBytes, formatDisks, hostnameOf, toHardwareSummary } from "./hardware";
+import { formatBytes, formatDisks, formatNics, hostnameOf, toHardwareSummary } from "./hardware";
 
 describe("toHardwareSummary (§7.5)", () => {
   it("maps the recorded system information", () => {
@@ -44,6 +44,15 @@ describe("formatting", () => {
     expect(formatBytes(1024 * 1024 - 100)).toBe("1 MiB");
     expect(formatBytes(1024 * 1024 - 1024)).toBe("1023 KiB");
     expect(formatBytes(1024 * 9.96)).toBe("10 KiB");
+  });
+
+  it("groups network interfaces by type", () => {
+    const nic = (type: string) => ({ name: "n", type, addresses: [] });
+    expect(formatNics([])).toBe("–");
+    expect(formatNics([nic("ethernet")])).toBe("1 × ethernet");
+    expect(formatNics([nic("ethernet"), nic("wireless"), nic("ethernet")])).toBe(
+      "2 × ethernet, 1 × wireless",
+    );
   });
 
   it("groups disks by size", () => {

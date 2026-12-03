@@ -59,7 +59,7 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await visit("instances, populated");
 
   await row.getByRole("button", { name: "agama", exact: true }).click();
-  for (const tab of ["Overview", "Hardware", "Configuration", "Progress"]) {
+  for (const tab of ["Overview", "Hardware", "Configuration"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(page.getByRole("tabpanel", { name: tab })).toBeVisible();
     if (tab === "Configuration") {
@@ -165,11 +165,18 @@ test("accessibility: no serious or critical WCAG 2.1 AA violations (§1.3)", asy
   expect(found).toEqual([]);
 });
 
-/** Presses Tab until `target` has the focus, like a keyboard user looking for a control. */
-async function tabTo(page: Page, target: Locator, maxPresses = 60): Promise<void> {
+/**
+ * Presses Tab (or Shift+Tab, for a control before the focus) until `target` has the focus, like a
+ * keyboard user looking for a control.
+ */
+async function tabTo(
+  page: Page,
+  target: Locator,
+  { backwards = false, maxPresses = 60 } = {},
+): Promise<void> {
   for (let i = 0; i < maxPresses; i++) {
     if (await target.evaluate((element) => element === document.activeElement)) return;
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(backwards ? "Shift+Tab" : "Tab");
   }
   throw new Error(`Tab never reached ${target.toString()}`);
 }
@@ -213,11 +220,12 @@ test("keyboard only: add, log in, open the details and load a profile (§1.3)", 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Hardware" })).toBeHidden();
 
-  // Selecting the row and loading from the quick list, the keyboard alternative to dragging.
+  // Selecting the row and loading a profile from the toolbar, the keyboard alternative to dragging.
   await tabTo(page, row.getByRole("checkbox"));
   await page.keyboard.press("Space");
   await expect(row.getByRole("checkbox")).toBeChecked();
-  await tabTo(page, page.getByRole("button", { name: "Load Base…" }));
+  // Back to the toolbar: headless Firefox does not wrap from the end of the page to its start.
+  await tabTo(page, page.getByRole("button", { name: "Load profile…" }), { backwards: true });
   await page.keyboard.press("Enter");
   const load = page.getByRole("dialog", { name: "Load profile" });
   await expect(load.getByRole("checkbox")).toBeChecked();

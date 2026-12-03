@@ -28,6 +28,7 @@ import {
   Tr,
   type IAction,
 } from "@patternfly/react-table";
+import DesktopIcon from "@patternfly/react-icons/dist/esm/icons/desktop-icon";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
 import FileCodeIcon from "@patternfly/react-icons/dist/esm/icons/file-code-icon";
 import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-icon";
@@ -35,10 +36,17 @@ import MinusCircleIcon from "@patternfly/react-icons/dist/esm/icons/minus-circle
 import PlayIcon from "@patternfly/react-icons/dist/esm/icons/play-icon";
 import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import SignInAltIcon from "@patternfly/react-icons/dist/esm/icons/sign-in-alt-icon";
-import { Fragment, useMemo, useState, type CSSProperties, type DragEvent } from "react";
+import {
+  Fragment,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 import type { FinishAction, Status } from "../../api/types";
 import { addressLabel } from "../../model/addresses";
-import { formatBytes, formatDisks } from "../../model/hardware";
+import { formatBytes, formatDisks, formatNics, type HardwareSummary } from "../../model/hardware";
 import {
   countStatuses,
   FINISH_ACTIONS,
@@ -66,6 +74,7 @@ import { InstanceStatusCell, STALE_STYLE, useDownloadLogs, useOpenUi } from "./I
 import { LoadProfileDialog } from "../profiles/LoadProfileDialog";
 import { LoginDialog } from "./LoginDialog";
 import { PROFILE_DRAG_TYPE, ProfilesQuickList } from "./ProfilesQuickList";
+import "./InstanceTable.css";
 import {
   situationNow,
   useInstanceQuery,
@@ -92,16 +101,90 @@ const ON_TOOLTIP = {
   "--pf-v6-c-content--small--Color": "var(--pf-v6-c-tooltip__content--Color)",
 } as CSSProperties;
 
+/** Terms and values in two columns, in small type like the addresses under the name. */
+const HARDWARE_LIST: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "auto 1fr",
+  columnGap: "var(--pf-t--global--spacer--sm)",
+  margin: 0,
+  fontSize: "var(--pf-t--global--font--size--body--sm)",
+};
+const HARDWARE_TERM: CSSProperties = { color: "var(--pf-t--global--text--color--subtle)" };
+const HARDWARE_VALUE: CSSProperties = { margin: 0 };
+/** CPU names are long: cut with an ellipsis (the full name on hover), but never below 8rem. */
+const HARDWARE_CPU: CSSProperties = {
+  ...HARDWARE_VALUE,
+  minWidth: "8rem",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+
+/** The Hardware column (§7.5): model, CPU, memory, disks and network in one list. */
+function HardwareSummaryList({ hardware }: { hardware: HardwareSummary }) {
+  const disksPending = (
+    <Tooltip content={t("Disks are detected after a product is selected")}>
+      <span>
+        <Icon status="info" isInline>
+          <InfoCircleIcon aria-hidden />
+        </Icon>
+        <span className="pf-v6-screen-reader">
+          {t("Disks are detected after a product is selected")}
+        </span>
+      </span>
+    </Tooltip>
+  );
+  const items: [string, ReactNode, CSSProperties?][] = [
+    [t("Model"), hardware.model ?? DASH],
+    [t("CPU"), hardware.cpu ?? DASH, HARDWARE_CPU],
+    [t("RAM"), hardware.memoryBytes === undefined ? DASH : formatBytes(hardware.memoryBytes)],
+    [t("Disks"), hardware.disks === undefined ? disksPending : formatDisks(hardware.disks)],
+    [t("Network"), formatNics(hardware.nics)],
+  ];
+  return (
+    <dl style={HARDWARE_LIST}>
+      {items.map(([term, value, style = HARDWARE_VALUE]) => (
+        <Fragment key={term}>
+          <dt style={HARDWARE_TERM}>{term}</dt>
+          <dd style={style} title={style === HARDWARE_CPU ? hardware.cpu : undefined}>
+            {value}
+          </dd>
+        </Fragment>
+      ))}
+    </dl>
+  );
+}
+
 /**
- * Primary line: label or host name, opening the details; secondary line: the row addresses, the
- * active one in bold, with a tooltip listing all addresses and their state (§7.2.4).
+ * Primary line: label or host name, opening the details, and a monitor icon opening the Agama UI
+ * in a new tab (§7.6); secondary line: the row addresses, the active one in bold, with a tooltip
+ * listing all addresses and their state (§7.2.4).
  */
-function InstanceName({ instance, onDetails }: { instance: Instance; onDetails: () => void }) {
+function InstanceName({
+  instance,
+  onDetails,
+  onOpenUi,
+}: {
+  instance: Instance;
+  onDetails: () => void;
+  onOpenUi: () => void;
+}) {
+  const name = displayName(instance);
   return (
     <>
       <Button variant="link" isInline onClick={onDetails}>
-        {displayName(instance)}
-      </Button>
+        {name}
+      </Button>{" "}
+      <Tooltip content={t("Open UI in a new tab")} aria="none">
+        <Button
+          variant="plain"
+          hasNoPadding
+          size="sm"
+          icon={<DesktopIcon />}
+          aria-label={t("Open UI of %s in a new tab", name)}
+          onClick={onOpenUi}
+        />
+      </Tooltip>
       <Tooltip
         content={
           <div style={ON_TOOLTIP}>
@@ -240,7 +323,11 @@ function InstanceRow(props: RowProps) {
     >
       <Td select={{ rowIndex, onSelect: (_event, on) => onSelect(on), isSelected: selected }} />
       <Td dataLabel={t("Instance")}>
-        <InstanceName instance={instance} onDetails={onDetails} />
+        <InstanceName
+          instance={instance}
+          onDetails={onDetails}
+          onOpenUi={() => openUi(instance.id)}
+        />
       </Td>
       <Td dataLabel={t("Status")}>
         <InstanceStatusCell
@@ -251,35 +338,8 @@ function InstanceRow(props: RowProps) {
           onFinish={(target, action) => onFinish([target], action)}
         />
       </Td>
-      <Td dataLabel={t("Model")} style={hardwareStyle}>
-        {hardware?.model ?? DASH}
-      </Td>
-      <Td dataLabel={t("CPU")} style={hardwareStyle} modifier="truncate">
-        {hardware?.cpu ? <span title={hardware.cpu}>{hardware.cpu}</span> : DASH}
-      </Td>
-      <Td dataLabel={t("RAM")} style={hardwareStyle} modifier="nowrap">
-        {hardware?.memoryBytes === undefined ? DASH : formatBytes(hardware.memoryBytes)}
-      </Td>
-      <Td dataLabel={t("Disks")} style={hardwareStyle}>
-        {!hardware ? (
-          DASH
-        ) : hardware.disks === undefined ? (
-          <Tooltip content={t("Disks are detected after a product is selected")}>
-            <span>
-              <Icon status="info" isInline>
-                <InfoCircleIcon aria-hidden />
-              </Icon>
-              <span className="pf-v6-screen-reader">
-                {t("Disks are detected after a product is selected")}
-              </span>
-            </span>
-          </Tooltip>
-        ) : (
-          formatDisks(hardware.disks)
-        )}
-      </Td>
-      <Td dataLabel={t("NICs")} style={hardwareStyle}>
-        {hardware ? hardware.nics.length : DASH}
+      <Td dataLabel={t("Hardware")} style={hardwareStyle}>
+        {hardware ? <HardwareSummaryList hardware={hardware} /> : DASH}
       </Td>
       <Td isActionCell>
         <ActionsColumn popperProps={{ position: "right" }} items={actions} />
@@ -480,11 +540,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
             />
             <Th>{t("Instance")}</Th>
             <Th>{t("Status")}</Th>
-            <Th>{t("Model")}</Th>
-            <Th>{t("CPU")}</Th>
-            <Th>{t("RAM")}</Th>
-            <Th>{t("Disks")}</Th>
-            <Th>{t("NICs")}</Th>
+            <Th>{t("Hardware")}</Th>
             <Th screenReaderText={t("Actions")} />
           </Tr>
         </Thead>
@@ -527,7 +583,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
 
   return (
     <>
-      <Sidebar isPanelRight hasGutter>
+      <Sidebar isPanelRight hasGutter className="instances-sidebar">
         <SidebarContent>
           <Drawer isExpanded={details !== undefined} isInline>
             <DrawerContent
@@ -548,7 +604,6 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
                 setDragging(on);
                 if (!on) setDropTargetId(undefined);
               }}
-              onLoad={(profileId) => setDialog({ kind: "load", targets: selection, profileId })}
             />
           </SidebarPanel>
         )}

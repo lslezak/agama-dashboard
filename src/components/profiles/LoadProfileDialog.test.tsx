@@ -143,10 +143,11 @@ describe("Load dialog (§7.8.5)", () => {
     );
     await user.keyboard("{Escape}");
 
-    // The quick list's "Load…" button is the keyboard alternative to dragging.
+    // Toolbar "Load profile…" for the selection
     await user.click(screen.getByRole("checkbox", { name: "Select row 0" }));
-    await user.click(screen.getByRole("button", { name: "Load Broken…" }));
+    await user.click(screen.getByRole("button", { name: "Load profile…" }));
     let dialog = screen.getByRole("dialog", { name: "Load profile" });
+    await user.selectOptions(within(dialog).getByRole("combobox", { name: /Profile/ }), "Broken");
     expect(within(dialog).getByRole("checkbox", { name: /^agama\.local/ })).toBeChecked();
     await next(dialog);
     await next(dialog);
@@ -156,7 +157,7 @@ describe("Load dialog (§7.8.5)", () => {
     expect(within(dialog).getByText("Loaded into 0 of 1 instances.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
 
-    // Toolbar "Load profile…" for the selection; merged as stored.
+    // Another profile for the same selection; merged as stored.
     await user.click(screen.getByRole("button", { name: "Load profile…" }));
     dialog = screen.getByRole("dialog", { name: "Load profile" });
     await user.selectOptions(within(dialog).getByRole("combobox", { name: /Profile/ }), "Base");
@@ -177,11 +178,13 @@ describe("Load dialog (§7.8.5)", () => {
   });
 
   it("opens when a profile is dropped onto an instance row", async () => {
+    const user = userEvent.setup();
     await renderApp("/instances");
     const { id } = services.profiles.getState().create({
       name: "Base",
       format: "json",
       content: "{}",
+      description: "The lab setup",
     });
     const data = new Map<string, string>();
     const dataTransfer = {
@@ -196,7 +199,13 @@ describe("Load dialog (§7.8.5)", () => {
     const row = screen.getByRole("row", { name: /^agama\.local/ });
     const busyRow = screen.getByRole("row", { name: /agama-2\.local/ });
 
-    fireEvent.dragStart(await screen.findByTestId("draggable-profile"), { dataTransfer });
+    // The description is shown on hover, and hidden when the drag starts.
+    const entry = await screen.findByTestId("draggable-profile");
+    await user.hover(entry);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("The lab setup");
+    expect(entry).toHaveAccessibleDescription("The lab setup");
+    fireEvent.dragStart(entry, { dataTransfer });
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
     expect(row).toHaveAttribute("data-drop-target", "candidate");
     expect(busyRow).not.toHaveAttribute("data-drop-target");
     fireEvent.dragOver(row, { dataTransfer });

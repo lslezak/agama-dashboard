@@ -6,7 +6,6 @@ import {
   countStatuses,
   diskLabel,
   finishBlocker,
-  installationSteps,
   installBlocker,
   productName,
   statusSummaryText,
@@ -136,36 +135,5 @@ describe("installation details", () => {
     expect(statusSummaryText(counts)).toBe("2 installing · 1 installed · 1 failed");
     expect(statusSummaryText({ installing: 0, installed: 3, failed: 0 })).toBe("3 installed");
     expect(statusSummaryText({ installing: 0, installed: 0, failed: 0 })).toBeUndefined();
-  });
-});
-
-describe("installationSteps (§7.7.2)", () => {
-  const manager = {
-    scope: "manager",
-    size: 3,
-    steps: ["Prepare", "Install software", "Configure"],
-    step: "Install software",
-    index: 2,
-  };
-
-  it("marks done, current and pending steps", () => {
-    expect(
-      installationSteps({ stage: "installing", tasks: [], progresses: [manager] }).map(
-        (s) => s.state,
-      ),
-    ).toEqual(["done", "current", "pending"]);
-    expect(
-      installationSteps({ stage: "finished", tasks: [], progresses: [manager] }).map(
-        (s) => s.state,
-      ),
-    ).toEqual(["done", "done", "done"]);
-  });
-
-  it("is empty before installing or without a manager progress", () => {
-    expect(installationSteps({ stage: "configuring", tasks: [], progresses: [manager] })).toEqual(
-      [],
-    );
-    expect(installationSteps({ stage: "installing", tasks: [], progresses: [] })).toEqual([]);
-    expect(installationSteps(undefined)).toEqual([]);
   });
 });

@@ -104,6 +104,14 @@ export function formatBytes(bytes: number): string {
   return `${round(value, unit)} ${UNITS[unit]}`;
 }
 
+/** The network interfaces by type, in order of appearance: `2 × ethernet, 1 × wireless` (§7.5). */
+export function formatNics(nics: readonly NicSummary[]): string {
+  if (nics.length === 0) return "–";
+  const groups = new Map<string, number>();
+  for (const nic of nics) groups.set(nic.type, (groups.get(nic.type) ?? 0) + 1);
+  return [...groups].map(([type, count]) => `${count} × ${type}`).join(", ");
+}
+
 /** `1 × 32 GiB`, or `3 disks: 2 × 512 GiB, 1 × 1 TiB` (§7.5). */
 export function formatDisks(disks: readonly DiskSummary[]): string {
   if (disks.length === 0) return "–";

@@ -83,7 +83,7 @@ test("10. load a profile: edited JSON merged, Jsonnet error shown", async ({ pag
 
   // Drag the Jsonnet profile from the quick list onto the row: the evaluation error is shown.
   const quickList = page.getByRole("list", { name: "Profiles to load" });
-  // Grabbed at the grip: Chromium starts no drag from the "Load…" button in the middle.
+  // Grabbed at the grip
   await quickList
     .getByRole("listitem", { name: "Broken" })
     .getByTestId("draggable-profile")
