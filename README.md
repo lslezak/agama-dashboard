@@ -8,11 +8,11 @@ API and its WebSocket event stream. Instance addresses and settings are stored i
 
 The full design is in [SPECIFICATION.md](SPECIFICATION.md).
 
-> **Status:** early development. Milestones M0 (project scaffold, CI, mock Agama server), M1
-> (adding instances, connection diagnosis, certificate flow), M2 (login, known passwords, live
-> status over WebSocket, hardware, address resolution, Open UI), M3 (profiles library and editor),
-> M4 (loading profiles into instances) and M5 (installation: start, progress, reboot) are done;
-> M6 (hardening: accessibility, privacy, docs) is next.
+> **Status:** feature complete for the first iteration. Milestones M0 (project scaffold, CI, mock
+> Agama server), M1 (adding instances, connection diagnosis, certificate flow), M2 (login, known
+> passwords, live status over WebSocket, hardware, address resolution, Open UI), M3 (profiles
+> library and editor), M4 (loading profiles into instances) and M5 (installation: start, progress,
+> reboot) are done; M6 (hardening: accessibility, privacy, docs) is waiting for CI.
 
 ## Quick start
 
@@ -35,6 +35,95 @@ npm run mock-agama -- --cors http://localhost:5173
 
 and add `https://localhost:9443` with the password `agama`. You will have to accept its
 self-signed certificate first (see [Certificates](#certificates)).
+
+## Using the dashboard
+
+### Instances
+
+**Add instance** asks for the address (`agama.local` is suggested, then `agama-2.local`, …),
+diagnoses the connection and guides you through the certificate and `inst.cors` problems, then
+asks for the root password of the installer. After login, the row shows the status, the product,
+the hardware and both addresses of the instance (its name and its IP address). The details drawer
+(click the name) has the Overview, Hardware, Configuration and Progress tabs. The Configuration
+tab shows the instance's current configuration, read-only, and can save it as a profile.
+
+Select rows with the checkboxes to act on several instances at once: **Log in…**, **Load
+profile…**, **Install…**, **Remove** and, under **More actions**, the finish actions. The filter
+above the table matches the name, the host name and the addresses; bulk actions apply only to the
+selected rows that are shown.
+
+### Profiles
+
+The **Profiles** page is a library of Agama auto-installation profiles in JSON or Jsonnet, stored
+in your browser. Create one from scratch, from a bundled example or from an instance's
+configuration, or upload files (drop them on the page). The editor checks JSON against the Agama
+profile schema as you type, and **Validate on instance** evaluates Jsonnet and validates the
+result on a connected instance. **Export all** and **Import bundle** move the whole library
+between browsers.
+
+### Loading a profile
+
+Drag a profile from the **Profiles** list next to the instance table onto an instance row (or onto
+one of the selected rows, to load it into all of them), or use **Load…** next to the profile, or
+**Load profile…** in a row's menu. The Load dialog shows the profile, lets you edit a temporary
+copy before loading, and asks whether to **merge** it into the current configuration (the
+default) or **replace** the configuration. Loading is refused while an installation is running or
+after it has finished.
+
+### Installing
+
+**Install…** is possible when an instance is ready to install (connected, no issues, no open
+questions). The confirmation shows the product and what happens to the disks: which devices may
+lose data, and which partitions are deleted or shrunk. With several instances you confirm by
+typing their number. Instances that are not ready are listed as skipped.
+
+While installing, the row shows the current step and a progress bar, and the Progress tab of the
+details drawer lists the installation steps. A summary above the table counts the instances that
+are installing, installed and failed. Everything is updated from the instances' event streams;
+the dashboard does not poll.
+
+When the installation has finished, **Reboot…**, **Power off…** and **Halt…** are offered. The
+row then shows "Rebooted (installer no longer running)" (or "Powered off", "Halted"), which is not
+an error. If an installation fails, **Download logs** saves the instance's logs as
+`agama-logs-<host>.tar.gz`.
+
+### Settings
+
+- **Login:** log in automatically with the known passwords (the passwords you entered in this
+  session), and whether sessions are kept in this tab only (the default) or in this browser.
+- **Known passwords:** add, rename, reorder and delete them. They are never shown.
+- **Confirm actions on several instances:** off sends Reboot, Power off and Halt to several
+  instances without asking first. Starting an installation and removing instances always ask.
+- **Export all data** saves the instances, settings and profiles as JSON. **Reset dashboard**
+  deletes everything the dashboard stored in this browser.
+
+## Privacy and security
+
+The dashboard has no backend. It sends requests only to its own origin (for its files) and to the
+instances you add. It loads nothing from other hosts: no fonts, CDNs, analytics or error
+reporting. The editor (Monaco) is bundled.
+
+What is stored where:
+
+| Data                             | Where                                                                               |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| Instances, settings, profiles    | `localStorage` of the dashboard origin                                              |
+| Session tokens                   | `sessionStorage` (default), or `localStorage` with "Keep sessions: In this browser" |
+| Root passwords of the installers | Memory only, never stored; lost on reload                                           |
+
+- **Passwords are never stored**, not even encrypted, and never displayed, logged or exported.
+  After a reload the dashboard asks you to enter them again. The only exception is the eye button
+  of a password field, which shows what you are typing until you hide it again or submit.
+- **Session tokens** give root access to the installer until they expire. They are never shown or
+  exported. Keep the default "In this tab only" on shared computers.
+- **Browser password managers:** the password fields ask browsers not to save them
+  (`autocomplete="off"`, no username field), but a password manager may still offer to save the
+  password on its own. Decline if you do not want it stored there.
+- **Passwords in profiles:** a profile may set passwords for the installed system, such as
+  `root.password` and `user.password`. These are your configuration content, so the dashboard
+  stores, shows and exports them with the profile. For profiles you share, use hashed passwords
+  (`"hashedPassword": true` with the output of `openssl passwd -6`).
+- Prefer the exact dashboard origin in `inst.cors` over `inst.cors=*`.
 
 ## Hosting and the origin for `inst.cors`
 

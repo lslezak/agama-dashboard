@@ -1,0 +1,94 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createMemoryRouter } from "react-router";
+import { beforeEach, describe, expect, it } from "vitest";
+import { App } from "../../App";
+import { routes } from "../../router";
+import { createServices, type Services } from "../../services";
+import { FakeAgama } from "../../test/fakeAgama";
+
+const A = "https://agama.local";
+const B = "https://192.168.1.50";
+
+let services: Services;
+let fake: FakeAgama;
+
+async function renderApp(origins: string[]) {
+  services = createServices({
+    storage: null,
+    sessionStorage: null,
+    fetch: fake.fetch,
+    createSocket: fake.createSocket,
+  });
+  const router = createMemoryRouter(routes, { initialEntries: ["/instances"] });
+  render(<App router={router} services={services} storage={localStorage} />);
+  services.credentials.getState().add("Lab", "agama");
+  for (const origin of origins) services.instances.getState().add(origin);
+  await waitFor(() =>
+    expect(Object.values(services.connections.getState().connections).map((c) => c.state)).toEqual(
+      origins.map(() => "connected"),
+    ),
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  fake = new FakeAgama();
+});
+
+describe("Instances page (§8.2)", () => {
+  it("filters the rows; select all and bulk actions apply to the rows shown", async () => {
+    const user = userEvent.setup();
+    fake.add(A);
+    fake.add(B);
+    await renderApp([A, B]);
+
+    const filter = screen.getByRole("textbox", { name: "Filter instances" });
+    await user.type(filter, "192.168");
+    expect(screen.queryByRole("row", { name: /agama\.local/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /192\.168\.1\.50/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select all rows" }));
+    await user.click(screen.getByRole("button", { name: "Install…" }));
+    expect(screen.getByRole("dialog", { name: /Install 192\.168\.1\.50\?/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await user.clear(filter);
+    await user.type(filter, "nothing");
+    expect(screen.getByText("No instance matches “nothing”.")).toBeInTheDocument();
+  });
+
+  it("shows the configuration read-only, follows ConfigChanged and saves it as a profile", async () => {
+    const user = userEvent.setup();
+    fake.add(A, { config: { product: { id: "Tumbleweed" } } });
+    await renderApp([A]);
+
+    await user.click(screen.getByRole("button", { name: "agama.local" }));
+    await user.click(screen.getByRole("tab", { name: "Configuration" }));
+    const code = await screen.findByText(/"Tumbleweed"/);
+    expect(code.textContent).toBe('{\n  "product": {\n    "id": "Tumbleweed"\n  }\n}\n');
+    expect(fake.get(A).requests.filter((r) => r === "GET /api/config")).toHaveLength(1);
+
+    // A configuration change on the instance arrives as an event and refreshes the open tab.
+    fake.get(A).config = { product: { id: "MicroOS" } };
+    for (const socket of fake.openSockets(A)) socket.emit({ type: "ConfigChanged" });
+    expect(await screen.findByText(/"MicroOS"/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Save as profile" }));
+    expect(screen.getByText("Saved as profile agama.local configuration")).toBeInTheDocument();
+    expect(services.profiles.getState().profiles).toMatchObject([
+      {
+        name: "agama.local configuration",
+        format: "json",
+        content: '{\n  "product": {\n    "id": "MicroOS"\n  }\n}\n',
+      },
+    ]);
+
+    // The Progress tab before an installation.
+    await user.click(screen.getByRole("tab", { name: "Progress" }));
+    expect(
+      within(screen.getByRole("tabpanel", { name: "Progress" })).getByText(
+        "No installation is running.",
+      ),
+    ).toBeInTheDocument();
+  });
+});

@@ -153,10 +153,19 @@ function LoginStep({ instance }: { instance: Instance }) {
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const connected = state === "connected";
+  const askingForPassword = state === "needsLogin" || state === "loginFailed";
 
   useEffect(() => {
     if (connected) void goToNextStep();
   }, [connected, goToNextStep]);
+
+  // The password field takes the focus whenever it (re)appears, for keyboard users (§1.3). After
+  // the wizard's own focus move to the step content, which it makes in a timeout on step change.
+  useEffect(() => {
+    if (!askingForPassword) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [askingForPassword]);
 
   const submit = async () => {
     const input = inputRef.current;
@@ -314,7 +323,13 @@ export function AddInstanceWizard({ onClose }: { onClose: () => void }) {
 
   return (
     // The wizard header has the close button; the modal itself only closes on Escape.
-    <Modal isOpen variant="medium" onEscapePress={onClose} aria-labelledby="add-instance-title">
+    <Modal
+      isOpen
+      variant="medium"
+      onEscapePress={onClose}
+      aria-labelledby="add-instance-title"
+      elementToFocus={`#${ADDRESS_FIELD_ID}`}
+    >
       <Wizard
         height={560}
         isVisitRequired

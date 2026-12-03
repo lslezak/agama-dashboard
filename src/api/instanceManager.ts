@@ -27,7 +27,15 @@ import { AgamaClient, ApiError } from "./agamaClient";
 import { EventStream, type WebSocketFactory } from "./eventStream";
 import type { LocalNetworkPermission } from "./localNetwork";
 import { probe as runProbe, type ProbeResult } from "./probe";
-import type { AgamaEvent, FinishAction, Issue, Question, Status, SystemInfo } from "./types";
+import type {
+  AgamaEvent,
+  FinishAction,
+  Issue,
+  JsonObject,
+  Question,
+  Status,
+  SystemInfo,
+} from "./types";
 
 export const COALESCE_MS = 250;
 export const LIVENESS_INTERVAL_MS = 60_000;
@@ -415,6 +423,13 @@ export class InstanceManager {
     return { product: productName(config, system), storage: storageSummary(proposal, system) };
   }
 
+  /** `GET /api/config` for the Configuration tab (§8.2), within the request limits. */
+  async fetchConfig(id: string): Promise<JsonObject> {
+    const api = this.api(id);
+    if (!api) throw new ApiError("unexpected", t("Not connected"));
+    return this.limited(id, api.getConfig);
+  }
+
   /** Starts the installation (§7.7.1); progress arrives through the event stream. */
   async install(id: string): Promise<void> {
     const api = this.api(id);
@@ -663,7 +678,8 @@ export class InstanceManager {
     };
     const fetcher = fetchers[kind];
     if (!fetcher) {
-      // Config and proposal are not shown yet; drop stale copies.
+      // Config and proposal are fetched only while shown (the Configuration tab, §8.2): this
+      // refetches an open view, and marks other copies stale for the next time.
       void this.o.queryClient.invalidateQueries({ queryKey: instanceQueryKey(id, kind) });
       return;
     }

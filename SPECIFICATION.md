@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **In implementation**: M0–M5 done (2026-12-03), next M6 (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
+| Status | **In implementation**: M0–M5 done (2026-12-03), M6 implemented and waiting for CI (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
 | Date | 2026-12-03 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
@@ -723,7 +723,9 @@ and prefers its IP address, showing both addresses.
 * `POST /api/auth`. `200` stores the token (§9.3); `401` shows "Wrong password". Other errors are
   shown as Problem Details.
 * **Bulk login:** select several instances, choose **Log in**, enter the password once. It is tried
-  on each instance (max 4 in parallel).
+  on each selected instance that needs a login (`needsLogin`, `loginFailed`; max 4 in parallel).
+  Connected and unreachable instances are skipped, so a working session is never put through a
+  login with another password. **Log in…** is disabled when no selected instance needs a login.
 * Logout (`DELETE /api/auth`, best effort) discards the session locally.
 
 #### 7.3.2 Known passwords and automatic login
@@ -1134,9 +1136,10 @@ The settings are:
 * known passwords (§7.3.2);
 * session persistence (`tab` / `browser`);
 * prefer IP address;
-* confirm bulk actions (`confirmBulkActions`). When it is off, bulk login, load and finish skip
-  their confirmation. **Install always asks for confirmation** (§7.7.1), whatever this setting
-  says;
+* confirm bulk actions (`confirmBulkActions`). When it is off, the bulk finish actions (Reboot,
+  Power off, Halt) skip their confirmation. Bulk login and bulk load have no separate confirmation
+  to skip: entering the password, and the Load dialog itself, are the confirmation. **Install and
+  Remove always ask for confirmation** (§7.7.1, §7.1.5), whatever this setting says;
 * the CORS boot parameter helper (origin).
 
 The page also offers **Export all data** (instances and profiles as JSON, **never login
@@ -1178,6 +1181,10 @@ vertical nav with **Instances**, **Profiles** and **Settings**. Light and dark t
   page, shown when profiles exist, hidden and shown with "Hide profiles" / "Show profiles") can be
   dropped onto instance rows. Each entry also has a "Load…" button that opens the Load dialog for
   the selected instances (the keyboard alternative).
+* **Filter:** the search field above the table matches the label, the host name and the addresses
+  (case-insensitive substring). "Select all" and the bulk actions apply to the selected rows that
+  are shown; selected rows hidden by the filter are left out. No match shows "No instance matches
+  “…”".
 * **Empty state:** the CORS note with the copy button and **Add instance**.
 
 ### 8.3 Profiles page
@@ -1190,6 +1197,9 @@ A table as in §7.8.1, an upload drop zone, and the editor route `#/profiles/:id
   Problem Details (`title` and `detail`; `errors[]` as a list).
 * Accessibility target: WCAG 2.1 AA. All drag & drop operations have menu equivalents. Status is
   never conveyed by colour alone (icon plus text). Every control is keyboard reachable.
+* Dialogs put the focus on their first field: the Add wizard on the address, its login step and
+  the Login dialog on the password field (also after a failed attempt).
+* Checked by an automated audit (axe, §13.2) and a keyboard-only E2E flow.
 * Locale: send `Accept-Language` with the browser language, so Agama translates step and issue
   texts.
 
@@ -1390,7 +1400,10 @@ Pure logic (required, table-driven):
 * Profile store: CRUD, unique names, import bundle conflicts, persistence migration and quota
   errors.
 * JWT `exp` decoding and the token refresh scheduling.
-* `redact()`, plus the password non-disclosure test (§9.2).
+* `redact()`, plus the password non-disclosure test (§9.2, `src/test/privacy.test.tsx`): sentinel
+  passwords through the Add wizard (wrong, then right, revealed), bulk login and Settings → Known
+  passwords; none appears in the DOM, input values, Web Storage, console output or the "Export all
+  data" file, and no session token is shown or exported, even when stored in `localStorage`.
 
 Component tests: the Add wizard flow, the Login dialog, the Install confirmation (gating and the
 storage summary), the Load dialog (Jsonnet error path, validation errors, merge vs replace, editing a copy leaves the stored profile unchanged unless "Save changes back" is chosen), and
@@ -1426,12 +1439,24 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
 12. Open UI in a new tab uses `/login?token=…`.
 13. *(Later iteration, with §7.9.)* Discovery (mock with A3 enabled) lists new instances and adds
     one. Not run in the first iteration.
-14. No request leaves the allowed hosts (request interception assertion).
+14. No request leaves the allowed hosts (request interception assertion). Over a tour of every page
+    and dialog (Add wizard with login, drawer tabs, Load dialog with the editor, Install dialog,
+    profile list and editor, Settings), every HTTP request, WebSocket and worker URL goes to the
+    dashboard origin, the mock instances (`localhost` and `127.0.0.1` on ports 9443–9449) or the
+    `agama*.local` names; `blob:` and `data:` URLs never leave the browser.
 15. Mock in legacy mode (no A1, no A2): after login the instance shows `agamaTooOld` with its
     message, and no polling starts.
 16. The mock drops the WebSocket (and, separately, stops answering without closing it): the row
     shows `reconnecting` with greyed data, then reconnects. Status changes made while the socket
     was down are visible after the resync.
+
+Accessibility (§8.4, [tests/e2e/hardening.spec.ts](tests/e2e/hardening.spec.ts)): the same tour
+runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) on each screen
+and fails on any serious or critical violation. Monaco's internals are excluded. This test runs in
+Chromium only: the rules check the DOM, which is the same in both browsers, and Firefox's content
+process crashes when axe runs next to Monaco. A keyboard-only test adds and logs in to an
+instance, opens the details drawer and loads a profile from the quick list with Tab, Enter, Space
+and Escape only.
 
 ### 13.3 Mock Agama server (`tests/mock-agama/`)
 
@@ -1542,7 +1567,7 @@ Where each user-facing feature and constraint is specified.
 | M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | ✔ Done (2026-12-03). "Load into…" (§7.8.5) comes with M4; the card view is not implemented. |
 | M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | ✔ Done (2026-12-03). "Install now" after loading (§7.8.5, step 5) comes with M5. |
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | ✔ Done (2026-12-03). Also brings "Install now" in the Load dialog (§7.8.5). |
-| M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | |
+| M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | Implemented, waiting for CI. Also brings the instance filter and the Configuration tab (§8.2). |
 
 Possible follow-ups (later iterations): automatic discovery (§7.9, needs A3, E2E 13); discovery via
 pre-scripts without Agama changes (§7.9.1); answering questions in the dashboard; per-instance log download in bulk;

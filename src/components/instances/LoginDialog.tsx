@@ -81,7 +81,13 @@ export function LoginDialog({ targets, onClose }: { targets: Instance[]; onClose
   const singleError = single ? failures[0]?.message : undefined;
 
   return (
-    <Modal isOpen variant="small" onClose={onClose} aria-labelledby="login-title">
+    <Modal
+      isOpen
+      variant="small"
+      onClose={onClose}
+      aria-labelledby="login-title"
+      elementToFocus="#login-password"
+    >
       <ModalHeader title={title} labelId="login-title" />
       <ModalBody>
         <Form onSubmit={(event) => event.preventDefault()}>

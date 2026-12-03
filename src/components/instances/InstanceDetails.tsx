@@ -1,5 +1,8 @@
 import {
+  Alert,
   Button,
+  CodeBlock,
+  CodeBlockCode,
   Content,
   DescriptionList,
   DescriptionListDescription,
@@ -15,20 +18,27 @@ import {
   ListItem,
   ProgressStep,
   ProgressStepper,
+  Spinner,
+  Stack,
+  StackItem,
   Tab,
   Tabs,
   TabTitleText,
   Title,
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { instanceQueryKey } from "../../api/instanceManager";
 import type { Status } from "../../api/types";
 import { installationSteps } from "../../model/installation";
 import { pendingQuestions } from "../../model/status";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, type HardwareSummary } from "../../model/hardware";
 import { displayName, type Instance, type InstanceAddress } from "../../model/instance";
-import { useConnection } from "../../services";
+import { formatJson } from "../../model/profile";
+import { useConnection, useServices } from "../../services";
+import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
 import { openCertificatePage } from "./ConnectionStatus";
 import { connectionStateInfo } from "./connectionStates";
@@ -216,6 +226,58 @@ function Hardware({ hardware, live }: { hardware: HardwareSummary | undefined; l
   );
 }
 
+/**
+ * The Configuration tab (§8.2): the instance's `GET /api/config`, read-only, and "Save as
+ * profile". It contains configured passwords as entered, which is configuration content (§9.2.1).
+ */
+function InstanceConfiguration({ instance }: { instance: Instance }) {
+  const { manager, profiles, notifications } = useServices();
+  const { state } = useConnection(instance.id);
+  const connected = state === "connected";
+  const config = useQuery({
+    queryKey: instanceQueryKey(instance.id, "config"),
+    queryFn: () => manager.fetchConfig(instance.id),
+    enabled: connected,
+    retry: false,
+  });
+  if (!connected) {
+    return <Content component="p">{t("Log in to see the configuration.")}</Content>;
+  }
+  if (config.isPending) return <Spinner size="lg" aria-label={t("Loading…")} />;
+  if (config.isError) {
+    return (
+      <Alert isInline variant="danger" title={t("Cannot load the configuration")}>
+        {errorMessage(config.error)}
+      </Alert>
+    );
+  }
+  const json = formatJson(JSON.stringify(config.data));
+  const save = () => {
+    const profile = profiles.getState().create({
+      name: t("%s configuration", displayName(instance)),
+      format: "json",
+      content: json,
+    });
+    notifications
+      .getState()
+      .notify({ variant: "success", title: t("Saved as profile %s", profile.name) });
+  };
+  return (
+    <Stack hasGutter>
+      <StackItem>
+        <Button variant="secondary" onClick={save}>
+          {t("Save as profile")}
+        </Button>
+      </StackItem>
+      <StackItem>
+        <CodeBlock aria-label={t("Configuration")}>
+          <CodeBlockCode>{json}</CodeBlockCode>
+        </CodeBlock>
+      </StackItem>
+    </Stack>
+  );
+}
+
 const STEP_VARIANT = { done: "success", current: "info", pending: "pending" } as const;
 
 /** The manager steps as a stepper, plus the current step of each area (§7.7.2). */
@@ -268,7 +330,7 @@ function InstallationProgress({ instance }: { instance: Instance }) {
   );
 }
 
-/** The details drawer (§8.2): Overview, Hardware and Progress. Configuration follows later. */
+/** The details drawer (§8.2): Overview, Hardware, Configuration and Progress. */
 export function InstanceDetails({
   instance,
   onClose,
@@ -302,6 +364,11 @@ export function InstanceDetails({
           <Tab eventKey="hardware" title={<TabTitleText>{t("Hardware")}</TabTitleText>}>
             <div className="pf-v6-u-pt-md">
               <Hardware hardware={view.hardware} live={view.live} />
+            </div>
+          </Tab>
+          <Tab eventKey="configuration" title={<TabTitleText>{t("Configuration")}</TabTitleText>}>
+            <div className="pf-v6-u-pt-md">
+              {tab === "configuration" && <InstanceConfiguration instance={instance} />}
             </div>
           </Tab>
           <Tab eventKey="progress" title={<TabTitleText>{t("Progress")}</TabTitleText>}>

@@ -1,0 +1,214 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { addInstance, ORIGIN, rowWith, stubBrowserApis } from "./helpers.ts";
+import { control, MOCKS, PASSWORD } from "./mocks.ts";
+
+/**
+ * Hardening (SPECIFICATION.md §15, M6): E2E 14 (no request leaves the allowed hosts) and the
+ * accessibility audit (§1.3), both over a tour of every page and dialog.
+ */
+
+stubBrowserApis();
+
+const PROFILES_KEY = "agama-dashboard:v1:profiles";
+const profile = (id: string, name: string, format: string, content: string) => ({
+  id,
+  name,
+  format,
+  content,
+  createdAt: "2026-12-03T10:00:00.000Z",
+  updatedAt: "2026-12-03T10:00:00.000Z",
+});
+
+test.beforeEach(async ({ request }) => {
+  await control(request, MOCKS.third, "reset", { preset: "ready" });
+});
+
+/**
+ * Walks through the dashboard: the empty instance list, the Add wizard with login, the populated
+ * list, every drawer tab, the Load and Install dialogs, the profile list and editor, and Settings.
+ * `visit` is called on each screen once it has settled.
+ */
+async function tour(page: Page, visit: (screen: string) => Promise<void>): Promise<void> {
+  await page.goto("./");
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    PROFILES_KEY,
+    JSON.stringify([
+      profile("p1", "Base", "json", '{"product": {"id": "Tumbleweed"}}'),
+      profile("p2", "Lab", "jsonnet", '{ product: { id: "Tumbleweed" } }'),
+    ]),
+  ] as const);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "No instances yet" })).toBeVisible();
+  await visit("instances, empty");
+
+  const wizard = await addInstance(page, MOCKS.third);
+  const password = wizard.getByLabel("Root password");
+  await expect(password).toBeVisible();
+  await visit("Add wizard, login step");
+  await password.fill(PASSWORD);
+  await wizard.locator("form").getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(wizard.getByRole("button", { name: "Finish" })).toBeVisible();
+  await visit("Add wizard, summary step");
+  await wizard.getByRole("button", { name: "Finish" }).click();
+  await expect(wizard).toBeHidden();
+
+  const row = rowWith(page, "9448");
+  await expect(row.getByTestId("instance-status")).toContainText("Ready to install");
+  await visit("instances, populated");
+
+  await row.getByRole("button", { name: "agama", exact: true }).click();
+  for (const tab of ["Overview", "Hardware", "Configuration", "Progress"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("tabpanel", { name: tab })).toBeVisible();
+    if (tab === "Configuration") {
+      await expect(page.getByRole("button", { name: "Save as profile" })).toBeVisible();
+    }
+    await visit(`details drawer, ${tab} tab`);
+  }
+  await page.getByRole("button", { name: "Close details" }).click();
+
+  await row.getByRole("button", { name: "Kebab toggle" }).click();
+  await page.getByRole("menuitem", { name: "Load profile…" }).click();
+  const load = page.getByRole("dialog", { name: "Load profile" });
+  await load.getByLabel("Profile").selectOption({ label: "Base" });
+  await visit("Load dialog, targets step");
+  await load.getByRole("button", { name: "Next" }).click();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
+  await visit("Load dialog, review step");
+  await load.getByRole("button", { name: "Cancel" }).click();
+  await expect(load).toBeHidden();
+
+  await row.getByRole("button", { name: "Kebab toggle" }).click();
+  await page.getByRole("menuitem", { name: "Install…" }).click();
+  const install = page.getByRole("dialog", { name: /Install .*\?$/ });
+  await expect(install).toContainText("openSUSE Tumbleweed");
+  await visit("Install dialog");
+  await install.getByRole("button", { name: "Cancel" }).click();
+  await expect(install).toBeHidden();
+
+  await page.getByRole("link", { name: "Profiles" }).click();
+  await expect(page.getByRole("grid", { name: "Profiles" })).toBeVisible();
+  await visit("profiles");
+  await page.getByRole("link", { name: "Lab" }).click();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
+  await visit("profile editor");
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await visit("settings");
+}
+
+/**
+ * The hosts the dashboard may talk to: its own origin, and the mock instances, by name or by the
+ * IP address they report (§13.3). `agama*.local` resolve to the loopback address (§13.2 E2E 2).
+ * `blob:` and `data:` URLs never leave the browser.
+ */
+function isAllowed(url: string): boolean {
+  const { protocol, origin, hostname, port } = new URL(url);
+  if (protocol === "blob:" || protocol === "data:") return true;
+  if (origin === ORIGIN) return true;
+  const mockPort = /^944[3-9]$/.test(port);
+  if (["localhost", "127.0.0.1"].includes(hostname)) return mockPort;
+  return /^agama(-\d+)?\.local$/.test(hostname);
+}
+
+test("14. no request leaves the allowed hosts", async ({ page }) => {
+  test.slow();
+  const seen: string[] = [];
+  page.context().on("request", (request) => seen.push(request.url()));
+  page.on("websocket", (socket) => seen.push(socket.url()));
+  page.on("worker", (worker) => seen.push(worker.url()));
+
+  await tour(page, () => Promise.resolve());
+
+  // The tour reached both the dashboard and the instance, over HTTP and the event stream.
+  expect(seen.some((url) => url.startsWith(ORIGIN))).toBe(true);
+  expect(seen.some((url) => /^https:\/\/(localhost|127\.0\.0\.1):9448\/api\//.test(url))).toBe(
+    true,
+  );
+  expect(seen.some((url) => url.startsWith("wss://"))).toBe(true);
+  expect(seen.filter((url) => !isAllowed(url))).toEqual([]);
+});
+
+test("accessibility: no serious or critical WCAG 2.1 AA violations (§1.3)", async ({
+  page,
+  browserName,
+}) => {
+  // axe checks the DOM, which is the same in both browsers. In Firefox, the content process
+  // crashes when axe runs on a page with the Monaco editor.
+  test.skip(browserName === "firefox", "Chromium only: Firefox crashes running axe next to Monaco");
+  test.slow();
+  const found: string[] = [];
+  await tour(page, async (screen) => {
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      // Monaco's internals (hidden textareas, overflow guards) are outside the dashboard's control.
+      .exclude(".monaco-editor")
+      .analyze();
+    for (const violation of results.violations) {
+      if (violation.impact !== "serious" && violation.impact !== "critical") continue;
+      const targets = violation.nodes.map((node) => node.target.join(" ")).join(", ");
+      found.push(`${screen}: ${violation.id} (${violation.impact}) ${violation.help} → ${targets}`);
+    }
+  });
+  expect(found).toEqual([]);
+});
+
+/** Presses Tab until `target` has the focus, like a keyboard user looking for a control. */
+async function tabTo(page: Page, target: Locator, maxPresses = 60): Promise<void> {
+  for (let i = 0; i < maxPresses; i++) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press("Tab");
+  }
+  throw new Error(`Tab never reached ${target.toString()}`);
+}
+
+test("keyboard only: add, log in, open the details and load a profile (§1.3)", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    PROFILES_KEY,
+    JSON.stringify([profile("p1", "Base", "json", '{"product": {"id": "Tumbleweed"}}')]),
+  ] as const);
+  await page.reload();
+
+  await tabTo(page, page.getByRole("button", { name: "Add instance" }));
+  await page.keyboard.press("Enter");
+  const wizard = page.getByRole("dialog", { name: "Add instance" });
+  const address = wizard.getByRole("textbox", { name: "Address" });
+  await expect(address).toBeFocused();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(MOCKS.third);
+  await page.keyboard.press("Enter");
+  const password = wizard.getByLabel("Root password");
+  await expect(password).toBeFocused();
+  await page.keyboard.insertText(PASSWORD);
+  await page.keyboard.press("Enter");
+  const finish = wizard.getByRole("button", { name: "Finish" });
+  await tabTo(page, finish);
+  await page.keyboard.press("Enter");
+  await expect(wizard).toBeHidden();
+
+  const row = rowWith(page, "9448");
+  await expect(row.getByTestId("instance-status")).toContainText("Ready to install");
+  await tabTo(page, row.getByRole("button", { name: "agama", exact: true }));
+  await page.keyboard.press("Enter");
+  // PatternFly tabs are separate Tab stops.
+  await tabTo(page, page.getByRole("tab", { name: "Hardware" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tabpanel", { name: "Hardware" })).toBeVisible();
+  await tabTo(page, page.getByRole("button", { name: "Close details" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: "Hardware" })).toBeHidden();
+
+  // Selecting the row and loading from the quick list, the keyboard alternative to dragging.
+  await tabTo(page, row.getByRole("checkbox"));
+  await page.keyboard.press("Space");
+  await expect(row.getByRole("checkbox")).toBeChecked();
+  await tabTo(page, page.getByRole("button", { name: "Load Base…" }));
+  await page.keyboard.press("Enter");
+  const load = page.getByRole("dialog", { name: "Load profile" });
+  await expect(load.getByRole("checkbox")).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(load).toBeHidden();
+});

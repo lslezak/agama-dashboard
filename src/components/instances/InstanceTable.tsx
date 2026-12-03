@@ -8,6 +8,7 @@ import {
   DropdownItem,
   DropdownList,
   MenuToggle,
+  SearchInput,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -38,7 +39,7 @@ import {
   installBlocker,
   statusSummaryText,
 } from "../../model/installation";
-import { displayName, rowAddresses, type Instance } from "../../model/instance";
+import { displayName, matchesFilter, rowAddresses, type Instance } from "../../model/instance";
 import { loadBlocker } from "../../model/status";
 import {
   useConnection,
@@ -274,17 +275,24 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
   const [dragging, setDragging] = useState(false);
   const [dropTargetId, setDropTargetId] = useState<string>();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const shown = instances.filter((instance) => matchesFilter(instance, filter));
   const services = useServices();
   const confirmBulk = useSettings((state) => state.settings.confirmBulkActions);
   const situations = useInstanceSituations(instances);
   const summary = statusSummaryText(countStatuses(instances.map((i) => situations[i.id]?.status)));
 
-  // Selection of instances that no longer exist is dropped.
+  // Bulk actions apply to the selected rows that are shown; removed instances drop out.
   const selection = useMemo(
-    () => instances.filter((instance) => selected.has(instance.id)),
-    [instances, selected],
+    () => instances.filter((i) => selected.has(i.id) && matchesFilter(i, filter)),
+    [instances, selected, filter],
   );
-  const allSelected = instances.length > 0 && selection.length === instances.length;
+  // Bulk login skips the selected instances that are connected or cannot be reached (§7.3.1).
+  const loginTargets = selection.filter((i) => {
+    const state = situations[i.id]?.state;
+    return state === "needsLogin" || state === "loginFailed";
+  });
+  const allSelected = shown.length > 0 && shown.every((instance) => selected.has(instance.id));
   const details = instances.find((i) => i.id === detailsId);
 
   const toggle = (id: string, on: boolean) =>
@@ -325,8 +333,8 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           <ToolbarItem>
             <Button
               variant="secondary"
-              isDisabled={selection.length === 0}
-              onClick={() => setDialog({ kind: "login", targets: selection })}
+              isDisabled={loginTargets.length === 0}
+              onClick={() => setDialog({ kind: "login", targets: loginTargets })}
             >
               {t("Log in…")}
             </Button>
@@ -385,6 +393,15 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               </DropdownList>
             </Dropdown>
           </ToolbarItem>
+          <ToolbarItem>
+            <SearchInput
+              aria-label={t("Filter instances")}
+              placeholder={t("Filter by name or address")}
+              value={filter}
+              onChange={(_event, value) => setFilter(value)}
+              onClear={() => setFilter("")}
+            />
+          </ToolbarItem>
           {summary && (
             <ToolbarItem align={{ default: "alignEnd" }}>
               <Content component="small" role="status" aria-label={t("Summary")}>
@@ -411,7 +428,15 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
             <Th
               select={{
                 onSelect: (_event, on) =>
-                  setSelected(on ? new Set(instances.map((i) => i.id)) : new Set()),
+                  setSelected((current) => {
+                    // "Select all" applies to the rows shown by the filter.
+                    const next = new Set(current);
+                    for (const instance of shown) {
+                      if (on) next.add(instance.id);
+                      else next.delete(instance.id);
+                    }
+                    return next;
+                  }),
                 isSelected: allSelected,
               }}
               aria-label={t("Select all")}
@@ -427,7 +452,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           </Tr>
         </Thead>
         <Tbody>
-          {instances.map((instance, rowIndex) => (
+          {shown.map((instance, rowIndex) => (
             <InstanceRow
               key={instance.id}
               instance={instance}
@@ -455,6 +480,11 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           ))}
         </Tbody>
       </Table>
+      {shown.length === 0 && (
+        <Content component="p" className="pf-v6-u-p-md">
+          {t("No instance matches “%s”.", filter.trim())}
+        </Content>
+      )}
     </>
   );
 

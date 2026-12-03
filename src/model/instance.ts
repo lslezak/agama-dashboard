@@ -105,6 +105,20 @@ export function displayName(instance: Instance): string {
 }
 
 /**
+ * The instance filter (§8.2): case-insensitive substring match on the label, the last known host
+ * name and every known address. An empty query matches everything.
+ */
+export function matchesFilter(instance: Instance, query: string): boolean {
+  const needle = query.trim().toLocaleLowerCase();
+  if (!needle) return true;
+  return [
+    instance.label,
+    instance.lastKnown?.hostname,
+    ...instance.addresses.map((a) => addressLabel(a.url)),
+  ].some((text) => text?.toLocaleLowerCase().includes(needle));
+}
+
+/**
  * The addresses shown in the instance row (§7.2.4): the active one, plus the current mDNS or DNS
  * names and IPv4 addresses. IPv6 addresses (often temporary privacy addresses) and stale ones
  * appear only in the tooltip and the details, unless active.
