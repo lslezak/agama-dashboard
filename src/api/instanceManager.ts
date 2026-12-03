@@ -12,6 +12,7 @@ import type { StoreApi } from "zustand/vanilla";
 import { hostKind, hostOf, ipCandidates, mdnsUrl } from "../model/addresses";
 import { hostnameOf, toHardwareSummary } from "../model/hardware";
 import type { Instance, InstanceAddress, LastKnown } from "../model/instance";
+import { productName, storageSummary, type StorageSummary } from "../model/installation";
 import { applyStatusEvent, deriveInstanceStatus, isStatusEvent } from "../model/status";
 import type { ConnectionsState } from "../store/connections";
 import type { CredentialsState, KnownPassword } from "../store/credentials";
@@ -26,7 +27,7 @@ import { AgamaClient, ApiError } from "./agamaClient";
 import { EventStream, type WebSocketFactory } from "./eventStream";
 import type { LocalNetworkPermission } from "./localNetwork";
 import { probe as runProbe, type ProbeResult } from "./probe";
-import type { AgamaEvent, Issue, Question, Status, SystemInfo } from "./types";
+import type { AgamaEvent, FinishAction, Issue, Question, Status, SystemInfo } from "./types";
 
 export const COALESCE_MS = 250;
 export const LIVENESS_INTERVAL_MS = 60_000;
@@ -56,6 +57,13 @@ const INVALIDATIONS: Record<string, QueryKind[]> = {
   ProposalChanged: ["config", "proposal"],
 };
 
+/** What the install confirmation shows per instance (§7.7.1) */
+export interface InstallSummary {
+  product?: string | undefined;
+  /** undefined: "No storage changes planned" */
+  storage?: StorageSummary | undefined;
+}
+
 export type LoginOutcome =
   | { ok: true }
   | { ok: false; reason: "wrongPassword" }
@@ -80,6 +88,8 @@ interface Live {
   loggedOut: boolean;
   /** Token expiry for which the silent re-login was already tried */
   refreshTriedFor?: number | undefined;
+  /** A finish action was sent: when the installer then goes away, it is `stopped` (§7.7.2) */
+  finishRequested?: FinishAction | undefined;
 }
 
 export interface InstanceManagerOptions {
@@ -234,6 +244,13 @@ export class InstanceManager {
     // Not connected: no event stream, unless a newer probe has opened one for another address.
     if (live.stream?.address === address) this.disconnect(id);
 
+    // After Reboot, Power off or Halt the installer is gone, which is not an error (§7.7.2). The
+    // decision rests on the flag and this probe, not on the close code.
+    if (live.finishRequested) {
+      this.endReconnect(id);
+      return { ...result, state: "stopped" };
+    }
+
     if (result.state === "unreachableOrUntrusted") {
       // Try the other known addresses before declaring the instance unreachable (§7.2.4).
       const alternative = await this.findReachableAddress(instance);
@@ -379,6 +396,67 @@ export class InstanceManager {
     this.live(id).loggedOut = true;
     this.disconnect(id);
     this.setState(id, { state: "needsLogin" });
+  }
+
+  /**
+   * The product and storage summary for the install confirmation (§7.7.1): config and proposal
+   * fetched now, the device tree from the cached system information.
+   */
+  async installSummary(id: string): Promise<InstallSummary> {
+    const api = this.api(id);
+    if (!api) throw new ApiError("unexpected", t("Not connected"));
+    const [config, proposal] = await Promise.all([
+      this.limited(id, api.getConfig),
+      this.limited(id, () => api.getProposal()),
+    ]);
+    const system =
+      this.o.queryClient.getQueryData<SystemInfo>(instanceQueryKey(id, "system")) ??
+      (await this.limited(id, api.getSystem));
+    return { product: productName(config, system), storage: storageSummary(proposal, system) };
+  }
+
+  /** Starts the installation (§7.7.1); progress arrives through the event stream. */
+  async install(id: string): Promise<void> {
+    const api = this.api(id);
+    if (!api) throw new ApiError("unexpected", t("Not connected"));
+    await this.limited(id, () => api.install());
+  }
+
+  /**
+   * Reboot, Power off or Halt (§7.7.2). The flag is set first: the installer may go away before
+   * it answers, which counts as success. A rejection (an HTTP error) clears it again.
+   */
+  async finish(id: string, action: FinishAction): Promise<void> {
+    const api = this.api(id);
+    if (!api) throw new ApiError("unexpected", t("Not connected"));
+    const live = this.live(id);
+    live.finishRequested = action;
+    this.setState(id, { finishAction: action });
+    try {
+      await this.limited(id, () => api.finish(action));
+    } catch (error) {
+      if (error instanceof ApiError && error.kind !== "http") return;
+      live.finishRequested = undefined;
+      this.setState(id, { finishAction: undefined });
+      throw error;
+    }
+  }
+
+  /** Retry: forgets a finish action (e.g. booted into the installer again) and probes (§7.7.2). */
+  retry(id: string): Promise<void> | undefined {
+    const live = this.lives.get(id);
+    if (live?.finishRequested) {
+      live.finishRequested = undefined;
+      this.setState(id, { finishAction: undefined });
+    }
+    return this.scheduler?.probe(id);
+  }
+
+  /** The instance's logs as a tar.gz archive (§7.7.2). */
+  async downloadLogs(id: string): Promise<Blob> {
+    const api = this.api(id);
+    if (!api) throw new ApiError("unexpected", t("Not connected"));
+    return this.limited(id, () => api.downloadLogs());
   }
 
   /** The Agama UI, already logged in (§7.6). */

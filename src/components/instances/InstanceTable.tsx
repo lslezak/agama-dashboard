@@ -4,6 +4,10 @@ import {
   Drawer,
   DrawerContent,
   DrawerContentBody,
+  Dropdown,
+  DropdownItem,
+  DropdownList,
+  MenuToggle,
   Sidebar,
   SidebarContent,
   SidebarPanel,
@@ -22,28 +26,54 @@ import {
   Tr,
   type IAction,
 } from "@patternfly/react-table";
+import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
 import { Fragment, useMemo, useState, type DragEvent } from "react";
-import type { Status } from "../../api/types";
+import type { FinishAction, Status } from "../../api/types";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, formatDisks } from "../../model/hardware";
+import {
+  countStatuses,
+  FINISH_LABEL,
+  finishBlocker,
+  installBlocker,
+  statusSummaryText,
+} from "../../model/installation";
 import { displayName, rowAddresses, type Instance } from "../../model/instance";
 import { loadBlocker } from "../../model/status";
-import { useConnection, useInstances, useProfiles, useServices, useSession } from "../../services";
+import {
+  useConnection,
+  useInstances,
+  useProfiles,
+  useServices,
+  useSession,
+  useSettings,
+} from "../../services";
 import { t } from "../../utils/i18n";
+import { FinishDialog, finishInstances } from "./FinishDialog";
+import { InstallDialog } from "./InstallDialog";
 import { EditAddressDialog, RemoveDialog, RenameDialog } from "./InstanceDialogs";
 import { AddressList, InstanceDetails, IpHint } from "./InstanceDetails";
-import { InstanceStatusCell, STALE_STYLE, useOpenUi } from "./InstanceStatusCell";
+import { InstanceStatusCell, STALE_STYLE, useDownloadLogs, useOpenUi } from "./InstanceStatusCell";
 import { LoadProfileDialog } from "../profiles/LoadProfileDialog";
 import { LoginDialog } from "./LoginDialog";
 import { PROFILE_DRAG_TYPE, ProfilesQuickList } from "./ProfilesQuickList";
-import { useInstanceQuery, useInstanceView } from "./useInstanceData";
+import {
+  situationNow,
+  useInstanceQuery,
+  useInstanceSituations,
+  useInstanceView,
+} from "./useInstanceData";
 
 type Dialog =
   | { kind: "rename"; instance: Instance }
   | { kind: "editAddress"; instance: Instance }
   | { kind: "remove"; targets: Instance[] }
   | { kind: "login"; targets: Instance[] }
-  | { kind: "load"; targets: Instance[]; profileId?: string };
+  | { kind: "load"; targets: Instance[]; profileId?: string }
+  | { kind: "install"; targets: Instance[] }
+  | { kind: "finish"; targets: Instance[]; action: FinishAction };
+
+const FINISH_ACTIONS: FinishAction[] = ["reboot", "poweroff", "halt"];
 
 const DASH = "–";
 
@@ -91,6 +121,7 @@ interface RowProps {
   isDropTarget: boolean;
   onDropTarget: (on: boolean) => void;
   onDropProfile: (profileId: string) => void;
+  onFinish: (targets: Instance[], action: FinishAction) => void;
 }
 
 const dropStyle = (active: boolean) => ({
@@ -100,15 +131,19 @@ const dropStyle = (active: boolean) => ({
 
 function InstanceRow(props: RowProps) {
   const { instance, rowIndex, selected, onSelect, onDialog, onDetails, isDetailsOpen } = props;
-  const { isDragging, isDropTarget, onDropTarget, onDropProfile } = props;
-  const { scheduler, manager } = useServices();
+  const { isDragging, isDropTarget, onDropTarget, onDropProfile, onFinish } = props;
+  const { manager } = useServices();
   const { state } = useConnection(instance.id);
   const session = useSession(instance.id);
   const view = useInstanceView(instance);
   const blocker = loadBlocker(state, useInstanceQuery<Status>(instance.id, "status"));
   // The handlers do not wait for `isDragging`: the first dragover may come before the re-render.
   const droppable = blocker === undefined;
+  const live = state === "connected" ? view.status : undefined;
+  const cannotInstall = installBlocker(state, live);
+  const finishing = finishBlocker(state, live) === undefined;
   const openUi = useOpenUi();
+  const downloadLogs = useDownloadLogs();
   const hardware = view.hardware;
   const hardwareStyle = view.live ? undefined : STALE_STYLE;
 
@@ -128,8 +163,25 @@ function InstanceRow(props: RowProps) {
       ...(blocker === undefined ? {} : { tooltipProps: { content: blocker } }),
       onClick: () => onDialog({ kind: "load", targets: [instance] }),
     },
+    {
+      title: t("Install…"),
+      isAriaDisabled: cannotInstall !== undefined,
+      ...(cannotInstall === undefined ? {} : { tooltipProps: { content: cannotInstall } }),
+      onClick: () => onDialog({ kind: "install", targets: [instance] }),
+    },
+    ...(finishing
+      ? FINISH_ACTIONS.map((action) => ({
+          title: `${FINISH_LABEL[action]()}…`,
+          onClick: () => onFinish([instance], action),
+        }))
+      : []),
+    {
+      title: t("Download logs"),
+      isDisabled: state !== "connected",
+      onClick: () => void downloadLogs(instance),
+    },
     { title: t("Details"), onClick: onDetails },
-    { title: t("Retry"), onClick: () => void scheduler.probe(instance.id) },
+    { title: t("Retry"), onClick: () => void manager.retry(instance.id) },
     { isSeparator: true },
     { title: t("Rename"), onClick: () => onDialog({ kind: "rename", instance }) },
     { title: t("Edit address"), onClick: () => onDialog({ kind: "editAddress", instance }) },
@@ -221,6 +273,11 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
   const [showProfiles, setShowProfiles] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [dropTargetId, setDropTargetId] = useState<string>();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const services = useServices();
+  const confirmBulk = useSettings((state) => state.settings.confirmBulkActions);
+  const situations = useInstanceSituations(instances);
+  const summary = statusSummaryText(countStatuses(instances.map((i) => situations[i.id]?.status)));
 
   // Selection of instances that no longer exist is dropped.
   const selection = useMemo(
@@ -239,6 +296,24 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
     });
 
   const closeDialog = () => setDialog(undefined);
+
+  /** Bulk finish actions skip the confirmation when "Confirm bulk actions" is off (§7.10). */
+  const requestFinish = (targets: Instance[], action: FinishAction) => {
+    if (targets.length > 1 && !confirmBulk) {
+      const eligible = targets.filter((instance) => {
+        const { state, status } = situationNow(services, instance);
+        return finishBlocker(state, status) === undefined;
+      });
+      void finishInstances(
+        services.manager,
+        services.notifications.getState().notify,
+        eligible,
+        action,
+      );
+      return;
+    }
+    setDialog({ kind: "finish", targets, action });
+  };
 
   const table = (
     <>
@@ -269,13 +344,56 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
             <Button
               variant="secondary"
               isDisabled={selection.length === 0}
+              onClick={() => setDialog({ kind: "install", targets: selection })}
+            >
+              {t("Install…")}
+            </Button>
+          </ToolbarItem>
+          <ToolbarItem>
+            <Button
+              variant="secondary"
+              isDisabled={selection.length === 0}
               onClick={() => setDialog({ kind: "remove", targets: selection })}
             >
               {t("Remove")}
             </Button>
           </ToolbarItem>
-          {hasProfiles && (
+          <ToolbarItem>
+            <Dropdown
+              isOpen={moreOpen}
+              onOpenChange={setMoreOpen}
+              onSelect={() => setMoreOpen(false)}
+              popperProps={{ position: "right" }}
+              toggle={(ref) => (
+                <MenuToggle
+                  ref={ref}
+                  variant="plain"
+                  aria-label={t("More actions")}
+                  isExpanded={moreOpen}
+                  isDisabled={selection.length === 0}
+                  onClick={() => setMoreOpen(!moreOpen)}
+                  icon={<EllipsisVIcon />}
+                />
+              )}
+            >
+              <DropdownList>
+                {FINISH_ACTIONS.map((action) => (
+                  <DropdownItem key={action} onClick={() => requestFinish(selection, action)}>
+                    {FINISH_LABEL[action]()}…
+                  </DropdownItem>
+                ))}
+              </DropdownList>
+            </Dropdown>
+          </ToolbarItem>
+          {summary && (
             <ToolbarItem align={{ default: "alignEnd" }}>
+              <Content component="small" role="status" aria-label={t("Summary")}>
+                {summary}
+              </Content>
+            </ToolbarItem>
+          )}
+          {hasProfiles && (
+            <ToolbarItem {...(summary ? {} : { align: { default: "alignEnd" as const } })}>
               <Button
                 variant="link"
                 aria-pressed={showProfiles}
@@ -332,6 +450,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
                 const targets = selected.has(instance.id) ? selection : [instance];
                 setDialog({ kind: "load", targets, profileId });
               }}
+              onFinish={requestFinish}
             />
           ))}
         </Tbody>
@@ -374,6 +493,12 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
         <EditAddressDialog instance={dialog.instance} onClose={closeDialog} />
       )}
       {dialog?.kind === "login" && <LoginDialog targets={dialog.targets} onClose={closeDialog} />}
+      {dialog?.kind === "install" && (
+        <InstallDialog targets={dialog.targets} onClose={closeDialog} />
+      )}
+      {dialog?.kind === "finish" && (
+        <FinishDialog targets={dialog.targets} action={dialog.action} onClose={closeDialog} />
+      )}
       {dialog?.kind === "load" && (
         <LoadProfileDialog
           profileId={dialog.profileId}

@@ -261,6 +261,65 @@ describe("InstanceManager: events (§7.7.3)", () => {
   });
 });
 
+describe("InstanceManager: installation (§7.7)", () => {
+  it("installs and downloads logs through the session", async () => {
+    const id = setup({ known: ["agama"] });
+    await settle();
+    await services.manager.install(id);
+    expect(fake.get(ADDRESS).actions).toEqual([{ install: null }]);
+    const logs = await services.manager.downloadLogs(id);
+    expect(await logs.text()).toBe("logs");
+  });
+
+  it("shows stopped after a finish action when the installer goes away", async () => {
+    const id = setup({ known: ["agama"] });
+    await settle();
+    await services.manager.finish(id, "reboot");
+    expect(fake.get(ADDRESS).actions).toEqual([{ finish: "reboot" }]);
+    expect(services.connections.getState().connections[id]?.finishAction).toBe("reboot");
+
+    fake.get(ADDRESS).up = false;
+    fake.openSockets(ADDRESS)[0]?.drop();
+    await settle();
+    expect(state(id)).toBe("reconnecting");
+    await vi.advanceTimersByTimeAsync(RECONNECT_DELAYS_MS[0] ?? 0);
+    expect(state(id)).toBe("stopped");
+    // Not probed again (§7.2.1) ...
+    const pings = requests("GET /api/ping");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(state(id)).toBe("stopped");
+    expect(requests("GET /api/ping")).toBe(pings);
+
+    // ... until Retry, which forgets the finish action.
+    fake.get(ADDRESS).up = true;
+    await services.manager.retry(id);
+    await settle();
+    expect(state(id)).toBe("connected");
+    expect(services.connections.getState().connections[id]?.finishAction).toBeUndefined();
+  });
+
+  it("keeps the normal reconnect when the finish action was rejected", async () => {
+    const id = setup({ known: ["agama"] });
+    await settle();
+    fake.get(ADDRESS).actionError = { status: 422, title: "Action rejected" };
+    await expect(services.manager.finish(id, "halt")).rejects.toMatchObject({ status: 422 });
+    expect(services.connections.getState().connections[id]?.finishAction).toBeUndefined();
+
+    fake.get(ADDRESS).up = false;
+    fake.openSockets(ADDRESS)[0]?.drop();
+    await vi.advanceTimersByTimeAsync(RECONNECT_DELAYS_MS[0] ?? 0);
+    expect(state(id)).toBe("reconnecting");
+  });
+
+  it("counts a finish request that the vanishing installer does not answer as sent", async () => {
+    const id = setup({ known: ["agama"] });
+    await settle();
+    fake.get(ADDRESS).up = false;
+    await expect(services.manager.finish(id, "poweroff")).resolves.toBeUndefined();
+    expect(services.connections.getState().connections[id]?.finishAction).toBe("poweroff");
+  });
+});
+
 describe("InstanceManager: sessions (§7.3.2)", () => {
   it("re-logs in silently five minutes before expiry", async () => {
     const id = setup({ known: ["agama"] });

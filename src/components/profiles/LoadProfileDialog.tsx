@@ -5,6 +5,7 @@
  */
 import {
   Alert,
+  Button,
   Checkbox,
   Content,
   Form,
@@ -29,16 +30,18 @@ import {
   WizardStep,
   type CustomWizardFooterFunction,
 } from "@patternfly/react-core";
-import { CheckCircleIcon, ExclamationCircleIcon } from "@patternfly/react-icons";
+import CheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/check-circle-icon";
+import ExclamationCircleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-circle-icon";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { loadProfile, type LoadResult } from "../../api/profileCheck";
 import type { LoadMode } from "../../api/types";
-import { displayName } from "../../model/instance";
+import { displayName, type Instance } from "../../model/instance";
 import { sizeError, type Profile } from "../../model/profile";
 import { useInstances, useProfiles, useServices } from "../../services";
 import { createLimiter } from "../../utils/limiter";
 import { t } from "../../utils/i18n";
-import { useLoadBlockers } from "../instances/useInstanceData";
+import { InstallDialog } from "../instances/InstallDialog";
+import { useInstallBlockers, useLoadBlockers } from "../instances/useInstanceData";
 import { MarkerList } from "./editor/MarkerList";
 import type { EditorMarker } from "./editor/ProfileCodeEditor";
 import { CheckFailureAlert } from "./ValidateOnInstanceDialog";
@@ -228,14 +231,27 @@ function ModeStep({
   );
 }
 
-function ResultsStep({ results }: { results: [string, TargetResult][] }) {
+function ResultsStep({
+  results,
+  onInstall,
+}: {
+  results: [string, TargetResult][];
+  onInstall: (targets: Instance[]) => void;
+}) {
   const instances = useInstances((state) => state.instances);
   const name = (id: string) => {
     const instance = instances.find((i) => i.id === id);
     return instance ? displayName(instance) : id;
   };
   const done = results.filter(([, r]) => r.state === "done");
-  const loaded = done.filter(([, r]) => r.state === "done" && r.result.ok).length;
+  const loadedIds = new Set(
+    done.filter(([, r]) => r.state === "done" && r.result.ok).map(([id]) => id),
+  );
+  const loaded = loadedIds.size;
+  // "Install now" for the targets that became ready (§7.8.5, step 5).
+  const loadedInstances = instances.filter((i) => loadedIds.has(i.id));
+  const installBlockers = useInstallBlockers(loadedInstances);
+  const ready = loadedInstances.filter((i) => installBlockers[i.id] === undefined);
   return (
     <Stack hasGutter>
       <StackItem>
@@ -281,6 +297,13 @@ function ResultsStep({ results }: { results: [string, TargetResult][] }) {
                 )
               : t("Loaded into %s of %s instances.", loaded, results.length)}
           </Content>
+          {ready.length > 0 && (
+            <Button variant="primary" onClick={() => onInstall(ready)}>
+              {ready.length === loaded
+                ? t("Install now…")
+                : t("Install now on %s ready instances…", ready.length)}
+            </Button>
+          )}
         </StackItem>
       )}
     </Stack>
@@ -305,6 +328,7 @@ export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadPr
   const [saveBack, setSaveBack] = useState(false);
   const [mode, setMode] = useState<LoadMode>("merge");
   const [results, setResults] = useState<[string, TargetResult][]>();
+  const [installTargets, setInstallTargets] = useState<Instance[]>();
   const open = useRef(true);
   useEffect(
     () => () => {
@@ -402,6 +426,8 @@ export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadPr
     );
   };
 
+  if (installTargets) return <InstallDialog targets={installTargets} onClose={onClose} />;
+
   return (
     <Modal isOpen variant="large" onEscapePress={onClose} aria-labelledby="load-profile-title">
       <Wizard
@@ -455,7 +481,7 @@ export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadPr
           <ModeStep mode={mode} onMode={setMode} summary={summary} />
         </WizardStep>
         <WizardStep name={t("Results")} id="results">
-          {results && <ResultsStep results={results} />}
+          {results && <ResultsStep results={results} onInstall={setInstallTargets} />}
         </WizardStep>
       </Wizard>
     </Modal>

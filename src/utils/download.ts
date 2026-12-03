@@ -1,6 +1,10 @@
 /** Saves `text` as a file through a Blob URL. */
 export function downloadText(fileName: string, text: string, type = "text/plain"): void {
-  const blob = new Blob([text], { type });
+  downloadBlob(fileName, new Blob([text], { type }));
+}
+
+/** Saves a Blob as a file. */
+export function downloadBlob(fileName: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

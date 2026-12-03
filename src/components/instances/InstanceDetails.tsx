@@ -13,6 +13,8 @@ import {
   Label,
   List,
   ListItem,
+  ProgressStep,
+  ProgressStepper,
   Tab,
   Tabs,
   TabTitleText,
@@ -20,6 +22,8 @@ import {
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useState } from "react";
+import type { Status } from "../../api/types";
+import { installationSteps } from "../../model/installation";
 import { pendingQuestions } from "../../model/status";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, type HardwareSummary } from "../../model/hardware";
@@ -29,7 +33,7 @@ import { t } from "../../utils/i18n";
 import { openCertificatePage } from "./ConnectionStatus";
 import { connectionStateInfo } from "./connectionStates";
 import { InstanceStatusBadge, STALE_STYLE } from "./InstanceStatusCell";
-import { useInstanceView } from "./useInstanceData";
+import { useInstanceQuery, useInstanceView } from "./useInstanceData";
 
 const DASH = "–";
 
@@ -77,9 +81,9 @@ export function IpHint({ instance }: { instance: Instance }) {
 }
 
 function Overview({ instance }: { instance: Instance }) {
-  const { state } = useConnection(instance.id);
+  const { state, finishAction } = useConnection(instance.id);
   const view = useInstanceView(instance);
-  const info = connectionStateInfo(state);
+  const info = connectionStateInfo(state, finishAction);
   const questions = view.questions ? pendingQuestions(view.questions).length : undefined;
   return (
     <DescriptionList isCompact>
@@ -212,7 +216,59 @@ function Hardware({ hardware, live }: { hardware: HardwareSummary | undefined; l
   );
 }
 
-/** The details drawer (§8.2): Overview and Hardware. Configuration and Progress follow later. */
+const STEP_VARIANT = { done: "success", current: "info", pending: "pending" } as const;
+
+/** The manager steps as a stepper, plus the current step of each area (§7.7.2). */
+function InstallationProgress({ instance }: { instance: Instance }) {
+  const status = useInstanceQuery<Status>(instance.id, "status");
+  const steps = installationSteps(status);
+  if (steps.length === 0) {
+    // Agama drops the progress once the installation ends.
+    return (
+      <Content component="p">
+        {status?.stage === "finished"
+          ? t("The installation has finished.")
+          : status?.stage === "failed"
+            ? t("The installation failed.")
+            : t("No installation is running.")}
+      </Content>
+    );
+  }
+  const details = (status?.progresses ?? []).filter((p) => p.scope !== "manager");
+  return (
+    <>
+      <ProgressStepper isVertical aria-label={t("Installation steps")}>
+        {steps.map((step, index) => (
+          <ProgressStep
+            key={index}
+            id={`progress-step-${index}`}
+            titleId={`progress-step-${index}-title`}
+            variant={STEP_VARIANT[step.state]}
+            isCurrent={step.state === "current"}
+            aria-label={step.name}
+          >
+            {step.name}
+          </ProgressStep>
+        ))}
+      </ProgressStepper>
+      {status?.stage === "installing" && details.length > 0 && (
+        <List isPlain className="pf-v6-u-mt-md">
+          {details.map((progress) => (
+            <ListItem key={progress.scope}>
+              <Content component="small">
+                {progress.size > 0
+                  ? t("%s (%s of %s)", progress.step, progress.index, progress.size)
+                  : progress.step}
+              </Content>
+            </ListItem>
+          ))}
+        </List>
+      )}
+    </>
+  );
+}
+
+/** The details drawer (§8.2): Overview, Hardware and Progress. Configuration follows later. */
 export function InstanceDetails({
   instance,
   onClose,
@@ -246,6 +302,11 @@ export function InstanceDetails({
           <Tab eventKey="hardware" title={<TabTitleText>{t("Hardware")}</TabTitleText>}>
             <div className="pf-v6-u-pt-md">
               <Hardware hardware={view.hardware} live={view.live} />
+            </div>
+          </Tab>
+          <Tab eventKey="progress" title={<TabTitleText>{t("Progress")}</TabTitleText>}>
+            <div className="pf-v6-u-pt-md">
+              <InstallationProgress instance={instance} />
             </div>
           </Tab>
         </Tabs>

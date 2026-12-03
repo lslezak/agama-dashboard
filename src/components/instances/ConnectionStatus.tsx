@@ -32,7 +32,7 @@ interface ActionsProps {
 /** The actions of §10 for the instance's current connection state. */
 export function ConnectionActions({ instance, onEditAddress, onLogin }: ActionsProps) {
   const { state, checking } = useConnection(instance.id);
-  const { scheduler } = useServices();
+  const { manager } = useServices();
 
   const retry = (
     <Button
@@ -41,7 +41,7 @@ export function ConnectionActions({ instance, onEditAddress, onLogin }: ActionsP
       isInline
       isLoading={checking}
       isDisabled={checking}
-      onClick={() => void scheduler.probe(instance.id)}
+      onClick={() => void manager.retry(instance.id)}
     >
       {t("Retry")}
     </Button>
@@ -84,6 +84,7 @@ export function ConnectionActions({ instance, onEditAddress, onLogin }: ActionsP
     case "corsNotEnabled":
     case "localNetworkDenied":
     case "agamaTooOld":
+    case "stopped":
       actions = [retry];
       break;
     default:
@@ -114,8 +115,8 @@ function StateDetails({ instance }: { instance: Instance }) {
 
 /** The status cell of an instance row: a badge, a details popover and the actions. */
 export function ConnectionStatusCell({ instance, onEditAddress, onLogin }: ActionsProps) {
-  const { state } = useConnection(instance.id);
-  const info = connectionStateInfo(state);
+  const { state, finishAction } = useConnection(instance.id);
+  const info = connectionStateInfo(state, finishAction);
   return (
     <Flex
       direction={{ default: "column" }}
@@ -157,8 +158,8 @@ export function ConnectionStatusCell({ instance, onEditAddress, onLogin }: Actio
 
 /** The current problem as an inline alert, used by the Add wizard (§7.2.2). */
 export function ConnectionProblemAlert({ instance }: { instance: Instance }) {
-  const { state } = useConnection(instance.id);
-  const info = connectionStateInfo(state);
+  const { state, finishAction } = useConnection(instance.id);
+  const info = connectionStateInfo(state, finishAction);
   if (!info.message) return null;
   return (
     <Alert

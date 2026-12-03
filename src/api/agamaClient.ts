@@ -8,6 +8,7 @@ import {
   isQuestionList,
   isStatus,
   isSystemInfo,
+  type FinishAction,
   type JsonObject,
   type LoadMode,
 } from "./types";
@@ -198,6 +199,37 @@ export class AgamaClient {
     await this.ensureOk(
       await this.request("POST", "/api/private/profile/validate", { body: { profile: json } }),
     );
+  }
+
+  /** `GET /api/proposal`, or undefined while there is none (`404`, §2.1) */
+  async getProposal(): Promise<JsonObject | undefined> {
+    const response = await this.request("GET", "/api/proposal");
+    if (response.status === 404) return undefined;
+    await this.ensureOk(response);
+    const body: unknown = await response.json().catch(() => undefined);
+    if (!isJsonObject(body)) throw new ApiError("unexpected", "Unexpected response from instance");
+    return body;
+  }
+
+  /** `POST /api/action {"install": null}` starts the installation (§7.7.1). */
+  async install(): Promise<void> {
+    await this.ensureOk(await this.request("POST", "/api/action", { body: { install: null } }));
+  }
+
+  /** `POST /api/action {"finish": …}` reboots, powers off or halts after installing (§7.7.2). */
+  async finish(action: FinishAction): Promise<void> {
+    await this.ensureOk(await this.request("POST", "/api/action", { body: { finish: action } }));
+  }
+
+  /**
+   * `GET /api/private/download_logs`: a tar.gz archive. Agama labels it `content-encoding: tar.gz`,
+   * which browsers pass through unchanged; its file name is not readable through CORS.
+   */
+  async downloadLogs(): Promise<Blob> {
+    const response = await this.ensureOk(
+      await this.request("GET", "/api/private/download_logs", { timeoutMs: LONG_TIMEOUT_MS }),
+    );
+    return response.blob();
   }
 
   /**

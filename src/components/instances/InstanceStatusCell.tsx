@@ -24,9 +24,12 @@ import QuestionCircleIcon from "@patternfly/react-icons/dist/esm/icons/question-
 import type { CSSProperties } from "react";
 import { TOKEN_REFRESH_BEFORE_MS } from "../../api/instanceManager";
 import type { Issue } from "../../api/types";
+import { hostOf } from "../../model/addresses";
 import type { Instance } from "../../model/instance";
 import type { InstanceStatus } from "../../model/status";
 import { useConnection, useServices, useSession } from "../../services";
+import { downloadBlob } from "../../utils/download";
+import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
 import { useNow } from "../../utils/useNow";
 import { ConnectionStatusCell } from "./ConnectionStatus";
@@ -42,6 +45,23 @@ export function useOpenUi(): (id: string) => void {
   return (id) => {
     const url = manager.uiUrl(id);
     if (url) window.open(url, "_blank", "noopener,noreferrer");
+  };
+}
+
+/** Saves the instance's logs as `agama-logs-<host>.tar.gz` (§7.7.2); failures become a toast. */
+export function useDownloadLogs(): (instance: Instance) => Promise<void> {
+  const { manager, notifications } = useServices();
+  return async (instance) => {
+    try {
+      const blob = await manager.downloadLogs(instance.id);
+      downloadBlob(`agama-logs-${hostOf(instance.activeAddress)}.tar.gz`, blob);
+    } catch (error) {
+      notifications.getState().notify({
+        variant: "danger",
+        title: t("Cannot download the logs of %s", hostOf(instance.activeAddress)),
+        detail: errorMessage(error),
+      });
+    }
   };
 }
 
@@ -85,6 +105,7 @@ export function InstanceStatusBadge({
   status: InstanceStatus;
 }) {
   const openUi = useOpenUi();
+  const downloadLogs = useDownloadLogs();
   switch (status.kind) {
     case "waitingForInput":
       return (
@@ -125,9 +146,17 @@ export function InstanceStatusBadge({
       );
     case "failed":
       return (
-        <Label color="red" icon={<ExclamationCircleIcon />}>
-          {t("Installation failed")}
-        </Label>
+        <Flex spaceItems={{ default: "spaceItemsSm" }} alignItems={{ default: "alignItemsCenter" }}>
+          <Label color="red" icon={<ExclamationCircleIcon />}>
+            {t("Installation failed")}
+          </Label>
+          <Button variant="link" isInline onClick={() => openUi(instance.id)}>
+            {t("Open UI")}
+          </Button>
+          <Button variant="link" isInline onClick={() => void downloadLogs(instance)}>
+            {t("Download logs")}
+          </Button>
+        </Flex>
       );
     case "busy":
       return (

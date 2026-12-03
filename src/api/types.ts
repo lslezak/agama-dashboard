@@ -52,6 +52,9 @@ export type SystemInfo = Record<string, unknown>;
 /** A JSON object, e.g. the configuration of `GET /api/config` */
 export type JsonObject = Record<string, unknown>;
 
+/** `POST /api/action {"finish": …}` after the installation (§7.7.2) */
+export type FinishAction = "reboot" | "poweroff" | "halt";
+
 /** How a profile is loaded (§7.8.5, step 3): merged like `agama config load`, or replacing all. */
 export type LoadMode = "merge" | "replace";
 

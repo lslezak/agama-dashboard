@@ -9,7 +9,7 @@ import {
   List,
   ListItem,
 } from "@patternfly/react-core";
-import { GripVerticalIcon } from "@patternfly/react-icons";
+import GripVerticalIcon from "@patternfly/react-icons/dist/esm/icons/grip-vertical-icon";
 import { useProfiles } from "../../services";
 import { t } from "../../utils/i18n";
 import { FORMAT_LABEL } from "../profiles/ProfileDialogs";

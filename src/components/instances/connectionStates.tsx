@@ -10,6 +10,7 @@ import LockIcon from "@patternfly/react-icons/dist/esm/icons/lock-icon";
 import PowerOffIcon from "@patternfly/react-icons/dist/esm/icons/power-off-icon";
 import QuestionCircleIcon from "@patternfly/react-icons/dist/esm/icons/question-circle-icon";
 import SyncAltIcon from "@patternfly/react-icons/dist/esm/icons/sync-alt-icon";
+import type { FinishAction } from "../../api/types";
 import type { ConnectionState } from "../../model/instance";
 import { t } from "../../utils/i18n";
 
@@ -23,7 +24,16 @@ export interface ConnectionStateInfo {
   icon: ReactNode;
 }
 
-export function connectionStateInfo(state: ConnectionState): ConnectionStateInfo {
+const STOPPED_TITLE: Record<FinishAction, () => string> = {
+  reboot: () => t("Rebooted (installer no longer running)"),
+  poweroff: () => t("Powered off"),
+  halt: () => t("Halted"),
+};
+
+export function connectionStateInfo(
+  state: ConnectionState,
+  finishAction?: FinishAction,
+): ConnectionStateInfo {
   switch (state) {
     case "unknown":
       return { title: t("Not checked yet"), color: "grey", icon: <QuestionCircleIcon /> };
@@ -92,7 +102,7 @@ export function connectionStateInfo(state: ConnectionState): ConnectionStateInfo
       };
     case "stopped":
       return {
-        title: t("Installer no longer running"),
+        title: finishAction ? STOPPED_TITLE[finishAction]() : t("Installer no longer running"),
         color: "grey",
         icon: <PowerOffIcon />,
       };

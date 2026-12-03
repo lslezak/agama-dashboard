@@ -39,6 +39,27 @@ describe("AgamaClient", () => {
     ]);
   });
 
+  it("sends install and finish actions, and reads the proposal (§7.7)", async () => {
+    const { fetch, client: c } = client(() => Promise.resolve(new Response(null)), "jwt");
+    await c.install();
+    await c.finish("poweroff");
+    expect(fetch.mock.calls.map(([, init]) => init?.body)).toEqual([
+      '{"install":null}',
+      '{"finish":"poweroff"}',
+    ]);
+
+    const missing = client(() => Promise.resolve(new Response(null, { status: 404 })));
+    await expect(missing.client.getProposal()).resolves.toBeUndefined();
+    const proposal = client(() => Promise.resolve(Response.json({ storage: { actions: [] } })));
+    await expect(proposal.client.getProposal()).resolves.toEqual({ storage: { actions: [] } });
+    const invalid = client(() => Promise.resolve(Response.json([1])));
+    await expect(invalid.client.getProposal()).rejects.toMatchObject({ kind: "unexpected" });
+    const failing = client(() =>
+      Promise.resolve(Response.json({ title: "Boom" }, { status: 500 })),
+    );
+    await expect(failing.client.getProposal()).rejects.toMatchObject({ status: 500 });
+  });
+
   it("does not send the token on unauthenticated requests", async () => {
     const { fetch, client: c } = client(
       () => Promise.resolve(Response.json({ status: "success" })),

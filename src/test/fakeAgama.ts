@@ -67,6 +67,12 @@ export interface FakeInstance {
   questions: Question[];
   system: Json;
   config: Json;
+  /** `GET /api/proposal`; undefined answers 404 */
+  proposal?: Json | undefined;
+  /** Bodies of `POST /api/action` */
+  actions: Json[];
+  /** Rejects `POST /api/action` with this Problem */
+  actionError?: { status: number; title: string; detail?: string } | undefined;
   sockets: FakeSocket[];
   /** "METHOD /path" of every request that reached the instance */
   requests: string[];
@@ -93,6 +99,7 @@ export class FakeAgama {
       questions: [],
       system: {},
       config: {},
+      actions: [],
       sockets: [],
       requests: [],
       ...patch,
@@ -160,6 +167,22 @@ export class FakeAgama {
         instance.config = { ...instance.config, ...update };
         return Promise.resolve(new Response(null, { status: 200 }));
       }
+      case "POST /api/action": {
+        if (instance.actionError) {
+          return json(instance.actionError, instance.actionError.status);
+        }
+        instance.actions.push(body() as Json);
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }
+      case "GET /api/proposal":
+        return instance.proposal ? json(instance.proposal) : json({ title: "Not Found" }, 404);
+      case "GET /api/private/download_logs":
+        return Promise.resolve(
+          new Response("logs", {
+            status: 200,
+            headers: { "content-type": "application/x-compressed-tar" },
+          }),
+        );
       case "PUT /api/config":
         instance.config = body() as Json;
         return Promise.resolve(new Response(null, { status: 200 }));

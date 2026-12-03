@@ -158,7 +158,9 @@ export class MockAgama {
   readonly legacy: boolean;
   readonly password: string;
   readonly advertiseIp: string | undefined;
-  readonly timeScale: number;
+  /** Real time per recorded time; a reset may change it for one test (`/__control/reset`) */
+  timeScale: number;
+  private readonly defaultTimeScale: number;
   readonly tokenTtlSeconds: number;
 
   state: MockState;
@@ -187,6 +189,7 @@ export class MockAgama {
     this.legacy = options.legacy ?? false;
     this.password = options.password ?? "agama";
     this.timeScale = options.timeScale ?? 1;
+    this.defaultTimeScale = this.timeScale;
     this.tokenTtlSeconds = options.tokenTtlSeconds ?? 24 * 60 * 60;
     this.advertiseIp = options.advertiseIp;
     this.state = loadPreset(options.preset ?? "initial");
@@ -325,8 +328,9 @@ export class MockAgama {
     this.clients.clear();
   }
 
-  reset(preset: PresetName = "initial"): void {
+  reset(preset: PresetName = "initial", timeScale = this.defaultTimeScale): void {
     this.cancelTimers();
+    this.timeScale = timeScale;
     this.setMode("normal");
     this.state = loadPreset(preset);
     this.requestLog.length = 0;
@@ -362,6 +366,7 @@ export class MockAgama {
         for (const event of events) applyEvent(this.state, event, target);
         this.emit(events);
         if (index === times.length - 1) {
+          this.state.config = clone(target.config);
           this.state.issues = clone(target.issues);
           this.state.proposal = clone(target.proposal);
           this.state.system = clone(target.system);
@@ -878,7 +883,10 @@ export class MockAgama {
           this.dropSockets();
           return reply(200, {});
         case "POST /__control/reset":
-          this.reset((object["preset"] as PresetName | undefined) ?? "initial");
+          this.reset(
+            (object["preset"] as PresetName | undefined) ?? "initial",
+            typeof object["timeScale"] === "number" ? object["timeScale"] : undefined,
+          );
           return reply(200, {});
         case "GET /__control/requests":
           return reply(200, this.requestLog);

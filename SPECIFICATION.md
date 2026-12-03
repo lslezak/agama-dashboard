@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **In implementation**: M0–M4 done (2026-12-03), next M5 (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
+| Status | **In implementation**: M0–M4 done (2026-12-03), M5 implemented and waiting for CI (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
 | Date | 2026-12-03 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
@@ -91,7 +91,7 @@ authentication. Errors use RFC 9457 Problem Details (`application/problem+json`,
 | `GET /api/issues` | yes | Blocking issues | `[{"scope":"users","class":"noAuth","description":"…"}]` ✔ |
 | `GET /api/questions` | yes | Questions | `[{"id", "class", "text", …, "answer"?}]` ✔. **Answered questions stay in the list** until the asking service deletes them, and auto-answered ones (questions policy `auto`) carry `answer` from the start. Only entries without `answer` are pending (`agama-utils/src/question/service.rs`). |
 | `GET /api/proposal` | yes | Proposal (for example, storage actions) | `404` while there is no proposal. Storage part: `storage.actions[]` = `{ device: <sid>, text, delete?, resize?, subvol? }`, `text` translated by Agama (`agama-utils/src/api/proposal.rs`, `web/src/openapi/proposal/storage.ts`). It also echoes the configured root password in plain text (`users.root.password`, §9.2.1). ✔ |
-| `GET /api/private/download_logs` | yes | Download the instance's logs (an archive) | From the source only, not checked live. |
+| `GET /api/private/download_logs` | yes | Download the instance's logs (an archive) | A tar.gz, labelled `content-type: application/x-compressed-tar` and the non-standard `content-encoding: tar.gz`, which Chromium and Firefox pass through unchanged. The `content-disposition` file name is not readable through CORS. ✔ |
 | `POST /api/action` | yes | `{"install":null}`, `{"finish":"reboot"\|"poweroff"\|"halt"\|"stop"}`, `{"probe":{"only":[…]}}` | Externally tagged enum (`agama/rust/agama-utils/src/api/action.rs`) |
 | `POST /api/private/profile/validate` `{"profile":"<json text>"}` | yes | Validate JSON against the instance's own schema | ✔ |
 | `POST /api/private/profile/evaluate` `{"profile":"<jsonnet text>"}` | yes | Evaluate Jsonnet **on the target**, with `hw.libsonnet` (from `lshw -json`) available | Returns the JSON text. `400` with the Jsonnet error. ✔ |
@@ -393,6 +393,7 @@ src/
     instance.ts           # Instance, ConnectionState, derived InstanceStatus
     profile.ts            # Profile, format detection, names, bundles
     hardware.ts           # SystemInfo → HardwareSummary
+    installation.ts       # install/finish guards, storage summary, step list, aggregate header
     status.ts             # Status + issues → InstanceStatus (§7.4)
     addresses.ts          # URL normalisation, next-free-name suggestion, IP selection
   store/
@@ -401,7 +402,7 @@ src/
     persistence.ts (versioning/migration)
   components/
     instances/ (InstanceTable, AddInstanceWizard, InstanceDetails (drawer), InstanceStatusCell,
-                ConnectionStatus, LoginDialog, InstallConfirmDialog, …)
+                ConnectionStatus, LoginDialog, InstallDialog, FinishDialog, ProfilesQuickList, …)
     profiles/  (ProfilesPage, ProfileDialogs (new, import conflicts, delete), ProfileEditorPage,
                 ValidateOnInstanceDialog, useProfileFiles (upload and bundle import),
                 LoadProfileDialog (§7.8.5; the editor is loaded lazily),
@@ -845,19 +846,32 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
   event stream (§7.7.3).
 * **Bulk install:** only instances that are `readyToInstall` are included. The others are listed as
   "skipped" with the reason.
+* At most 4 install requests are in flight. If all are accepted, the dialog closes and a toast
+  confirms the start. If an instance rejects the request, the dialog stays open with its Problem
+  Details next to that instance.
+* Entry points: **Install…** in the toolbar (the selection) and in the row menu (disabled, with the
+  reason as tooltip, unless `readyToInstall`), and **Install now…** in the Load dialog (§7.8.5).
 
 #### 7.7.2 Monitoring progress
 
 * The instance row shows a PatternFly `Progress` component with the percentage and step text, plus
   the detail text in small type.
 * The details drawer shows the manager step list (`steps[]`) as a `ProgressStepper` (current, done
-  and pending), like the Agama UI.
+  and pending), like the Agama UI, plus the current step of the other areas (software, storage).
+  Agama drops the progress when the installation ends, so afterwards the tab says "The installation
+  has finished" (or failed).
 * An aggregate header ("2 installing · 1 installed · 1 failed") summarises all instances.
 * `failed`: a red badge, with links to **Open UI** and **Download logs**
-  (`GET /api/private/download_logs`, saved as a file via a Blob, for convenience).
+  (`GET /api/private/download_logs`, saved as a file via a Blob, for convenience). The file is
+  named `agama-logs-<host>.tar.gz`, because Agama's own file name is not readable through CORS
+  (§2.1). Download logs is also in the row menu of every connected instance.
 * `finished`: the actions are **Reboot**, **Power off** and **Halt**, sent as
   `POST /api/action {"finish": "reboot"|"poweroff"|"halt"}` after confirmation. Bulk finish is
-  supported.
+  supported (the toolbar's "More actions" menu); instances that have not finished are skipped. A
+  bulk finish skips the confirmation when "Confirm bulk actions" is off (§7.10).
+* The flag below is set before the request is sent. A request that gets no answer (network error
+  or timeout: the installer may go away first) counts as sent; an HTTP error clears the flag
+  again.
 * **After a finish action** the installer goes away. The dashboard keeps an in-memory
   `finishRequested` flag per instance (with the action). When the event stream then closes (with
   code `1006`, because Agama sends no close frame, §2.4), and the probe that follows does not return
@@ -1052,8 +1066,8 @@ The Load dialog has these steps:
 
    Per-target results (✔ / ✖ with Problem Details) are listed in the dialog.
 5. After success, the instance moves to busy (proposal computation) and then usually to Ready or
-   Not configured. The dialog offers "Install now" for targets that became `readyToInstall`
-   (comes with the installation actions, M5).
+   Not configured. The dialog offers "Install now" for targets that became `readyToInstall`; it
+   opens the install confirmation (§7.7.1) for them.
 
 Guard: loading is disabled for instances that are not connected, whose status is not known yet,
 or whose stage is `installing`, `finished` or `failed`. Agama would reject or ignore it. The
@@ -1429,6 +1443,10 @@ A small Node (TypeScript) HTTPS server:
   one (global IPv6 addresses are dropped). The e2e mocks report `127.0.0.1`, so the IP switch of
   §7.2.4 reaches the mock and never a real host on the network;
 * a scripted scenario (stage, progress and issue timelines) driven by a JSON file;
+* `timeScale`: real time per recorded time (the e2e mocks use 0.001). `POST /__control/reset`
+  accepts `{"preset", "timeScale"}`, so one test can slow a replay down (E2E 11 replays the
+  installation at 0.02, about 11 s); the next reset restores the configured value. A replay ends in
+  its target state, including the configuration;
 * A1 and A2 behaviour by default, as in the real Agama: the explicit `Allow-Headers` list, and
   `/api/ws?token=` with `401` for bad tokens. A `legacy` flag switches both off (`Allow-Headers: *`,
   `/api/ws` accepts only the Bearer header) to test `agamaTooOld`.
@@ -1523,7 +1541,7 @@ Where each user-facing feature and constraint is specified.
 | M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 | ✔ Done (2026-12-03). Instance deduplication (§7.1.4) is not part of M2. |
 | M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | ✔ Done (2026-12-03). "Load into…" (§7.8.5) comes with M4; the card view is not implemented. |
 | M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | ✔ Done (2026-12-03). "Install now" after loading (§7.8.5, step 5) comes with M5. |
-| M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | |
+| M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | Implemented (2026-12-03), waiting for CI. Also brings "Install now" in the Load dialog (§7.8.5). |
 | M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | |
 
 Possible follow-ups (later iterations): automatic discovery (§7.9, needs A3, E2E 13); discovery via

@@ -11,7 +11,8 @@ The full design is in [SPECIFICATION.md](SPECIFICATION.md).
 > **Status:** early development. Milestones M0 (project scaffold, CI, mock Agama server), M1
 > (adding instances, connection diagnosis, certificate flow), M2 (login, known passwords, live
 > status over WebSocket, hardware, address resolution, Open UI), M3 (profiles library and editor)
-> and M4 (loading profiles into instances) are done; M5 (installation) is next.
+> and M4 (loading profiles into instances) are done; M5 (installation: start, progress, reboot)
+> is implemented.
 
 ## Quick start
 
