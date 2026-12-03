@@ -40,6 +40,10 @@ describe("formatting", () => {
     expect(formatBytes(512)).toBe("512 B");
     expect(formatBytes(4 * 1024 ** 3)).toBe("4 GiB");
     expect(formatBytes(1.5 * 1024 ** 4)).toBe("1.5 TiB");
+    expect(formatBytes(1023)).toBe("1023 B");
+    expect(formatBytes(1024 * 1024 - 100)).toBe("1 MiB");
+    expect(formatBytes(1024 * 1024 - 1024)).toBe("1023 KiB");
+    expect(formatBytes(1024 * 9.96)).toBe("10 KiB");
   });
 
   it("groups disks by size", () => {

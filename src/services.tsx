@@ -54,6 +54,8 @@ export interface Services {
   sessions: StoreApi<SessionsState>;
   /** Memory only (§9.2) */
   credentials: StoreApi<CredentialsState>;
+  /** Where instances, settings and profiles are persisted; `null`: memory only (tests) */
+  storage: Storage | null;
   queryClient: QueryClient;
   manager: InstanceManager;
   scheduler: ProbeScheduler;
@@ -208,6 +210,7 @@ export function createServices(options: ServicesOptions = {}): Services {
     profiles,
     sessions,
     credentials,
+    storage,
     queryClient,
     manager,
     scheduler,

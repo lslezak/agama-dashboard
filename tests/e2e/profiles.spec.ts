@@ -72,7 +72,9 @@ test("9. profiles: create, edit, rename, upload, delete, export and import, pers
     .getByRole("dialog", { name: /Leave without saving/ })
     .getByRole("button", { name: "Discard changes" })
     .click();
-  await expect(page.getByRole("heading", { name: "Profiles", level: 1 })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Installation profiles", level: 1 }),
+  ).toBeVisible();
 
   // Upload with the file picker, and by dropping a file onto the page
   await page.getByLabel("Upload").setInputFiles([

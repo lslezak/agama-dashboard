@@ -96,12 +96,14 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await visit("profile editor");
 
   await page.getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard settings" })).toBeVisible();
   await visit("settings");
 
   await page.getByRole("button", { name: "Appearance" }).click();
   const appearance = page.getByRole("dialog", { name: "Appearance" });
   await expect(appearance.getByRole("group", { name: "Color scheme" })).toBeVisible();
+  // The popover fades in; axe would measure the contrast of the half-transparent text.
+  await expect(appearance).toHaveCSS("opacity", "1");
   await visit("Appearance popover");
   await page.keyboard.press("Escape");
   await expect(appearance).toBeHidden();

@@ -73,7 +73,7 @@ export function SettingsPage() {
   return (
     <>
       <PageSection>
-        <Title headingLevel="h1">{t("Settings")}</Title>
+        <Title headingLevel="h1">{t("Dashboard settings")}</Title>
       </PageSection>
       <PageSection>
         <Stack hasGutter>

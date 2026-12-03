@@ -18,6 +18,8 @@ export interface NewProfile {
   content: string;
   description?: string;
   fileName?: string;
+  /** "Last modified" of an uploaded file (§7.8.2); the default is now */
+  modifiedAt?: Date;
 }
 
 export type ProfilePatch = Partial<Pick<Profile, "name" | "description" | "format" | "content">>;
@@ -55,6 +57,9 @@ export interface ProfilesStoreOptions {
   now?: () => Date;
 }
 
+const isValidDate = (date: Date | undefined): date is Date =>
+  date !== undefined && !Number.isNaN(date.getTime());
+
 export function createProfilesStore(options: ProfilesStoreOptions = {}): StoreApi<ProfilesState> {
   const { storage, newId = () => crypto.randomUUID(), now = () => new Date() } = options;
   const initial = storage ? loadProfiles(readStored(storage, PROFILES_KEY)) : [];
@@ -62,7 +67,7 @@ export function createProfilesStore(options: ProfilesStoreOptions = {}): StoreAp
   return createStore<ProfilesState>()((set, get) => ({
     profiles: initial,
 
-    create: ({ name, format, content, description, fileName }) => {
+    create: ({ name, format, content, description, fileName, modifiedAt }) => {
       const time = now().toISOString();
       const profile: Profile = {
         id: newId(),
@@ -70,7 +75,7 @@ export function createProfilesStore(options: ProfilesStoreOptions = {}): StoreAp
         format,
         content,
         createdAt: time,
-        updatedAt: time,
+        updatedAt: isValidDate(modifiedAt) ? modifiedAt.toISOString() : time,
       };
       if (description?.trim()) profile.description = description.trim();
       if (fileName) profile.source = { fileName };

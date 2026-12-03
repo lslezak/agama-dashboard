@@ -116,7 +116,11 @@ describe("Profiles page (§7.8.1, §7.8.2)", () => {
         .getAllByRole("link")
         .map((l) => l.textContent),
     ).toEqual(["lab.jsonnet"]);
+    expect(screen.getByRole("status", { name: "Filter results" })).toHaveTextContent(
+      "Displaying 1 of 3 profiles",
+    );
     await user.clear(screen.getByRole("textbox", { name: "Search by name" }));
+    expect(screen.queryByRole("status", { name: "Filter results" })).not.toBeInTheDocument();
 
     // Sorting by name, descending
     await user.click(within(table).getByRole("button", { name: "Name" }));
@@ -146,6 +150,52 @@ describe("Profiles page (§7.8.1, §7.8.2)", () => {
     const dialog = screen.getByRole("dialog", { name: /Delete 4 profiles\?/ });
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     expect(screen.getByRole("heading", { name: "No profiles yet" })).toBeInTheDocument();
+  });
+
+  it("sorts by every column, the size by bytes; an upload keeps the file's date", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    const { create } = services.profiles.getState();
+    // As text, "1.5 KiB" < "20 B" < "900 B"; in bytes, 20 < 900 < 1536.
+    create({ name: "a-large", format: "json", content: "x".repeat(1536), description: "zeta" });
+    create({ name: "b-small", format: "json", content: "x".repeat(20), description: "Alpha" });
+    create({ name: "c-medium", format: "jsonnet", content: "x".repeat(900) });
+    const table = await screen.findByRole("grid", { name: "Profiles" });
+    // jsdom's localStorage holds 5,000,000 characters.
+    await waitFor(() =>
+      expect(screen.getByTestId("profiles-storage")).toHaveTextContent(
+        /^Used 2.4 KiB \(1%\), free 4\.\d MiB$/,
+      ),
+    );
+    const names = () =>
+      within(table)
+        .getAllByRole("link")
+        .map((l) => l.textContent);
+    const sortBy = (column: string) =>
+      user.click(within(table).getByRole("button", { name: column }));
+
+    expect(names()).toEqual(["a-large", "b-small", "c-medium"]);
+    await sortBy("Size");
+    expect(names()).toEqual(["b-small", "c-medium", "a-large"]);
+    await sortBy("Size");
+    expect(names()).toEqual(["a-large", "c-medium", "b-small"]);
+    await sortBy("Format");
+    expect(names()).toEqual(["a-large", "b-small", "c-medium"]);
+    await sortBy("Description");
+    expect(names()).toEqual(["c-medium", "b-small", "a-large"]);
+
+    const modified = Date.UTC(2025, 0, 2, 3, 4, 5);
+    await user.upload(screen.getByLabelText("Upload"), [
+      new File(["{}"], "old.json", { lastModified: modified }),
+    ]);
+    expect(await within(table).findByRole("link", { name: "old.json" })).toBeInTheDocument();
+    await sortBy("Last modified");
+    expect(names()[0]).toBe("old.json");
+    expect(
+      within(within(table).getByRole("row", { name: /old\.json/ })).getByText(
+        new Date(modified).toLocaleString(),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("exports the library and imports it back, asking per conflict", async () => {

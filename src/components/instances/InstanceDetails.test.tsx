@@ -44,7 +44,11 @@ describe("Instances page (§8.2)", () => {
     await renderApp([A, B]);
 
     const filter = screen.getByRole("textbox", { name: "Filter instances" });
+    expect(screen.queryByRole("status", { name: "Filter results" })).not.toBeInTheDocument();
     await user.type(filter, "192.168");
+    expect(screen.getByRole("status", { name: "Filter results" })).toHaveTextContent(
+      "Displaying 1 of 2 instances",
+    );
     expect(screen.queryByRole("row", { name: /agama\.local/ })).not.toBeInTheDocument();
     expect(screen.getByRole("row", { name: /192\.168\.1\.50/ })).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: "Select all rows" }));
@@ -55,6 +59,9 @@ describe("Instances page (§8.2)", () => {
     await user.clear(filter);
     await user.type(filter, "nothing");
     expect(screen.getByText("No instance matches “nothing”.")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Filter results" })).toHaveTextContent(
+      "Displaying 0 of 2 instances",
+    );
   });
 
   it("links the issue count of a not configured instance to the list of issues (§7.4)", async () => {

@@ -29,8 +29,13 @@ import {
   type IAction,
 } from "@patternfly/react-table";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
+import FileCodeIcon from "@patternfly/react-icons/dist/esm/icons/file-code-icon";
 import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-icon";
-import { Fragment, useMemo, useState, type DragEvent } from "react";
+import MinusCircleIcon from "@patternfly/react-icons/dist/esm/icons/minus-circle-icon";
+import PlayIcon from "@patternfly/react-icons/dist/esm/icons/play-icon";
+import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
+import SignInAltIcon from "@patternfly/react-icons/dist/esm/icons/sign-in-alt-icon";
+import { Fragment, useMemo, useState, type CSSProperties, type DragEvent } from "react";
 import type { FinishAction, Status } from "../../api/types";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, formatDisks } from "../../model/hardware";
@@ -80,6 +85,14 @@ type Dialog =
 const DASH = "–";
 
 /**
+ * The address notes are small, subtle text, made for the page background; on the tooltip's inverse
+ * background they would be hardly readable, so they take the tooltip's text colour.
+ */
+const ON_TOOLTIP = {
+  "--pf-v6-c-content--small--Color": "var(--pf-v6-c-tooltip__content--Color)",
+} as CSSProperties;
+
+/**
  * Primary line: label or host name, opening the details; secondary line: the row addresses, the
  * active one in bold, with a tooltip listing all addresses and their state (§7.2.4).
  */
@@ -89,7 +102,13 @@ function InstanceName({ instance, onDetails }: { instance: Instance; onDetails: 
       <Button variant="link" isInline onClick={onDetails}>
         {displayName(instance)}
       </Button>
-      <Tooltip content={<AddressList instance={instance} />}>
+      <Tooltip
+        content={
+          <div style={ON_TOOLTIP}>
+            <AddressList instance={instance} />
+          </div>
+        }
+      >
         <Content component="small" tabIndex={0} data-testid="instance-addresses">
           {rowAddresses(instance).map((address, index) => (
             <Fragment key={address.url}>
@@ -333,11 +352,14 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
       <Toolbar>
         <ToolbarContent>
           <ToolbarItem>
-            <Button onClick={onAdd}>{t("Add instance")}</Button>
+            <Button icon={<PlusCircleIcon />} onClick={onAdd}>
+              {t("Add instance")}
+            </Button>
           </ToolbarItem>
           <ToolbarItem>
             <Button
               variant="secondary"
+              icon={<SignInAltIcon />}
               isDisabled={loginTargets.length === 0}
               onClick={() => setDialog({ kind: "login", targets: loginTargets })}
             >
@@ -347,6 +369,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           <ToolbarItem>
             <Button
               variant="secondary"
+              icon={<FileCodeIcon />}
               isDisabled={selection.length === 0}
               onClick={() => setDialog({ kind: "load", targets: selection })}
             >
@@ -356,6 +379,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           <ToolbarItem>
             <Button
               variant="secondary"
+              icon={<PlayIcon />}
               isDisabled={selection.length === 0}
               onClick={() => setDialog({ kind: "install", targets: selection })}
             >
@@ -365,6 +389,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           <ToolbarItem>
             <Button
               variant="secondary"
+              icon={<MinusCircleIcon />}
               isDisabled={selection.length === 0}
               onClick={() => setDialog({ kind: "remove", targets: selection })}
             >
@@ -407,6 +432,13 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               onClear={() => setFilter("")}
             />
           </ToolbarItem>
+          {filter.trim() !== "" && (
+            <ToolbarItem alignSelf="center">
+              <Content component="small" role="status" aria-label={t("Filter results")}>
+                {t("Displaying %s of %s instances", shown.length, instances.length)}
+              </Content>
+            </ToolbarItem>
+          )}
           {summary && (
             <ToolbarItem align={{ default: "alignEnd" }}>
               <Content component="small" role="status" aria-label={t("Summary")}>

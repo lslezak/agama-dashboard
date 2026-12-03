@@ -9,6 +9,7 @@ import {
   PageSection,
   Title,
 } from "@patternfly/react-core";
+import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useStore } from "zustand";
@@ -79,7 +80,7 @@ export function InstancesPage() {
   return (
     <>
       <PageSection>
-        <Title headingLevel="h1">{t("Instances")}</Title>
+        <Title headingLevel="h1">{t("Agama instances")}</Title>
       </PageSection>
       <PageSection>
         <LocalNetworkBanner />
@@ -91,7 +92,9 @@ export function InstancesPage() {
             </EmptyStateBody>
             <EmptyStateFooter>
               <EmptyStateActions>
-                <Button onClick={openWizard}>{t("Add instance")}</Button>
+                <Button icon={<PlusCircleIcon />} onClick={openWizard}>
+                  {t("Add instance")}
+                </Button>
               </EmptyStateActions>
             </EmptyStateFooter>
           </EmptyState>

@@ -12,6 +12,10 @@ import {
   ToolbarContent,
   ToolbarItem,
 } from "@patternfly/react-core";
+import FileExportIcon from "@patternfly/react-icons/dist/esm/icons/file-export-icon";
+import FileImportIcon from "@patternfly/react-icons/dist/esm/icons/file-import-icon";
+import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
+import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
 import UploadIcon from "@patternfly/react-icons/dist/esm/icons/upload-icon";
 import {
   ActionsColumn,
@@ -23,7 +27,7 @@ import {
   Tr,
   type ThProps,
 } from "@patternfly/react-table";
-import { useMemo, useRef, useState, type DragEvent } from "react";
+import { useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { formatBytes } from "../../model/hardware";
 import {
@@ -44,8 +48,32 @@ import {
 } from "./ProfileDialogs";
 import { LoadProfileDialog } from "./LoadProfileDialog";
 import { useProfileFiles } from "./useProfileFiles";
+import { useStorageSpace } from "./useStorageSpace";
 
-type SortKey = "name" | "updatedAt";
+/** The sortable columns, in table order; the index is the column's (after the checkbox). */
+const SORT_KEYS = ["name", "format", "size", "description", "updatedAt"] as const;
+type SortKey = (typeof SORT_KEYS)[number];
+
+const byName = (a: Profile, b: Profile) =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+
+/** Compares two profiles by a column; the size in bytes, not the formatted text (§7.8.1). */
+function compareBy(key: SortKey, a: Profile, b: Profile): number {
+  switch (key) {
+    case "name":
+      return byName(a, b);
+    case "format":
+      return FORMAT_LABEL[a.format].localeCompare(FORMAT_LABEL[b.format]);
+    case "size":
+      return profileSize(a.content) - profileSize(b.content);
+    case "description":
+      return (a.description ?? "").localeCompare(b.description ?? "", undefined, {
+        sensitivity: "base",
+      });
+    case "updatedAt":
+      return a.updatedAt.localeCompare(b.updatedAt);
+  }
+}
 
 /** Downloads one profile's raw content with the matching extension (§7.8.2). */
 export function exportProfile(profile: Profile): void {
@@ -63,8 +91,10 @@ function FilePicker({
   multiple = false,
   onFiles,
   variant = "secondary",
+  icon = <UploadIcon />,
 }: {
   label: string;
+  icon?: ReactNode;
   accept: string;
   multiple?: boolean;
   onFiles: (files: File[]) => void;
@@ -73,7 +103,7 @@ function FilePicker({
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button variant={variant} icon={<UploadIcon />} onClick={() => input.current?.click()}>
+      <Button variant={variant} icon={icon} onClick={() => input.current?.click()}>
         {label}
       </Button>
       <input
@@ -98,6 +128,7 @@ export function ProfilesPage() {
   const profiles = useProfiles((state) => state.profiles);
   const { profiles: store } = useServices();
   const files = useProfileFiles();
+  const space = useStorageSpace(profiles);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" }>({
     key: "name",
@@ -113,21 +144,16 @@ export function ProfilesPage() {
     const query = search.trim().toLocaleLowerCase();
     const list = profiles.filter((p) => p.name.toLocaleLowerCase().includes(query));
     const factor = sort.direction === "asc" ? 1 : -1;
-    return list.sort(
-      (a, b) =>
-        factor *
-        (sort.key === "name"
-          ? a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
-          : a.updatedAt.localeCompare(b.updatedAt)),
-    );
+    // Equal values keep the name order.
+    return list.sort((a, b) => factor * compareBy(sort.key, a, b) || byName(a, b));
   }, [profiles, search, sort]);
   const selection = profiles.filter((p) => selected.has(p.id));
   const allShownSelected = shown.length > 0 && shown.every((p) => selected.has(p.id));
 
-  const sortBy = (key: SortKey, columnIndex: number): NonNullable<ThProps["sort"]> => ({
-    sortBy: { index: sort.key === "name" ? 1 : 5, direction: sort.direction },
+  const sortBy = (key: SortKey): NonNullable<ThProps["sort"]> => ({
+    sortBy: { index: SORT_KEYS.indexOf(sort.key) + 1, direction: sort.direction },
     onSort: (_event, _index, direction) => setSort({ key, direction }),
-    columnIndex,
+    columnIndex: SORT_KEYS.indexOf(key) + 1,
   });
 
   const toggle = (id: string, on: boolean) =>
@@ -174,7 +200,7 @@ export function ProfilesPage() {
       }
     >
       <PageSection>
-        <Title headingLevel="h1">{t("Profiles")}</Title>
+        <Title headingLevel="h1">{t("Installation profiles")}</Title>
         <Content component="p">
           {t(
             "Auto-installation profiles (JSON or Jsonnet), stored in this browser. Drop files here to upload them.",
@@ -189,10 +215,13 @@ export function ProfilesPage() {
             </EmptyStateBody>
             <EmptyStateFooter>
               <EmptyStateActions>
-                <Button onClick={() => setCreating(true)}>{t("New profile")}</Button>
+                <Button icon={<PlusCircleIcon />} onClick={() => setCreating(true)}>
+                  {t("New profile")}
+                </Button>
                 {upload}
                 <FilePicker
                   label={t("Import bundle")}
+                  icon={<FileImportIcon />}
                   accept=".json,application/json"
                   onFiles={([file]) => file && void files.importFile(file)}
                 />
@@ -204,21 +233,15 @@ export function ProfilesPage() {
             <Toolbar>
               <ToolbarContent>
                 <ToolbarItem>
-                  <SearchInput
-                    aria-label={t("Search by name")}
-                    placeholder={t("Search by name")}
-                    value={search}
-                    onChange={(_event, value) => setSearch(value)}
-                    onClear={() => setSearch("")}
-                  />
-                </ToolbarItem>
-                <ToolbarItem>
-                  <Button onClick={() => setCreating(true)}>{t("New profile")}</Button>
+                  <Button icon={<PlusCircleIcon />} onClick={() => setCreating(true)}>
+                    {t("New profile")}
+                  </Button>
                 </ToolbarItem>
                 <ToolbarItem>{upload}</ToolbarItem>
                 <ToolbarItem>
                   <FilePicker
                     label={t("Import bundle")}
+                    icon={<FileImportIcon />}
                     accept=".json,application/json"
                     onFiles={([file]) => file && void files.importFile(file)}
                   />
@@ -226,6 +249,7 @@ export function ProfilesPage() {
                 <ToolbarItem>
                   <Button
                     variant="secondary"
+                    icon={<FileExportIcon />}
                     onClick={() =>
                       downloadJson(
                         BUNDLE_FILE_NAME,
@@ -239,11 +263,40 @@ export function ProfilesPage() {
                 <ToolbarItem>
                   <Button
                     variant="secondary"
+                    icon={<TrashIcon />}
                     isDisabled={selection.length === 0}
                     onClick={() => setDeleting(selection)}
                   >
                     {t("Delete")}
                   </Button>
+                </ToolbarItem>
+                <ToolbarItem>
+                  <SearchInput
+                    aria-label={t("Search by name")}
+                    placeholder={t("Search by name")}
+                    value={search}
+                    onChange={(_event, value) => setSearch(value)}
+                    onClear={() => setSearch("")}
+                  />
+                </ToolbarItem>
+                {search.trim() !== "" && (
+                  <ToolbarItem alignSelf="center">
+                    <Content component="small" role="status" aria-label={t("Filter results")}>
+                      {t("Displaying %s of %s profiles", shown.length, profiles.length)}
+                    </Content>
+                  </ToolbarItem>
+                )}
+                <ToolbarItem align={{ default: "alignEnd" }} alignSelf="center">
+                  <Content component="small" data-testid="profiles-storage">
+                    {space.quota
+                      ? t(
+                          "Used %s (%s%), free %s",
+                          formatBytes(space.used),
+                          space.quota.usedPercent,
+                          formatBytes(space.quota.free),
+                        )
+                      : t("Used %s", formatBytes(space.used))}
+                  </Content>
                 </ToolbarItem>
               </ToolbarContent>
             </Toolbar>
@@ -258,11 +311,13 @@ export function ProfilesPage() {
                     }}
                     aria-label={t("Select all")}
                   />
-                  <Th sort={sortBy("name", 1)}>{t("Name")}</Th>
-                  <Th>{t("Format")}</Th>
-                  <Th>{t("Size")}</Th>
-                  <Th>{t("Description")}</Th>
-                  <Th sort={sortBy("updatedAt", 5)}>{t("Last modified")}</Th>
+                  <Th sort={sortBy("name")}>{t("Name")}</Th>
+                  <Th sort={sortBy("format")}>{t("Format")}</Th>
+                  <Th sort={sortBy("size")}>{t("Size")}</Th>
+                  <Th sort={sortBy("description")} modifier="nowrap">
+                    {t("Description")}
+                  </Th>
+                  <Th sort={sortBy("updatedAt")}>{t("Last modified")}</Th>
                   <Th screenReaderText={t("Actions")} />
                 </Tr>
               </Thead>

@@ -82,6 +82,8 @@ export function useProfileFiles() {
         format: format.format,
         content: text,
         fileName: file.name,
+        // Browsers report the current time when the date is unknown.
+        modifiedAt: new Date(file.lastModified),
       });
       added.push(profile.name);
     }

@@ -92,14 +92,16 @@ const UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 
 /** Binary units: `4 GiB`, `1.5 TiB` (§7.5). */
 export function formatBytes(bytes: number): string {
+  const round = (value: number, unit: number) =>
+    value >= 10 || unit === 0 ? Math.round(value) : Math.round(value * 10) / 10;
   let value = bytes;
   let unit = 0;
-  while (value >= 1024 && unit < UNITS.length - 1) {
+  // Rounding can reach the next unit: 1023.9 KiB is "1 MiB", not "1024 KiB".
+  while (round(value, unit) >= 1024 && unit < UNITS.length - 1) {
     value /= 1024;
     unit++;
   }
-  const rounded = value >= 10 || unit === 0 ? Math.round(value) : Math.round(value * 10) / 10;
-  return `${rounded} ${UNITS[unit]}`;
+  return `${round(value, unit)} ${UNITS[unit]}`;
 }
 
 /** `1 × 32 GiB`, or `3 disks: 2 × 512 GiB, 1 × 1 TiB` (§7.5). */

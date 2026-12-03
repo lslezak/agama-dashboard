@@ -985,7 +985,18 @@ The **Profiles** page is a PatternFly table (or a card view toggle) with these c
 Format (JSON or Jsonnet) · Size · Description · Last modified · Actions (Edit, Duplicate, Export,
 Load into… (M4), Delete).
 
-* Search by name. Sort by name or date.
+* Search by name, in the toolbar after the actions; while searching, "Displaying X of Y
+  profiles" is shown right of the field, as on the Instances page (§8.2).
+* The toolbar shows, at its right end, the size of all profiles and, when the browser storage
+  quota can be measured, their share of it and the free space: "Used 1.2 MiB (24%), free 3.8
+  MiB". Browsers do not report the localStorage quota, so it is measured once per page load,
+  after the page is shown: test values of growing length are written under a temporary key until
+  the browser refuses one (about 100 ms; 1 KiB precision), then removed. Free = quota −
+  everything this origin stores (instances, settings and the profiles as they will be saved),
+  counted in characters as browsers do (≈ bytes for ASCII). The percentage is the profiles' size
+  of the quota, rounded up so stored profiles never show 0%. Chromium and Firefox give 5 MiB.
+* Every column except Actions is sortable; Size sorts by the size in bytes, not by the formatted
+  text. Equal values keep the name order.
 * Bulk delete with confirmation.
 * Profiles are stored in localStorage (§6). Content is kept verbatim.
 
@@ -1008,6 +1019,8 @@ Load into… (M4), Delete).
     the JSON." Agama's `/api/private/profile/autoyast` endpoint is not used.
   * The name defaults to the file name, extension included (`lab.json`; any directory part is
     dropped), with ` (2)` appended on collision.
+  * "Last modified" (`updatedAt`) is the file's modification date, as the browser reports it;
+    `createdAt` is the time of the upload.
   * An uploaded `.json` file that is a profile bundle (below) is imported as a bundle.
 * **Import/export of the library**: export all (or selected) profiles as a single
   `agama-dashboard-profiles.json` bundle `{ version: 1, profiles: Profile[] }`. Importing such a
@@ -1202,9 +1215,10 @@ a menu, so the groups are reachable with Tab; Escape closes it.
   dropped onto instance rows. Each entry also has a "Load…" button that opens the Load dialog for
   the selected instances (the keyboard alternative).
 * **Filter:** the search field above the table matches the label, the host name and the addresses
-  (case-insensitive substring). "Select all" and the bulk actions apply to the selected rows that
-  are shown; selected rows hidden by the filter are left out. No match shows "No instance matches
-  “…”".
+  (case-insensitive substring). While filtering, "Displaying X of Y instances" is shown right of
+  the field (a status, so screen readers announce it). "Select all" and the bulk actions apply to
+  the selected rows that are shown; selected rows hidden by the filter are left out. No match shows
+  "No instance matches “…”".
 * **Empty state:** the CORS note with the copy button and **Add instance**.
 
 ### 8.3 Profiles page

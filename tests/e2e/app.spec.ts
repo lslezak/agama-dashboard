@@ -13,7 +13,7 @@ test.describe("app shell", () => {
 
     await page.goto("./");
     await expect(page).toHaveURL(/\/agama-dashboard\/#\/instances$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Instances" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Agama instances" })).toBeVisible();
     await expect(page.getByLabel("Dashboard origin")).toHaveText("http://localhost:4173");
 
     const csp = await page
@@ -31,14 +31,16 @@ test.describe("app shell", () => {
     await page.goto("./");
     await page.getByRole("link", { name: "Profiles" }).click();
     await expect(page).toHaveURL(/#\/profiles$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Profiles" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Installation profiles" }),
+    ).toBeVisible();
 
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(page).toHaveURL(/#\/settings$/);
 
     // A reload keeps the route (no server-side rewrites needed).
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Dashboard settings" })).toBeVisible();
   });
 
   test("loads no resources from other hosts", async ({ page }) => {

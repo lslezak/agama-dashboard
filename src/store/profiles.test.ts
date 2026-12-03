@@ -13,6 +13,21 @@ function setup(storage?: Storage) {
 }
 
 describe("profiles store (§7.8)", () => {
+  it("takes the modification date of an uploaded file, if it is valid (§7.8.2)", () => {
+    const store = setup();
+    const modifiedAt = new Date(Date.UTC(2025, 0, 2));
+    const uploaded = store
+      .getState()
+      .create({ name: "a", format: "json", content: "{}", modifiedAt });
+    expect(uploaded.updatedAt).toBe("2025-01-02T00:00:00.000Z");
+    expect(uploaded.createdAt).toBe("2026-12-03T10:00:00.000Z");
+    const invalid = new Date(Number.NaN);
+    const other = store
+      .getState()
+      .create({ name: "b", format: "json", content: "{}", modifiedAt: invalid });
+    expect(other.updatedAt).toBe(other.createdAt);
+  });
+
   it("creates, updates, duplicates and removes profiles with unique names", () => {
     const store = setup();
     const a = store.getState().create({

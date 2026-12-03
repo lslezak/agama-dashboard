@@ -15,7 +15,9 @@ function renderAt(path: string) {
 describe("App shell", () => {
   it("redirects / to the Instances page", async () => {
     const router = renderAt("/");
-    expect(await screen.findByRole("heading", { level: 1, name: "Instances" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Agama instances" }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/instances");
   });
 
@@ -24,13 +26,17 @@ describe("App shell", () => {
     const router = renderAt("/instances");
 
     await user.click(screen.getByRole("link", { name: "Profiles" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Profiles" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Installation profiles" }),
+    ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/profiles");
     expect(screen.getByRole("link", { name: "Profiles" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Instances" })).not.toHaveAttribute("aria-current");
 
     await user.click(screen.getByRole("link", { name: "Settings" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Dashboard settings" }),
+    ).toBeInTheDocument();
   });
 
   it("sets the color scheme and contrast from the Appearance popover, and stores them (§8.1)", async () => {
@@ -82,7 +88,7 @@ describe("App shell", () => {
 
   it("redirects unknown routes to Instances", async () => {
     const router = renderAt("/nope");
-    await screen.findByRole("heading", { level: 1, name: "Instances" });
+    await screen.findByRole("heading", { level: 1, name: "Agama instances" });
     expect(router.state.location.pathname).toBe("/instances");
   });
 });
