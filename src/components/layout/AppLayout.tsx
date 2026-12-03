@@ -11,10 +11,14 @@ import {
   PageSidebar,
   PageSidebarBody,
   Content,
+  Toolbar,
+  ToolbarContent,
+  ToolbarItem,
 } from "@patternfly/react-core";
 import { Link, Outlet, useLocation } from "react-router";
 import { t } from "../../utils/i18n";
 import { Notifications } from "../common/Notifications";
+import { AppearanceSettings } from "./AppearanceSettings";
 
 const NAV_ITEMS = [
   { to: "/instances", label: () => t("Instances") },
@@ -22,7 +26,10 @@ const NAV_ITEMS = [
   { to: "/settings", label: () => t("Settings") },
 ];
 
-/** Page frame (SPECIFICATION.md §8.1): masthead with the dashboard origin, vertical navigation. */
+/**
+ * Page frame (SPECIFICATION.md §8.1): masthead with the dashboard origin and the appearance settings,
+ * vertical navigation.
+ */
 export function AppLayout() {
   const { pathname } = useLocation();
   const masthead = (
@@ -33,9 +40,23 @@ export function AppLayout() {
         </MastheadBrand>
       </MastheadMain>
       <MastheadContent>
-        <Content component="small" aria-label={t("Dashboard origin")}>
-          {window.location.origin}
-        </Content>
+        <Toolbar isFullHeight isStatic>
+          <ToolbarContent>
+            <ToolbarItem>
+              {/* The masthead toolbar stretches its items; centre the text on the switch. */}
+              <Content
+                component="small"
+                aria-label={t("Dashboard origin")}
+                style={{ alignSelf: "center" }}
+              >
+                {window.location.origin}
+              </Content>
+            </ToolbarItem>
+            <ToolbarItem align={{ default: "alignEnd" }}>
+              <AppearanceSettings />
+            </ToolbarItem>
+          </ToolbarContent>
+        </Toolbar>
       </MastheadContent>
     </Masthead>
   );

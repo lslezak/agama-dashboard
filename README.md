@@ -94,6 +94,9 @@ an error. If an installation fails, **Download logs** saves the instance's logs 
 - **Known passwords:** add, rename, reorder and delete them. They are never shown.
 - **Confirm actions on several instances:** off sends Reboot, Power off and Halt to several
   instances without asking first. Starting an installation and removing instances always ask.
+- **Appearance:** the icon at the right of the top bar sets the color scheme (light or dark) and
+  the contrast (standard or high). Both follow the browser and operating system by default
+  ("Automatic").
 - **Export all data** saves the instances, settings and profiles as JSON. **Reset dashboard**
   deletes everything the dashboard stored in this browser.
 

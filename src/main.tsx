@@ -3,15 +3,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { FileProtocolNotice } from "./components/common/FileProtocolNotice";
-import { followSystemTheme } from "./utils/theme";
-
-followSystemTheme();
+import { applyAppearance } from "./utils/theme";
 
 const container = document.getElementById("root");
 if (!container) throw new Error("Missing #root element");
 
+// The App applies the chosen appearance itself (§8.1); the file:// notice follows the OS.
+const fromFile = window.location.protocol === "file:";
+if (fromFile) applyAppearance({ colorScheme: "system", contrast: "system" });
+
 createRoot(container).render(
-  <StrictMode>
-    {window.location.protocol === "file:" ? <FileProtocolNotice /> : <App />}
-  </StrictMode>,
+  <StrictMode>{fromFile ? <FileProtocolNotice /> : <App />}</StrictMode>,
 );

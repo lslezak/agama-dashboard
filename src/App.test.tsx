@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { App } from "./App";
@@ -31,6 +31,48 @@ describe("App shell", () => {
 
     await user.click(screen.getByRole("link", { name: "Settings" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
+  });
+
+  it("sets the color scheme and contrast from the Appearance popover, and stores them (§8.1)", async () => {
+    const user = userEvent.setup();
+    localStorage.clear();
+    renderAt("/instances");
+    const root = document.documentElement;
+    // jsdom's matchMedia stub (src/test/setup.ts) reports no OS preference: light, standard.
+    expect(root).not.toHaveClass("pf-v6-theme-dark");
+
+    await user.click(screen.getByRole("button", { name: "Appearance" }));
+    const popover = await screen.findByRole("dialog", { name: "Appearance" });
+    const scheme = within(popover).getByRole("group", { name: "Color scheme" });
+    const contrast = within(popover).getByRole("group", { name: "Contrast" });
+    expect(within(scheme).getByRole("button", { name: "Automatic color scheme" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(
+      within(popover).getByText("“Automatic” honors the browser and system preferences"),
+    ).toBeInTheDocument();
+
+    await user.click(within(scheme).getByRole("button", { name: "Dark color scheme" }));
+    expect(root).toHaveClass("pf-v6-theme-dark");
+    expect(within(scheme).getByRole("button", { name: "Dark color scheme" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await user.click(within(contrast).getByRole("button", { name: "High contrast" }));
+    expect(root).toHaveClass("pf-v6-theme-high-contrast");
+    await waitFor(() =>
+      expect(JSON.parse(localStorage.getItem("agama-dashboard:v1:settings") ?? "{}")).toMatchObject(
+        { colorScheme: "dark", contrast: "high" },
+      ),
+    );
+
+    await user.click(within(scheme).getByRole("button", { name: "Light color scheme" }));
+    await user.click(within(contrast).getByRole("button", { name: "Automatic contrast" }));
+    expect(root).not.toHaveClass("pf-v6-theme-dark");
+    expect(root).not.toHaveClass("pf-v6-theme-high-contrast");
+    await user.click(within(scheme).getByRole("button", { name: "Automatic color scheme" }));
+    localStorage.clear();
   });
 
   it("shows the dashboard origin in the masthead", () => {

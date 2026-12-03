@@ -526,6 +526,8 @@ interface Settings {
   rememberSessions: "tab" | "browser";// default "tab" (sessionStorage); "browser" means localStorage
   preferIpAddress: boolean;           // default true (§7.2.4)
   confirmBulkActions: boolean;        // default true
+  colorScheme: "system" | "light" | "dark";    // default "system": follow the OS (§8.1)
+  contrast: "system" | "standard" | "high";    // default "system": follow the OS (§8.1)
 }
 ```
 
@@ -1153,8 +1155,19 @@ passwords or tokens**; profiles are exported verbatim, including any passwords i
 ### 8.1 Layout
 
 PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin and a help link) and a
-vertical nav with **Instances**, **Profiles** and **Settings**. Light and dark themes follow the OS
-(`pf-v6-theme-dark`).
+vertical nav with **Instances**, **Profiles** and **Settings**.
+
+The masthead also has the **Appearance** settings, as in the Agama web UI: an icon button (Material
+Symbols "routine", with a tooltip) that opens a popover with two button groups:
+
+* **Color scheme:** Automatic, Light, Dark (`pf-v6-theme-dark` on `<html>`);
+* **Contrast:** Automatic, Standard, High (`pf-v6-theme-high-contrast`).
+
+"Automatic" (the default for both) follows the browser and OS preference
+(`prefers-color-scheme`, `prefers-contrast`), also when it changes. The choices are the
+`colorScheme` and `contrast` settings (§6). They are applied before the first paint, set the CSS
+`color-scheme` for native controls, and follow changes made in another tab. A popover rather than
+a menu, so the groups are reachable with Tab; Escape closes it.
 
 ### 8.2 Instances page
 

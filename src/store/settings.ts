@@ -4,6 +4,12 @@ import { readStored, storageKey } from "./persistence";
 
 export const SETTINGS_KEY = storageKey("settings");
 
+/** Appearance (§8.1): "system" follows the browser and operating system preference. */
+export type ColorScheme = "system" | "light" | "dark";
+export const COLOR_SCHEMES: readonly ColorScheme[] = ["system", "light", "dark"];
+export type Contrast = "system" | "standard" | "high";
+export const CONTRASTS: readonly Contrast[] = ["system", "standard", "high"];
+
 export interface Settings {
   /** Try known passwords automatically (default true) */
   autoLogin: boolean;
@@ -13,6 +19,10 @@ export interface Settings {
   preferIpAddress: boolean;
   /** Bulk login, load and finish ask first (default true). Install always asks (§7.7.1). */
   confirmBulkActions: boolean;
+  /** Light or dark, or the OS preference (default "system", §8.1) */
+  colorScheme: ColorScheme;
+  /** Standard or high contrast, or the OS preference (default "system", §8.1) */
+  contrast: Contrast;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -20,6 +30,8 @@ export const DEFAULT_SETTINGS: Settings = {
   rememberSessions: "tab",
   preferIpAddress: true,
   confirmBulkActions: true,
+  colorScheme: "system",
+  contrast: "system",
 };
 
 export interface SettingsState {
@@ -38,6 +50,10 @@ export function loadSettings(stored: unknown): Settings {
   if (s["rememberSessions"] === "tab" || s["rememberSessions"] === "browser") {
     settings.rememberSessions = s["rememberSessions"];
   }
+  const colorScheme = COLOR_SCHEMES.find((value) => value === s["colorScheme"]);
+  if (colorScheme) settings.colorScheme = colorScheme;
+  const contrast = CONTRASTS.find((value) => value === s["contrast"]);
+  if (contrast) settings.contrast = contrast;
   return settings;
 }
 

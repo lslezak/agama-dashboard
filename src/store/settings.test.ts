@@ -8,6 +8,14 @@ describe("settings (§7.10)", () => {
       loadSettings({ autoLogin: false, rememberSessions: "browser", preferIpAddress: "no" }),
     ).toEqual({ ...DEFAULT_SETTINGS, autoLogin: false, rememberSessions: "browser" });
     expect(loadSettings({ rememberSessions: "forever" }).rememberSessions).toBe("tab");
+    expect(loadSettings({ colorScheme: "dark", contrast: "high" })).toMatchObject({
+      colorScheme: "dark",
+      contrast: "high",
+    });
+    expect(loadSettings({ colorScheme: "sepia", contrast: 2 })).toMatchObject({
+      colorScheme: "system",
+      contrast: "system",
+    });
   });
 
   it("loads from storage and updates", () => {

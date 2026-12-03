@@ -26,7 +26,8 @@ test.beforeEach(async ({ request }) => {
 
 /**
  * Walks through the dashboard: the empty instance list, the Add wizard with login, the populated
- * list, every drawer tab, the Load and Install dialogs, the profile list and editor, and Settings.
+ * list, every drawer tab, the Load and Install dialogs, the profile list and editor, Settings and
+ * the Appearance popover.
  * `visit` is called on each screen once it has settled.
  */
 async function tour(page: Page, visit: (screen: string) => Promise<void>): Promise<void> {
@@ -97,6 +98,13 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await visit("settings");
+
+  await page.getByRole("button", { name: "Appearance" }).click();
+  const appearance = page.getByRole("dialog", { name: "Appearance" });
+  await expect(appearance.getByRole("group", { name: "Color scheme" })).toBeVisible();
+  await visit("Appearance popover");
+  await page.keyboard.press("Escape");
+  await expect(appearance).toBeHidden();
 }
 
 /**
