@@ -8,8 +8,8 @@ API and its WebSocket event stream. Instance addresses and settings are stored i
 
 The full design is in [SPECIFICATION.md](SPECIFICATION.md).
 
-> **Status:** early development (milestone M0: project scaffold, CI and the mock Agama server).
-> The pages are placeholders for now.
+> **Status:** early development. Milestone M0 (project scaffold, CI and the mock Agama server) is
+> done; M1 (adding instances and connecting to them) is next. The pages are placeholders for now.
 
 ## Quick start
 

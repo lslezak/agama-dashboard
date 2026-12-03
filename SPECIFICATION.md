@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Ready for implementation** (draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred, §16) |
+| Status | **In implementation**: M0 done (2026-12-03), next M1 (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
 | Date | 2026-12-03 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
@@ -1469,15 +1469,15 @@ Where each user-facing feature and constraint is specified.
 
 ## 15. Milestones
 
-| M | Content | Exit criteria |
-|---|---|---|
-| M0 | Project scaffold, CI, mock Agama server with A1/A2 behaviour and legacy mode. (A1 and A2 are done, §3.) | CI green |
-| M1 | Instance registry, Add wizard, URL suggestion, CORS note, probe and diagnosis, certificate flow | E2E 1–4 |
-| M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 |
-| M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 |
-| M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 |
-| M5 | Installation start, progress, finish actions, bulk actions | E2E 11 |
-| M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. |
+| M | Content | Exit criteria | Status |
+|---|---|---|---|
+| M0 | Project scaffold, CI, mock Agama server with A1/A2 behaviour and legacy mode. (A1 and A2 are done, §3.) | CI green | ✔ Done (2026-12-03) |
+| M1 | Instance registry, Add wizard, URL suggestion, CORS note, probe and diagnosis, certificate flow | E2E 1–4 | |
+| M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 | |
+| M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | |
+| M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | |
+| M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | |
+| M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | |
 
 Possible follow-ups (later iterations): automatic discovery (§7.9, needs A3, E2E 13); discovery via
 pre-scripts without Agama changes (§7.9.1); answering questions in the dashboard; per-instance log download in bulk;
