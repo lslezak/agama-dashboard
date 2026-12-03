@@ -578,12 +578,12 @@ Shown in the wizard and in the empty state of the instance list. Content:
 > Only one origin can be specified.
 
 The origin is `window.location.origin`, computed at runtime and never hard-coded. `inst.cors=*` is
-not suggested. It is mentioned only in a collapsed "Troubleshooting" note as a testing-only value
-that lets any web site access the instance's API.
+not suggested.
 
-A link "How do I add boot
-parameters?" expands an inline help: edit the GRUB entry with `e`, append the parameter to the
-`linux` line; for PXE, append it to the kernel command line.
+A collapsed "How do I add boot parameters?" section expands a list, aligned to the start also in
+the centred empty state: edit the boot menu entry with `e` and append the parameter to the `linux`
+line; for PXE, append it to the kernel command line; and, for testing only, `inst.cors=*` allows
+any origin, which also lets any web site the user visits access the instance's API.
 
 #### 7.1.3 URL suggestion
 

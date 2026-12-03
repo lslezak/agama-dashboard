@@ -30,11 +30,10 @@ export function CorsBootParameter() {
 
 /**
  * The CORS note (§7.1.2), shown in the Add wizard and in the empty instance list. The `*` value is
- * mentioned only in the collapsed troubleshooting note, as a testing-only option.
+ * mentioned only in the collapsed help, as a testing-only option.
  */
 export function CorsNote() {
   const [helpExpanded, setHelpExpanded] = useState(false);
-  const [troubleshootingExpanded, setTroubleshootingExpanded] = useState(false);
   return (
     <Stack hasGutter>
       <StackItem>
@@ -58,28 +57,21 @@ export function CorsNote() {
           isExpanded={helpExpanded}
           onToggle={(_event, expanded) => setHelpExpanded(expanded)}
         >
-          <Content component="ul">
+          {/* The empty state centres its text; a list reads better aligned to the start. */}
+          <Content component="ul" style={{ textAlign: "start" }}>
             <Content component="li">
               {t(
-                "In the boot menu, select the installer entry and press “e” to edit it. Append the parameter to the line that starts with “linux”, then press Ctrl+X or F10 to boot.",
+                "In the Agama boot menu, select the installer entry and press “e” to edit it. Append the parameter to the line that starts with “linux”, then press Ctrl+X or F10 to boot.",
               )}
             </Content>
             <Content component="li">
               {t("For PXE boot, append the parameter to the kernel command line.")}
             </Content>
-          </Content>
-        </ExpandableSection>
-      </StackItem>
-      <StackItem>
-        <ExpandableSection
-          toggleText={t("Troubleshooting")}
-          isExpanded={troubleshootingExpanded}
-          onToggle={(_event, expanded) => setTroubleshootingExpanded(expanded)}
-        >
-          <Content component="p">
-            {t(
-              "For testing only, inst.cors=* allows access from any origin. It also lets any web site you visit use the instance's API, so do not use it in production.",
-            )}
+            <Content component="li">
+              {t(
+                "For testing only, inst.cors=* allows access from any origin. It also lets any web site you visit use the instance's API, so do not use it in production.",
+              )}
+            </Content>
           </Content>
         </ExpandableSection>
       </StackItem>
