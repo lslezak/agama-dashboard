@@ -1,0 +1,25 @@
+[
+  {
+    "name": "current",
+    "port": 9443,
+    "cors": "http://localhost:4173",
+    "timeScale": 0.001
+  },
+  {
+    "name": "legacy",
+    "port": 9444,
+    "cors": "http://localhost:4173",
+    "legacy": true,
+    "timeScale": 0.001
+  },
+  {
+    "name": "no-cors",
+    "port": 9445,
+    "cors": null
+  },
+  {
+    "name": "other-origin",
+    "port": 9446,
+    "cors": "https://dashboard.example.org"
+  }
+]

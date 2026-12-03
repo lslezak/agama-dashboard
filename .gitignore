@@ -1,2 +1,10 @@
 # Local Agama source checkout, used only as reference material (see SPECIFICATION.md header)
 /agama/
+
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo

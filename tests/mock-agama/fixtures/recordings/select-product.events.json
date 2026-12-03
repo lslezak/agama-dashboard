@@ -1,0 +1,745 @@
+[
+  {
+    "t": 0,
+    "event": {
+      "type": "IssuesChanged",
+      "scope": "manager"
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 44,
+        "name": "questions_config",
+        "description": "Storing questions settings",
+        "scope": "questions"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 45,
+        "name": "files_config",
+        "description": "Importing user files and scripts",
+        "scope": "files"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 46,
+        "name": "pre_scripts",
+        "description": "Running user pre-installation scripts",
+        "scope": "files"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 44,
+        "name": "questions_config",
+        "description": "Storing questions settings",
+        "scope": "questions"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 44,
+        "name": "questions_config",
+        "description": "Storing questions settings",
+        "scope": "questions"
+      },
+      "remaining": 2
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 47,
+        "name": "security_config",
+        "description": "Storing security settings",
+        "scope": "security"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 45,
+        "name": "files_config",
+        "description": "Importing user files and scripts",
+        "scope": "files"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 45,
+        "name": "files_config",
+        "description": "Importing user files and scripts",
+        "scope": "files"
+      },
+      "remaining": 2
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 48,
+        "name": "access_config",
+        "description": "Configuring remote access",
+        "scope": "access"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 46,
+        "name": "pre_scripts",
+        "description": "Running user pre-installation scripts",
+        "scope": "files"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 46,
+        "name": "pre_scripts",
+        "description": "Running user pre-installation scripts",
+        "scope": "files"
+      },
+      "remaining": 2
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 49,
+        "name": "hostname_config",
+        "description": "Setting up the hostname",
+        "scope": "hostname"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 48,
+        "name": "access_config",
+        "description": "Configuring remote access",
+        "scope": "access"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "ProposalChanged",
+      "scope": "access"
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 47,
+        "name": "security_config",
+        "description": "Storing security settings",
+        "scope": "security"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 48,
+        "name": "access_config",
+        "description": "Configuring remote access",
+        "scope": "access"
+      },
+      "remaining": 2
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 47,
+        "name": "security_config",
+        "description": "Storing security settings",
+        "scope": "security"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 50,
+        "name": "proxy_config",
+        "description": "Setting up the network proxy",
+        "scope": "proxy"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 49,
+        "name": "hostname_config",
+        "description": "Setting up the hostname",
+        "scope": "hostname"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 49,
+        "name": "hostname_config",
+        "description": "Setting up the hostname",
+        "scope": "hostname"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 51,
+        "name": "ntp_config",
+        "description": "Setting up NTP",
+        "scope": "ntp"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 50,
+        "name": "proxy_config",
+        "description": "Setting up the network proxy",
+        "scope": "proxy"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 50,
+        "name": "proxy_config",
+        "description": "Setting up the network proxy",
+        "scope": "proxy"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 52,
+        "name": "l10n_config",
+        "description": "Storing localization settings",
+        "scope": "l10n"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 51,
+        "name": "ntp_config",
+        "description": "Setting up NTP",
+        "scope": "ntp"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 51,
+        "name": "ntp_config",
+        "description": "Setting up NTP",
+        "scope": "ntp"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 53,
+        "name": "users_config",
+        "description": "Storing users settings",
+        "scope": "users"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 52,
+        "name": "l10n_config",
+        "description": "Storing localization settings",
+        "scope": "l10n"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 52,
+        "name": "l10n_config",
+        "description": "Storing localization settings",
+        "scope": "l10n"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 54,
+        "name": "iscsi_config",
+        "description": "Configuring iSCSI devices",
+        "scope": "iscsi"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 53,
+        "name": "users_config",
+        "description": "Storing users settings",
+        "scope": "users"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 53,
+        "name": "users_config",
+        "description": "Storing users settings",
+        "scope": "users"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 55,
+        "name": "storage_config",
+        "description": "Preparing the storage proposal",
+        "scope": "storage"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 54,
+        "name": "iscsi_config",
+        "description": "Configuring iSCSI devices",
+        "scope": "iscsi"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 56,
+        "name": "bootloader_config",
+        "description": "Storing bootloader settings",
+        "scope": "bootloader"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 57,
+        "name": "software_config",
+        "description": "Preparing the software proposal",
+        "scope": "software"
+      }
+    }
+  },
+  {
+    "t": 0,
+    "event": {
+      "type": "TaskAdded",
+      "task": {
+        "id": 58,
+        "name": "selinux_config",
+        "description": "Configuring SELinux",
+        "scope": "security"
+      }
+    }
+  },
+  {
+    "t": 50,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 54,
+        "name": "iscsi_config",
+        "description": "Configuring iSCSI devices",
+        "scope": "iscsi"
+      },
+      "remaining": 4
+    }
+  },
+  {
+    "t": 50,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 55,
+        "name": "storage_config",
+        "description": "Preparing the storage proposal",
+        "scope": "storage"
+      }
+    }
+  },
+  {
+    "t": 740,
+    "event": {
+      "type": "ProgressChanged",
+      "progress": {
+        "scope": "storage",
+        "size": 3,
+        "steps": [],
+        "step": "Activating storage devices",
+        "index": 1
+      }
+    }
+  },
+  {
+    "t": 1260,
+    "event": {
+      "type": "QuestionAdded",
+      "id": 1
+    }
+  },
+  {
+    "t": 59550,
+    "event": {
+      "type": "QuestionAnswered",
+      "id": 1
+    }
+  },
+  {
+    "t": 60010,
+    "event": {
+      "type": "ProgressChanged",
+      "progress": {
+        "scope": "storage",
+        "size": 3,
+        "steps": [],
+        "step": "Probing storage devices",
+        "index": 2
+      }
+    }
+  },
+  {
+    "t": 61100,
+    "event": {
+      "type": "SystemChanged",
+      "scope": "storage"
+    }
+  },
+  {
+    "t": 61250,
+    "event": {
+      "type": "SystemChanged",
+      "scope": "storage"
+    }
+  },
+  {
+    "t": 61250,
+    "event": {
+      "type": "ProgressChanged",
+      "progress": {
+        "scope": "storage",
+        "size": 3,
+        "steps": [],
+        "step": "Applying storage configuration",
+        "index": 3
+      }
+    }
+  },
+  {
+    "t": 61510,
+    "event": {
+      "type": "ProposalChanged",
+      "scope": "storage"
+    }
+  },
+  {
+    "t": 61530,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 55,
+        "name": "storage_config",
+        "description": "Preparing the storage proposal",
+        "scope": "storage"
+      },
+      "remaining": 3
+    }
+  },
+  {
+    "t": 61530,
+    "event": {
+      "type": "ProposalChanged",
+      "scope": "storage"
+    }
+  },
+  {
+    "t": 61530,
+    "event": {
+      "type": "ProgressFinished",
+      "scope": "storage"
+    }
+  },
+  {
+    "t": 61530,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 56,
+        "name": "bootloader_config",
+        "description": "Storing bootloader settings",
+        "scope": "bootloader"
+      }
+    }
+  },
+  {
+    "t": 61780,
+    "event": {
+      "type": "ProposalChanged",
+      "scope": "storage"
+    }
+  },
+  {
+    "t": 61840,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 56,
+        "name": "bootloader_config",
+        "description": "Storing bootloader settings",
+        "scope": "bootloader"
+      },
+      "remaining": 2
+    }
+  },
+  {
+    "t": 61840,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 57,
+        "name": "software_config",
+        "description": "Preparing the software proposal",
+        "scope": "software"
+      }
+    }
+  },
+  {
+    "t": 61860,
+    "event": {
+      "type": "ConfigChanged",
+      "scope": "software"
+    }
+  },
+  {
+    "t": 61860,
+    "event": {
+      "type": "ProgressChanged",
+      "progress": {
+        "scope": "software",
+        "size": 3,
+        "steps": [
+          "Updating the list of repositories",
+          "Refreshing metadata from the repositories",
+          "Calculating the software proposal"
+        ],
+        "step": "Updating the list of repositories",
+        "index": 1
+      }
+    }
+  },
+  {
+    "t": 61880,
+    "event": {
+      "type": "ProgressChanged",
+      "progress": {
+        "scope": "software",
+        "size": 3,
+        "steps": [
+          "Updating the list of repositories",
+          "Refreshing metadata from the repositories",
+          "Calculating the software proposal"
+        ],
+        "step": "Refreshing metadata from the repositories",
+        "index": 2
+      }
+    }
+  },
+  {
+    "t": 75650,
+    "event": {
+      "type": "ProgressChanged",
+      "progress": {
+        "scope": "software",
+        "size": 3,
+        "steps": [
+          "Updating the list of repositories",
+          "Refreshing metadata from the repositories",
+          "Calculating the software proposal"
+        ],
+        "step": "Calculating the software proposal",
+        "index": 3
+      }
+    }
+  },
+  {
+    "t": 76090,
+    "event": {
+      "type": "ProgressFinished",
+      "scope": "software"
+    }
+  },
+  {
+    "t": 76100,
+    "event": {
+      "type": "ProposalChanged",
+      "scope": "software"
+    }
+  },
+  {
+    "t": 76100,
+    "event": {
+      "type": "SystemChanged",
+      "scope": "software"
+    }
+  },
+  {
+    "t": 76100,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 57,
+        "name": "software_config",
+        "description": "Preparing the software proposal",
+        "scope": "software"
+      },
+      "remaining": 1
+    }
+  },
+  {
+    "t": 76100,
+    "event": {
+      "type": "TaskStarted",
+      "task": {
+        "id": 58,
+        "name": "selinux_config",
+        "description": "Configuring SELinux",
+        "scope": "security"
+      }
+    }
+  },
+  {
+    "t": 76100,
+    "event": {
+      "type": "TaskFinished",
+      "task": {
+        "id": 58,
+        "name": "selinux_config",
+        "description": "Configuring SELinux",
+        "scope": "security"
+      },
+      "remaining": 0
+    }
+  }
+]

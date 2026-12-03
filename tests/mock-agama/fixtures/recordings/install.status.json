@@ -1,0 +1,7537 @@
+[
+  {
+    "t": 0,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 74,
+          "name": "storage_install",
+          "description": "Preparing storage",
+          "scope": "storage"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        },
+        {
+          "id": 75,
+          "name": "post_partitioning_scripts",
+          "description": "Running post-partitioning scripts",
+          "scope": "files"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Prepare the system",
+          "index": 1
+        },
+        {
+          "scope": "storage",
+          "size": 3,
+          "steps": [],
+          "step": "Preparing the storage devices",
+          "index": 2
+        }
+      ]
+    }
+  },
+  {
+    "t": 4010,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading system-user-lp-20250822-3.1.noarch.rpm",
+          "index": 13
+        }
+      ]
+    }
+  },
+  {
+    "t": 6010,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading fuse3-3.18.3-1.1.x86_64.rpm",
+          "index": 26
+        }
+      ]
+    }
+  },
+  {
+    "t": 8010,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading fuse-2.9.9-8.6.x86_64.rpm",
+          "index": 41
+        }
+      ]
+    }
+  },
+  {
+    "t": 10020,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libbd_crypto3-3.6.0-1.1.x86_64.rpm",
+          "index": 67
+        }
+      ]
+    }
+  },
+  {
+    "t": 12020,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading python313-semanage-3.11-1.3.x86_64.rpm",
+          "index": 73
+        }
+      ]
+    }
+  },
+  {
+    "t": 14020,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libkmod2-34.4-1.1.x86_64.rpm",
+          "index": 83
+        }
+      ]
+    }
+  },
+  {
+    "t": 16030,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading python313-3.13.18-3.1.x86_64.rpm",
+          "index": 99
+        }
+      ]
+    }
+  },
+  {
+    "t": 18030,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading gzip-1.15-1.1.x86_64.rpm",
+          "index": 114
+        }
+      ]
+    }
+  },
+  {
+    "t": 20030,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libpython3_13-1_0-x86-64-v3-3.13.18-3.1.x86_64.rpm",
+          "index": 124
+        }
+      ]
+    }
+  },
+  {
+    "t": 22040,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libjxl0_13-x86-64-v3-0.13.0-1.1.x86_64.rpm",
+          "index": 151
+        }
+      ]
+    }
+  },
+  {
+    "t": 24040,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading parted-3.8-4.1.x86_64.rpm",
+          "index": 174
+        }
+      ]
+    }
+  },
+  {
+    "t": 26040,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading util-linux-2.42.4-2.1.x86_64.rpm",
+          "index": 192
+        }
+      ]
+    }
+  },
+  {
+    "t": 28050,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-serial-20260610-2.1.noarch.rpm",
+          "index": 216
+        }
+      ]
+    }
+  },
+  {
+    "t": 42070,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-realtek-20261109-1.1.noarch.rpm",
+          "index": 217
+        }
+      ]
+    }
+  },
+  {
+    "t": 44070,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-ti-20260610-1.2.noarch.rpm",
+          "index": 218
+        }
+      ]
+    }
+  },
+  {
+    "t": 50080,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-radeon-20260610-1.2.noarch.rpm",
+          "index": 219
+        }
+      ]
+    }
+  },
+  {
+    "t": 54090,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading vim-data-9.2.1202-1.1.noarch.rpm",
+          "index": 220
+        }
+      ]
+    }
+  },
+  {
+    "t": 58090,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-sound-20261120-1.1.noarch.rpm",
+          "index": 221
+        }
+      ]
+    }
+  },
+  {
+    "t": 72120,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-platform-20261119-1.1.noarch.rpm",
+          "index": 222
+        }
+      ]
+    }
+  },
+  {
+    "t": 102160,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-qlogic-20260731-2.1.noarch.rpm",
+          "index": 223
+        }
+      ]
+    }
+  },
+  {
+    "t": 114180,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-nfp-20260610-1.2.noarch.rpm",
+          "index": 224
+        }
+      ]
+    }
+  },
+  {
+    "t": 118190,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-network-20261031-1.1.noarch.rpm",
+          "index": 225
+        }
+      ]
+    }
+  },
+  {
+    "t": 122200,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-ueagle-20260703-1.1.noarch.rpm",
+          "index": 227
+        }
+      ]
+    }
+  },
+  {
+    "t": 126200,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-mwifiex-20260926-1.1.noarch.rpm",
+          "index": 228
+        }
+      ]
+    }
+  },
+  {
+    "t": 142230,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-mediatek-20261109-1.1.noarch.rpm",
+          "index": 229
+        }
+      ]
+    }
+  },
+  {
+    "t": 144230,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-marvell-20260610-1.2.noarch.rpm",
+          "index": 230
+        }
+      ]
+    }
+  },
+  {
+    "t": 146230,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-liquidio-20260610-1.2.noarch.rpm",
+          "index": 231
+        }
+      ]
+    }
+  },
+  {
+    "t": 154250,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-media-20261031-1.1.noarch.rpm",
+          "index": 232
+        }
+      ]
+    }
+  },
+  {
+    "t": 172270,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-intel-20261120-1.1.noarch.rpm",
+          "index": 233
+        }
+      ]
+    }
+  },
+  {
+    "t": 196310,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-i915-20261120-1.1.noarch.rpm",
+          "index": 234
+        }
+      ]
+    }
+  },
+  {
+    "t": 202320,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-dpaa2-20260610-1.2.noarch.rpm",
+          "index": 235
+        }
+      ]
+    }
+  },
+  {
+    "t": 206320,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-chelsio-20260610-1.2.noarch.rpm",
+          "index": 236
+        }
+      ]
+    }
+  },
+  {
+    "t": 212330,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-iwlwifi-20261109-1.1.noarch.rpm",
+          "index": 237
+        }
+      ]
+    }
+  },
+  {
+    "t": 216340,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-bnx2-20260610-1.2.noarch.rpm",
+          "index": 238
+        }
+      ]
+    }
+  },
+  {
+    "t": 220350,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-prestera-20260610-1.2.noarch.rpm",
+          "index": 239
+        }
+      ]
+    }
+  },
+  {
+    "t": 226360,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading cantarell-fonts-0.311-1.1.noarch.rpm",
+          "index": 248
+        }
+      ]
+    }
+  },
+  {
+    "t": 228360,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading selinux-policy-20261127-1.1.noarch.rpm",
+          "index": 253
+        }
+      ]
+    }
+  },
+  {
+    "t": 230360,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libmtp-udev-1.1.23-1.4.x86_64.rpm",
+          "index": 263
+        }
+      ]
+    }
+  },
+  {
+    "t": 232370,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading patterns-base-enhanced_base-20241218-37.1.x86_64.rpm",
+          "index": 272
+        }
+      ]
+    }
+  },
+  {
+    "t": 234370,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading gtk3-tools-3.24.52+git59.b30343717d-1.1.x86_64.rpm",
+          "index": 276
+        }
+      ]
+    }
+  },
+  {
+    "t": 236370,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading selinux-policy-targeted-20261127-1.1.noarch.rpm",
+          "index": 277
+        }
+      ]
+    }
+  },
+  {
+    "t": 238380,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading adwaita-icon-theme-51.0-1.1.noarch.rpm",
+          "index": 279
+        }
+      ]
+    }
+  },
+  {
+    "t": 240380,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading gtk4-tools-4.24.2-1.1.x86_64.rpm",
+          "index": 283
+        }
+      ]
+    }
+  },
+  {
+    "t": 242380,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading virtualbox-guest-tools-7.2.22-4.1.x86_64.rpm",
+          "index": 295
+        }
+      ]
+    }
+  },
+  {
+    "t": 244390,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading fwupd-2.1.10-1.1.x86_64.rpm",
+          "index": 296
+        }
+      ]
+    }
+  },
+  {
+    "t": 260410,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading patterns-base-selinux-20241218-37.1.x86_64.rpm",
+          "index": 302
+        }
+      ]
+    }
+  },
+  {
+    "t": 262420,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading plymouth-theme-bgrt-22.02.122+94.4bd41a3-21.1.noarch.rpm",
+          "index": 307
+        }
+      ]
+    }
+  },
+  {
+    "t": 264420,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libbd_lvm3-3.6.0-1.1.x86_64.rpm",
+          "index": 309
+        }
+      ]
+    }
+  },
+  {
+    "t": 282450,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading kernel-firmware-ath12k-20261009-1.1.noarch.rpm",
+          "index": 310
+        }
+      ]
+    }
+  },
+  {
+    "t": 284450,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libblockdev-3.6.0-1.1.x86_64.rpm",
+          "index": 313
+        }
+      ]
+    }
+  },
+  {
+    "t": 286460,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading udisks2-bash-completion-2.12.0-2.1.noarch.rpm",
+          "index": 320
+        }
+      ]
+    }
+  },
+  {
+    "t": 292470,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading dirmngr-2.5.24-1.1.x86_64.rpm",
+          "index": 322
+        }
+      ]
+    }
+  },
+  {
+    "t": 294470,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libtirpc3-1.3.8-1.1.x86_64.rpm",
+          "index": 324
+        }
+      ]
+    }
+  },
+  {
+    "t": 296470,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libnfs16-6.0.2-2.1.x86_64.rpm",
+          "index": 326
+        }
+      ]
+    }
+  },
+  {
+    "t": 298480,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libcups2-2.4.20-3.1.x86_64.rpm",
+          "index": 327
+        }
+      ]
+    }
+  },
+  {
+    "t": 300480,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading policycoreutils-3.11-2.2.x86_64.rpm",
+          "index": 329
+        }
+      ]
+    }
+  },
+  {
+    "t": 302480,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading typelib-1_0-NM-1_0-1.58.1-2.1.x86_64.rpm",
+          "index": 330
+        }
+      ]
+    }
+  },
+  {
+    "t": 314500,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading samba-client-libs-4.25.1+git.476.bfc358351cb-1.1.x86_64.rpm",
+          "index": 331
+        }
+      ]
+    }
+  },
+  {
+    "t": 316500,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libngtcp2_crypto_gnutls8-1.26.0-1.1.x86_64.rpm",
+          "index": 335
+        }
+      ]
+    }
+  },
+  {
+    "t": 318510,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libcurl4-8.23.0-3.1.x86_64.rpm",
+          "index": 337
+        }
+      ]
+    }
+  },
+  {
+    "t": 322510,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading ghostscript-x11-10.08.0-5.1.x86_64.rpm",
+          "index": 339
+        }
+      ]
+    }
+  },
+  {
+    "t": 324520,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading python313-nftables-1.1.7-1.1.noarch.rpm",
+          "index": 349
+        }
+      ]
+    }
+  },
+  {
+    "t": 326520,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading crypto-policies-scripts-20250714.cd6043a-7.1.noarch.rpm",
+          "index": 357
+        }
+      ]
+    }
+  },
+  {
+    "t": 328520,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading python313-linux-procfs-0.7.4-1.2.noarch.rpm",
+          "index": 360
+        }
+      ]
+    }
+  },
+  {
+    "t": 330530,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading python313-dbus-python-1.4.0-2.1.x86_64.rpm",
+          "index": 364
+        }
+      ]
+    }
+  },
+  {
+    "t": 332530,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading openssl-3.5.3-1.3.noarch.rpm",
+          "index": 366
+        }
+      ]
+    }
+  },
+  {
+    "t": 344550,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libsoftokn3-3.133-1.1.x86_64.rpm",
+          "index": 368
+        }
+      ]
+    }
+  },
+  {
+    "t": 346550,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading mozilla-nss-3.133-1.1.x86_64.rpm",
+          "index": 369
+        }
+      ]
+    }
+  },
+  {
+    "t": 348550,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading patterns-base-minimal_base-20241218-37.1.x86_64.rpm",
+          "index": 377
+        }
+      ]
+    }
+  },
+  {
+    "t": 350560,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading tuned-2.28.0-1.1.noarch.rpm",
+          "index": 387
+        }
+      ]
+    }
+  },
+  {
+    "t": 352560,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading firewalld-2.5.2-1.1.noarch.rpm",
+          "index": 397
+        }
+      ]
+    }
+  },
+  {
+    "t": 354560,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading gxditview-1.23.0-6.5.x86_64.rpm",
+          "index": 409
+        }
+      ]
+    }
+  },
+  {
+    "t": 356570,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libz1-x86-64-v3-1.3.1-3.3.x86_64.rpm",
+          "index": 415
+        }
+      ]
+    }
+  },
+  {
+    "t": 358570,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libpolkit-gobject-1-0-128-1.1.x86_64.rpm",
+          "index": 421
+        }
+      ]
+    }
+  },
+  {
+    "t": 360570,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libjpeg8-8.3.2-86.1.x86_64.rpm",
+          "index": 428
+        }
+      ]
+    }
+  },
+  {
+    "t": 362570,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading liblcms2-2-2.20-1.1.x86_64.rpm",
+          "index": 438
+        }
+      ]
+    }
+  },
+  {
+    "t": 364580,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libgcc_s1-16.2.1+git9901-1.1.x86_64.rpm",
+          "index": 454
+        }
+      ]
+    }
+  },
+  {
+    "t": 366580,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libleancrypto1-1.8.0-3.2.x86_64.rpm",
+          "index": 462
+        }
+      ]
+    }
+  },
+  {
+    "t": 368580,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading terminfo-base-6.6.20261128-119.1.x86_64.rpm",
+          "index": 479
+        }
+      ]
+    }
+  },
+  {
+    "t": 370590,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libX11-xcb1-1.8.14-2.1.x86_64.rpm",
+          "index": 493
+        }
+      ]
+    }
+  },
+  {
+    "t": 372590,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading diffutils-3.12-2.1.x86_64.rpm",
+          "index": 501
+        }
+      ]
+    }
+  },
+  {
+    "t": 374590,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libfreebl3-3.133-1.1.x86_64.rpm",
+          "index": 513
+        }
+      ]
+    }
+  },
+  {
+    "t": 376600,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libbtrfs0-7.1-1.2.x86_64.rpm",
+          "index": 534
+        }
+      ]
+    }
+  },
+  {
+    "t": 378600,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading systemd-boot-262.2-2.1.x86_64.rpm",
+          "index": 550
+        }
+      ]
+    }
+  },
+  {
+    "t": 380600,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading glibc-gconv-modules-extra-2.44-5.1.x86_64.rpm",
+          "index": 552
+        }
+      ]
+    }
+  },
+  {
+    "t": 382600,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading branding-openSUSE-84.87.20240405-5.7.x86_64.rpm",
+          "index": 566
+        }
+      ]
+    }
+  },
+  {
+    "t": 384610,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading debuginfod-profile-0.196-2.1.x86_64.rpm",
+          "index": 575
+        }
+      ]
+    }
+  },
+  {
+    "t": 386610,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libtdb1-1.4.15-1.3.x86_64.rpm",
+          "index": 594
+        }
+      ]
+    }
+  },
+  {
+    "t": 388610,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libsmputils1-1-0.99-2.22.x86_64.rpm",
+          "index": 601
+        }
+      ]
+    }
+  },
+  {
+    "t": 390620,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libpopt0-1.19-3.1.x86_64.rpm",
+          "index": 613
+        }
+      ]
+    }
+  },
+  {
+    "t": 392620,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libva2-2.24.1-1.1.x86_64.rpm",
+          "index": 635
+        }
+      ]
+    }
+  },
+  {
+    "t": 394620,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libtss2-tctildr0-4.2.1-1.1.x86_64.rpm",
+          "index": 648
+        }
+      ]
+    }
+  },
+  {
+    "t": 396630,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading bash-5.3.20-11.1.x86_64.rpm",
+          "index": 649
+        }
+      ]
+    }
+  },
+  {
+    "t": 398630,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libwayland-cursor0-1.26.0-1.2.x86_64.rpm",
+          "index": 672
+        }
+      ]
+    }
+  },
+  {
+    "t": 400630,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libfreetype6-2.15.0-2.1.x86_64.rpm",
+          "index": 686
+        }
+      ]
+    }
+  },
+  {
+    "t": 402630,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading zstd-1.5.7-6.1.x86_64.rpm",
+          "index": 700
+        }
+      ]
+    }
+  },
+  {
+    "t": 404640,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading xfsprogs-7.3.0-1.1.x86_64.rpm",
+          "index": 710
+        }
+      ]
+    }
+  },
+  {
+    "t": 406640,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libXcomposite1-0.4.7-1.5.x86_64.rpm",
+          "index": 725
+        }
+      ]
+    }
+  },
+  {
+    "t": 408640,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading rpm-config-SUSE-20250904-1.3.noarch.rpm",
+          "index": 744
+        }
+      ]
+    }
+  },
+  {
+    "t": 410650,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading Mesa-26.2.8-1.1.x86_64.rpm",
+          "index": 750
+        }
+      ]
+    }
+  },
+  {
+    "t": 412650,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libassuan9-3.0.2-1.6.x86_64.rpm",
+          "index": 759
+        }
+      ]
+    }
+  },
+  {
+    "t": 414650,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libwayland-client0-1.26.0-1.2.x86_64.rpm",
+          "index": 768
+        }
+      ]
+    }
+  },
+  {
+    "t": 416660,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libwebp7-1.6.0-2.3.x86_64.rpm",
+          "index": 794
+        }
+      ]
+    }
+  },
+  {
+    "t": 418660,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libdw1-0.196-2.1.x86_64.rpm",
+          "index": 807
+        }
+      ]
+    }
+  },
+  {
+    "t": 420660,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libthai0-0.1.30-1.5.x86_64.rpm",
+          "index": 833
+        }
+      ]
+    }
+  },
+  {
+    "t": 422660,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading sed-4.10-1.4.x86_64.rpm",
+          "index": 850
+        }
+      ]
+    }
+  },
+  {
+    "t": 424670,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libSPIRV-Tools-2026_4_rc2-2026.4~rc2-1.1.x86_64.rpm",
+          "index": 860
+        }
+      ]
+    }
+  },
+  {
+    "t": 430680,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading glibc-locale-2.44-5.1.x86_64.rpm",
+          "index": 861
+        }
+      ]
+    }
+  },
+  {
+    "t": 446700,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Finished downloading libLLVM23-23.1.6-1.1.x86_64.rpm",
+          "index": 862
+        }
+      ]
+    }
+  },
+  {
+    "t": 456780,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing Mesa-libva",
+          "index": 863
+        }
+      ]
+    }
+  },
+  {
+    "t": 458790,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing readline-doc",
+          "index": 896
+        }
+      ]
+    }
+  },
+  {
+    "t": 460790,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libsystemd0",
+          "index": 950
+        }
+      ]
+    }
+  },
+  {
+    "t": 462800,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing liblua5_4-5",
+          "index": 1004
+        }
+      ]
+    }
+  },
+  {
+    "t": 464800,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libaio1",
+          "index": 1056
+        }
+      ]
+    }
+  },
+  {
+    "t": 466800,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing terminfo",
+          "index": 1101
+        }
+      ]
+    }
+  },
+  {
+    "t": 468810,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing permctl",
+          "index": 1150
+        }
+      ]
+    }
+  },
+  {
+    "t": 470810,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libwebpmux3",
+          "index": 1165
+        }
+      ]
+    }
+  },
+  {
+    "t": 472810,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libheif1",
+          "index": 1200
+        }
+      ]
+    }
+  },
+  {
+    "t": 474820,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing Mesa-vulkan-device-select",
+          "index": 1234
+        }
+      ]
+    }
+  },
+  {
+    "t": 476820,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing systemd-rpm-macros",
+          "index": 1274
+        }
+      ]
+    }
+  },
+  {
+    "t": 478830,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing liblzo2-2-x86-64-v3",
+          "index": 1305
+        }
+      ]
+    }
+  },
+  {
+    "t": 480830,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing Mesa-libGL1",
+          "index": 1345
+        }
+      ]
+    }
+  },
+  {
+    "t": 482840,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libmbim-glib4",
+          "index": 1374
+        }
+      ]
+    }
+  },
+  {
+    "t": 484840,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing gdk-pixbuf-loader-jxl",
+          "index": 1409
+        }
+      ]
+    }
+  },
+  {
+    "t": 486840,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libopenssl3",
+          "index": 1438
+        }
+      ]
+    }
+  },
+  {
+    "t": 488850,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libgstpbutils-1_0-0",
+          "index": 1468
+        }
+      ]
+    }
+  },
+  {
+    "t": 490850,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing python313-pypdf",
+          "index": 1505
+        }
+      ]
+    }
+  },
+  {
+    "t": 492850,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing samba-client-libs",
+          "index": 1545
+        }
+      ]
+    }
+  },
+  {
+    "t": 494860,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing wget",
+          "index": 1571
+        }
+      ]
+    }
+  },
+  {
+    "t": 496860,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing gsettings-backend-dconf",
+          "index": 1594
+        }
+      ]
+    }
+  },
+  {
+    "t": 498870,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing dracut",
+          "index": 1623
+        }
+      ]
+    }
+  },
+  {
+    "t": 500870,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing kernel-firmware-serial",
+          "index": 1646
+        }
+      ]
+    }
+  },
+  {
+    "t": 502880,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing kernel-firmware-prestera",
+          "index": 1651
+        }
+      ]
+    }
+  },
+  {
+    "t": 504880,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing kernel-firmware-mellanox",
+          "index": 1657
+        }
+      ]
+    }
+  },
+  {
+    "t": 506880,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing kernel-firmware-i915",
+          "index": 1664
+        }
+      ]
+    }
+  },
+  {
+    "t": 508890,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing lvm2",
+          "index": 1680
+        }
+      ]
+    }
+  },
+  {
+    "t": 510890,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing kernel-default",
+          "index": 1686
+        }
+      ]
+    }
+  },
+  {
+    "t": 526920,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing libsoup-3_0-0",
+          "index": 1687
+        }
+      ]
+    }
+  },
+  {
+    "t": 528920,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing virtualbox-kmp-default",
+          "index": 1690
+        }
+      ]
+    }
+  },
+  {
+    "t": 530930,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing gtk4-tools",
+          "index": 1708
+        }
+      ]
+    }
+  },
+  {
+    "t": 532930,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 76,
+          "name": "software_install",
+          "description": "Installing software",
+          "scope": "software"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Install software",
+          "index": 2
+        },
+        {
+          "scope": "software",
+          "size": 1738,
+          "steps": [],
+          "step": "Installing virtualbox-guest-tools",
+          "index": 1723
+        }
+      ]
+    }
+  },
+  {
+    "t": 556970,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Configure the system",
+          "index": 3
+        }
+      ]
+    }
+  },
+  {
+    "t": 558970,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Configure the system",
+          "index": 3
+        },
+        {
+          "scope": "storage",
+          "size": 1,
+          "steps": [],
+          "step": "Finishing installation",
+          "index": 1
+        }
+      ]
+    }
+  },
+  {
+    "t": 564980,
+    "status": {
+      "stage": "installing",
+      "tasks": [
+        {
+          "id": 77,
+          "name": "configure",
+          "description": "Configuring the system",
+          "scope": "manager"
+        },
+        {
+          "id": 78,
+          "name": "finish_progress",
+          "description": "Finishing installation",
+          "scope": "manager"
+        },
+        {
+          "id": 79,
+          "name": "finalize",
+          "description": "Finalize installation",
+          "scope": "manager"
+        }
+      ],
+      "progresses": [
+        {
+          "scope": "manager",
+          "size": 3,
+          "steps": [
+            "Prepare the system",
+            "Install software",
+            "Configure the system"
+          ],
+          "step": "Configure the system",
+          "index": 3
+        },
+        {
+          "scope": "storage",
+          "size": 1,
+          "steps": [],
+          "step": "Unmounting devices",
+          "index": 1
+        }
+      ]
+    }
+  },
+  {
+    "t": 573310,
+    "status": {
+      "stage": "finished",
+      "tasks": [],
+      "progresses": []
+    }
+  }
+]

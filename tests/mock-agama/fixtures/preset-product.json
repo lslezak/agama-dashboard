@@ -1,0 +1,329 @@
+{
+  "status": {
+    "stage": "configuring",
+    "tasks": [],
+    "progresses": []
+  },
+  "config": {
+    "product": {
+      "id": "Tumbleweed"
+    }
+  },
+  "issues": [
+    {
+      "scope": "users",
+      "class": "noAuth",
+      "description": "Defining a user, setting the root password or a SSH public key is required"
+    }
+  ],
+  "questions": [],
+  "proposal": {
+    "bootloader": {
+      "type": "systemd-boot"
+    },
+    "hostname": {
+      "hostname": "agama"
+    },
+    "l10n": {
+      "keymap": "us",
+      "locale": "en_US.UTF-8",
+      "timezone": "Europe/Berlin"
+    },
+    "network": {
+      "connections": [
+        {
+          "id": "Wired connection 1",
+          "interface": "enp0s3",
+          "status": "up",
+          "autoconnect": true,
+          "persistent": true,
+          "method4": "auto",
+          "method6": "auto",
+          "ignoreAutoDns": false
+        }
+      ],
+      "state": {
+        "connectivity": "full",
+        "wirelessEnabled": true,
+        "networkingEnabled": true,
+        "copyNetwork": true
+      }
+    },
+    "access": {
+      "ssh": "default",
+      "webConsole": "default"
+    },
+    "software": {
+      "usedSpace": 2703893,
+      "patterns": {
+        "kvm_tools": "none",
+        "sw_management": "auto",
+        "kde": "none",
+        "office": "none",
+        "gateway_server": "none",
+        "fips": "none",
+        "hyprland": "none",
+        "xfce_wayland": "none",
+        "selinux": "user",
+        "dhcp_dns_server": "none",
+        "gnome": "none",
+        "multimedia": "none",
+        "mail_server": "none",
+        "directory_server": "none",
+        "container_runtime_podman": "none",
+        "documentation": "auto",
+        "basic_desktop": "none",
+        "lamp_server": "none",
+        "kvm_server": "none",
+        "file_server": "none",
+        "cockpit": "none",
+        "openSUSEway": "none"
+      }
+    },
+    "storage": {
+      "actions": [
+        {
+          "delete": true,
+          "device": 44,
+          "resize": false,
+          "subvol": false,
+          "text": "Delete partition /dev/sda1 (512.00 MiB)"
+        },
+        {
+          "delete": true,
+          "device": 45,
+          "resize": false,
+          "subvol": false,
+          "text": "Delete partition /dev/sda2 (63.50 GiB)"
+        },
+        {
+          "delete": true,
+          "device": 42,
+          "resize": false,
+          "subvol": false,
+          "text": "Delete GPT on /dev/sda"
+        },
+        {
+          "delete": false,
+          "device": 42,
+          "resize": false,
+          "subvol": false,
+          "text": "Create GPT on /dev/sda"
+        },
+        {
+          "delete": false,
+          "device": 115,
+          "resize": false,
+          "subvol": false,
+          "text": "Create partition /dev/sda1 (1.00 GiB) for /boot with vfat"
+        },
+        {
+          "delete": false,
+          "device": 118,
+          "resize": false,
+          "subvol": false,
+          "text": "Create partition /dev/sda2 (61.00 GiB) for / with btrfs"
+        },
+        {
+          "delete": false,
+          "device": 135,
+          "resize": false,
+          "subvol": false,
+          "text": "Create partition /dev/sda3 (2.00 GiB) for swap"
+        },
+        {
+          "delete": false,
+          "device": 122,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @ on /dev/sda2 (61.00 GiB)"
+        },
+        {
+          "delete": false,
+          "device": 133,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @/var on /dev/sda2 (61.00 GiB)"
+        },
+        {
+          "delete": false,
+          "device": 131,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @/usr/local on /dev/sda2 (61.00 GiB)"
+        },
+        {
+          "delete": false,
+          "device": 129,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @/srv on /dev/sda2 (61.00 GiB)"
+        },
+        {
+          "delete": false,
+          "device": 127,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @/root on /dev/sda2 (61.00 GiB)"
+        },
+        {
+          "delete": false,
+          "device": 125,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @/opt on /dev/sda2 (61.00 GiB)"
+        },
+        {
+          "delete": false,
+          "device": 123,
+          "resize": false,
+          "subvol": true,
+          "text": "Create subvolume @/home on /dev/sda2 (61.00 GiB)"
+        }
+      ],
+      "devices": [
+        {
+          "block": {
+            "encrypted": false,
+            "shrinking": {
+              "reasons": [
+                "Resizing is not supported by this device."
+              ],
+              "supported": false
+            },
+            "size": 68719476736,
+            "start": 0,
+            "systems": [],
+            "udevIds": [
+              "ata-VBOX_HARDDISK_VBd2fca278-da29c6c4"
+            ],
+            "udevPaths": [
+              "pci-0000:00:0d.0-ata-1",
+              "pci-0000:00:0d.0-ata-1.0"
+            ]
+          },
+          "class": "drive",
+          "description": "VBOX HARDDISK",
+          "drive": {
+            "bus": "IDE",
+            "drivers": [
+              "ahci",
+              "sd"
+            ],
+            "info": {
+              "boss": false,
+              "sdCard": false
+            },
+            "model": "VBOX HARDDISK",
+            "type": "disk",
+            "vendor": "VBOX"
+          },
+          "name": "/dev/sda",
+          "partitionTable": {
+            "type": "gpt",
+            "unusedSlots": []
+          },
+          "partitions": [
+            {
+              "block": {
+                "encrypted": false,
+                "shrinking": {
+                  "minSize": 65536,
+                  "supported": true
+                },
+                "size": 1073741824,
+                "start": 2048,
+                "systems": [],
+                "udevIds": [
+                  "ata-VBOX_HARDDISK_VBd2fca278-da29c6c4-part1"
+                ],
+                "udevPaths": [
+                  "pci-0000:00:0d.0-ata-1-part1",
+                  "pci-0000:00:0d.0-ata-1.0-part1"
+                ]
+              },
+              "class": "partition",
+              "description": "EFI System Partition Partition",
+              "filesystem": {
+                "mountPath": "/boot",
+                "sid": 116,
+                "type": "vfat"
+              },
+              "name": "/dev/sda1",
+              "partition": {
+                "efi": true,
+                "id": "esp"
+              },
+              "sid": 115
+            },
+            {
+              "block": {
+                "encrypted": false,
+                "shrinking": {
+                  "minSize": 268435456,
+                  "supported": true
+                },
+                "size": 65496154112,
+                "start": 2099200,
+                "systems": [],
+                "udevIds": [
+                  "ata-VBOX_HARDDISK_VBd2fca278-da29c6c4-part2"
+                ],
+                "udevPaths": [
+                  "pci-0000:00:0d.0-ata-1-part2",
+                  "pci-0000:00:0d.0-ata-1.0-part2"
+                ]
+              },
+              "class": "partition",
+              "description": "Btrfs Partition",
+              "filesystem": {
+                "mountPath": "/",
+                "sid": 119,
+                "type": "btrfs"
+              },
+              "name": "/dev/sda2",
+              "partition": {
+                "efi": false,
+                "id": "linux_root_x86_64"
+              },
+              "sid": 118
+            },
+            {
+              "block": {
+                "encrypted": false,
+                "shrinking": {
+                  "minSize": 40960,
+                  "supported": true
+                },
+                "size": 2148515328,
+                "start": 130021376,
+                "systems": [],
+                "udevIds": [
+                  "ata-VBOX_HARDDISK_VBd2fca278-da29c6c4-part3"
+                ],
+                "udevPaths": [
+                  "pci-0000:00:0d.0-ata-1-part3",
+                  "pci-0000:00:0d.0-ata-1.0-part3"
+                ]
+              },
+              "class": "partition",
+              "description": "Swap Partition",
+              "filesystem": {
+                "mountPath": "swap",
+                "sid": 136,
+                "type": "swap"
+              },
+              "name": "/dev/sda3",
+              "partition": {
+                "efi": false,
+                "id": "swap"
+              },
+              "sid": 135
+            }
+          ],
+          "sid": 42
+        }
+      ]
+    }
+  }
+}

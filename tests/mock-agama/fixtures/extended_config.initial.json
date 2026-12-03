@@ -1,0 +1,32 @@
+{
+  "hostname": {
+    "hostname": "agama"
+  },
+  "l10n": {
+    "locale": "en_US.UTF-8",
+    "keymap": "us",
+    "timezone": "Europe/Berlin"
+  },
+  "network": {
+    "connections": [
+      {
+        "id": "Wired connection 1",
+        "interface": "enp0s3",
+        "status": "up",
+        "autoconnect": true,
+        "persistent": true,
+        "method4": "auto",
+        "method6": "auto",
+        "ignoreAutoDns": false
+      }
+    ],
+    "state": {
+      "connectivity": "full",
+      "wirelessEnabled": true,
+      "networkingEnabled": true,
+      "copyNetwork": true
+    }
+  },
+  "ntp": {},
+  "access": {}
+}

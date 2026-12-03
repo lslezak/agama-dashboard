@@ -27,7 +27,9 @@ installer instances at once**. The operator can:
 * **Static web page, no backend.** The dashboard is a set of static files (HTML/JS/CSS). All logic
   runs in the browser. The only network peers are the Agama instances.
 * **No data is sent anywhere else.** No CDNs, web fonts, telemetry or update checks.
-* **Passwords are never logged or displayed.**
+* **Login passwords are never logged or displayed** (§9.2). Passwords that are part of an
+  installation configuration (for example the root password of the system being installed, in a
+  profile) are configuration content: they may be shown where that content is shown (§9.2.1).
 * **TypeScript + PatternFly**, with unit tests and end-to-end (e2e) tests.
 * **Recent Agama only.** Instances must run an Agama build that includes changes A1 and A2 (§3).
   Live updates come only from the Agama WebSocket. There is no polling.
@@ -48,7 +50,7 @@ installer instances at once**. The operator can:
   it needs Agama change A3. Instances are added manually.
 * AutoYaST profiles (users convert them to Agama JSON first, §7.8.2).
 * Embedding the Agama web UI in an iframe (it is opened in a new tab, §7.6).
-* Storing passwords in any form (§9.2).
+* Storing login passwords in any form (§9.2).
 * Mobile layouts (desktop browsers only, minimum width 1280 px).
 
 ### 1.4 Glossary
@@ -81,14 +83,14 @@ authentication. Errors use RFC 9457 Problem Details (`application/problem+json`,
 | `GET /api/auth` | yes | Check whether a token is still valid | `200` or `401` |
 | `DELETE /api/auth` | yes | Log out | Only clears the cookie. The JWT stays valid until it expires. |
 | `GET /api/status` | yes | Stage, running tasks, progress | `{"stage":"configuring","tasks":[],"progresses":[]}` ✔ |
-| `GET /api/system` | yes | Hardware, hostname, network devices, storage devices, products | About 80 kB. Fetch on login and on demand only. ✔ |
-| `GET /api/config` | yes | Current user configuration | ✔ |
+| `GET /api/system` | yes | Hardware, hostname, network devices, storage devices, products | About 70–80 kB. Fetch on login and on demand only. `storage` and `bootloader` are present **only after a product is selected**: storage is probed then, and a `SystemChanged` event with scope `storage` follows. ✔ |
+| `GET /api/config` | yes | Current user configuration | `{}` on a fresh instance. Contains configured passwords as entered, e.g. `root: { password, hashedPassword: false }` (§9.2.1). ✔ |
 | `GET /api/extended_config` | yes | Configuration including defaults | ✔ |
 | `PUT /api/config` (Config) | yes | Replace the whole configuration | `400` with schema errors ✔ |
 | `PATCH /api/config` `{"update": Config}` | yes | Merge a configuration. This is what `agama config load` does. | `400` with schema errors ✔ |
 | `GET /api/issues` | yes | Blocking issues | `[{"scope":"users","class":"noAuth","description":"…"}]` ✔ |
 | `GET /api/questions` | yes | Questions | `[{"id", "class", "text", …, "answer"?}]` ✔. **Answered questions stay in the list** until the asking service deletes them, and auto-answered ones (questions policy `auto`) carry `answer` from the start. Only entries without `answer` are pending (`agama-utils/src/question/service.rs`). |
-| `GET /api/proposal` | yes | Proposal (for example, storage actions) | `404` while there is no proposal. Storage part: `storage.actions[]` = `{ device: <sid>, text, delete?, resize?, subvol? }`, `text` translated by Agama (`agama-utils/src/api/proposal.rs`, `web/src/openapi/proposal/storage.ts`). |
+| `GET /api/proposal` | yes | Proposal (for example, storage actions) | `404` while there is no proposal. Storage part: `storage.actions[]` = `{ device: <sid>, text, delete?, resize?, subvol? }`, `text` translated by Agama (`agama-utils/src/api/proposal.rs`, `web/src/openapi/proposal/storage.ts`). It also echoes the configured root password in plain text (`users.root.password`, §9.2.1). ✔ |
 | `GET /api/private/download_logs` | yes | Download the instance's logs (an archive) | From the source only, not checked live. |
 | `POST /api/action` | yes | `{"install":null}`, `{"finish":"reboot"\|"poweroff"\|"halt"\|"stop"}`, `{"probe":{"only":[…]}}` | Externally tagged enum (`agama/rust/agama-utils/src/api/action.rs`) |
 | `POST /api/private/profile/validate` `{"profile":"<json text>"}` | yes | Validate JSON against the instance's own schema | ✔ |
@@ -112,7 +114,7 @@ Hardware data available in `GET /api/system` (fields are optional):
 | Model/vendor | `hardware.model` | `"innotek GmbH 1.2"` |
 | CPU | `hardware.cpu` (description only, **no core count**) | `"AMD Ryzen 9 7950X3D 16-Core Processor"` |
 | RAM | `hardware.memory` (bytes) | `4294967296` |
-| Disks | `storage.devices[]` where `class == "drive"`: `name`, `block.size`, `drive.model`, `drive.vendor`, `drive.bus` | `/dev/sda`, 32 GiB, `VBOX HARDDISK` |
+| Disks | `storage.devices[]` where `class == "drive"`: `name`, `block.size`, `drive.model`, `drive.vendor`, `drive.bus`. Absent until a product is selected (§7.5). | `/dev/sda`, 32 GiB, `VBOX HARDDISK` |
 | NICs | `network.devices[]` where `type != "loopback"`: `name`, `type`, `macAddress`, `ipConfig.addresses[]`, `state` | `enp0s3`, ethernet, `192.168.1.113/24` |
 | Hostname | `hostname.hostname` (current, usually the transient name), `hostname.static` (set by the user, e.g. via the Agama UI or a profile) | Default: `{"hostname":"agama"}` with no `static`. After renaming in the Agama UI (live test): `{"static":"agama-test","hostname":"agama-test"}` |
 | Products | `products[]` (`id`, `name`) | `Tumbleweed`, `MicroOS`, `Slowroll` |
@@ -175,8 +177,23 @@ Hardware data available in `GET /api/system` (fields are optional):
 * Messages are JSON text frames with a `type` field (`agama-utils/src/api/event.rs`).
   * Observed after a config change: `TaskAdded`, `TaskStarted`, `TaskFinished`, `ProposalChanged`.
     A single `PATCH /api/config` produced 34 events, so the client must coalesce them (§7.7.3).
-  * Most events carry a `scope`. `ProgressChanged` carries the full `progress`, `TaskFinished`
-    carries `task` and `remaining`, and `QuestionAdded`/`QuestionAnswered` carry `id`.
+  * Most events carry a `scope`. `QuestionAdded`/`QuestionAnswered` carry `id`. The events that
+    change `GET /api/status` carry everything needed to update it (recorded ✔):
+
+    | Event | Payload | Effect on the status |
+    |---|---|---|
+    | `StageChanged` | `stage` | sets `stage` |
+    | `TaskAdded` | `task: { id, name, description, scope }` | adds the task |
+    | `TaskStarted` | `task` | none |
+    | `TaskFinished` | `task`, `remaining` | removes the task with that `id` |
+    | `ProgressChanged` | `progress: { scope, size, steps?, step, index }` (the full progress) | replaces the progress with that `scope` in place, or appends it |
+    | `ProgressFinished` | `scope` | removes the progress with that `scope` |
+
+    Applying the events of a recorded installation (1756 events) in this way reproduced all 146
+    `GET /api/status` snapshots polled during it. The order of `tasks[]` in the REST answer is
+    arbitrary (it differs from the order of `TaskAdded`), so tasks are identified by `id` only.
+  * Volume: a full installation sent 1756 events in 573 s, 1723 of them `ProgressChanged` from
+    software installation, peaking at **28 events/s**.
   * The s390-only `DASDFormatChanged` and `DASDFormatFinished` are ignored by the dashboard.
 * Server behaviour (`agama-server/src/web/ws.rs`), from the source:
   * **The token is checked only at the handshake.** An open socket keeps delivering events after
@@ -185,6 +202,10 @@ Hardware data available in `GET /api/system` (fields are optional):
   * If a client falls more than 256 events behind (`EVENTS_CAPACITY`), the server closes its
     socket. That is handled like any other disconnect: reconnect and resync.
   * The server sends no pings (verified ✔, §7.7.3).
+  * **A finish action closes the socket without a close frame** (recorded ✔): after
+    `{"finish": "reboot"}` the TCP connection simply ends. Browsers report close code `1006`
+    (`wasClean: false`), the same as for a network failure, and `/api/ping` fails from then on. The
+    close code therefore never tells a reboot from a network problem (§7.7.2).
 * Design consequence: **the WebSocket is the only update mechanism** (§7.7.3). There is no
   polling. An instance whose `/api/ws` rejects a token that REST accepts is an Agama build without
   A2 and is reported as `agamaTooOld` (§7.2.3).
@@ -748,6 +769,10 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
   addresses and state; plus the full CPU string.
 * Missing fields show "–". The last summary is cached in `lastKnown` and shown greyed out when the
   instance is offline.
+* **Disks before a product is selected:** Agama probes storage only after product selection, so
+  `/api/system` has no `storage` on a fresh instance (§2.1). The Disks column then shows "–" with
+  the tooltip "Disks are detected after a product is selected". The `SystemChanged` event that
+  follows product selection refetches the system (§7.7.3), which fills it in.
 
 ### 7.6 Opening the Agama web UI
 
@@ -805,9 +830,10 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
   `POST /api/action {"finish": "reboot"|"poweroff"|"halt"}` after confirmation. Bulk finish is
   supported.
 * **After a finish action** the installer goes away. The dashboard keeps an in-memory
-  `finishRequested` flag per instance (with the action). When the event stream then closes, and the
-  probe that follows does not return `connected`, the state becomes **`stopped`** instead of an
-  error state:
+  `finishRequested` flag per instance (with the action). When the event stream then closes (with
+  code `1006`, because Agama sends no close frame, §2.4), and the probe that follows does not return
+  `connected`, the state becomes **`stopped`** instead of an error state. The decision rests on the
+  flag and the probe, never on the close code:
   * it is shown as "Rebooted (installer no longer running)", "Powered off" or "Halted", according
     to the action;
   * it is excluded from the periodic re-probe (§7.2.1). **Retry** clears the flag and probes again,
@@ -827,18 +853,31 @@ polling fallback. TanStack Query uses no `refetchInterval`.
 * **Initial sync:** once the socket is open, the dashboard fetches `GET /api/status`,
   `/api/issues` and `/api/questions` (and `/api/system` after a login). The socket opens **before**
   these fetches, so no event between the fetch and the subscription is lost.
-* **Event → query invalidation:**
+* **Status from event payloads:** the status is **not refetched** on events. The status events
+  carry the full change (§2.4), so a pure reducer `applyStatusEvent(status, event)` updates the
+  cached status (`queryClient.setQueryData`) as in the §2.4 table. Tasks are keyed by `id` and
+  progresses by `scope`, so every operation is idempotent. This keeps an installation at 28
+  events/s from causing any requests.
+  * While the initial status fetch is in flight, status events are buffered. When the snapshot
+    arrives, the buffered events are applied on top of it in arrival order. An event that the
+    snapshot already reflects is then applied a second time, which is harmless because the
+    operations are idempotent and replaying them in order ends in the latest state.
+  * The status is fetched again only by an initial sync, which follows every (re)open of the
+    socket. Any drift is therefore corrected at the latest on a reconnect.
+  * Status updates are rendered at most every 250 ms (the coalescing window below), so bursts do
+    not re-render the table for every event.
+* **Event → query invalidation** (everything except the status):
   * `StageChanged`, `ProgressChanged`, `ProgressFinished`, `TaskAdded`, `TaskStarted` and
-    `TaskFinished` invalidate status;
+    `TaskFinished` update the status in place (above), and cause no request;
   * `IssuesChanged` invalidates issues;
   * `QuestionAdded` and `QuestionAnswered` invalidate questions;
   * `SystemChanged` invalidates system and hardware (and triggers the address update, §7.2.4);
   * `ConfigChanged` and `ProposalChanged` invalidate config and proposal;
   * `DASDFormatChanged`, `DASDFormatFinished` (s390 only) and unknown event types are ignored
     (§7.4.1). Messages that are not valid JSON are ignored and counted in a debug log.
-* **Coalescing:** events come in bursts (34 events for one config change, §2.4). Invalidations are
-  collected per instance and query and flushed at most every 250 ms, so a burst causes at most one
-  refetch per query. Refetches respect the limits of §7.7.4.
+* **Coalescing:** events come in bursts (34 events for one config change, 28 events/s during an
+  installation, §2.4). Invalidations are collected per instance and query and flushed at most every
+  250 ms, so a burst causes at most one refetch per query. Refetches respect the limits of §7.7.4.
 * **Disconnect and reconnect:** when the socket closes (any close code, or an error):
   1. the state becomes `reconnecting`, and the last data stays visible, greyed out and marked
      stale;
@@ -1045,8 +1084,9 @@ The settings are:
   says;
 * the CORS boot parameter helper (origin).
 
-The page also offers **Export all data** (instances and profiles as JSON, **never passwords or
-tokens**) and **Reset dashboard** (clears all `agama-dashboard:*` storage after confirmation).
+The page also offers **Export all data** (instances and profiles as JSON, **never login
+passwords or tokens**; profiles are exported verbatim, including any passwords in their content,
+§9.2.1) and **Reset dashboard** (clears all `agama-dashboard:*` storage after confirmation).
 
 ---
 
@@ -1108,27 +1148,33 @@ A table as in §7.8.1, an upload drop zone, and the editor route `#/profiles/:id
   ```
   default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
   img-src 'self' data: https:; font-src 'self'; worker-src 'self' blob:;
-  connect-src 'self' https: wss:; frame-src 'none'; frame-ancestors 'none'; object-src 'none';
+  connect-src 'self' https: wss:; frame-src 'none'; object-src 'none';
   base-uri 'self'
   ```
   (`https:` in `connect-src` is required because instance addresses are user-defined.
-  `frame-ancestors` is ignored in a meta tag, and GitHub Pages cannot set headers, so it is only
-  documentation of intent.)
+  `frame-ancestors` cannot be delivered in a meta tag (Chromium logs a console error for it), and
+  GitHub Pages cannot set headers, so clickjacking protection is left to self-hosters who serve
+  the app with a `Content-Security-Policy: frame-ancestors 'none'` header.)
   `img-src https:` allows product icons from instances. It may be dropped if icons are not shown.
 * A CI test (unit + e2e) asserts that no request goes to a host other than the app origin and
   the mock instances.
 
 ### 9.2 Passwords
 
-* Passwords exist only in:
+This section is about **login passwords**: the root password of the installer used for
+`POST /api/auth`, and known passwords (§7.3.2). Passwords inside an installation configuration are
+covered by §9.2.1.
+
+* Login passwords exist only in:
   * the login form state, cleared right after submit;
   * the request body of `POST /api/auth`;
   * the in-memory `CredentialVault`.
 * **Never** in logs, `console.*`, error messages, toast texts, exported data, URLs, React DevTools
   labels, test snapshots, localStorage, sessionStorage, IndexedDB, cookies, the Cache API or
   any other persistent storage.
-* A `redact()` helper is applied to every object logged or displayed from requests. It removes
-  `password`, `token`, `Authorization` and `secret` keys. ESLint forbids `console.log` outside a
+* A `redact()` helper is applied to everything logged, and to request and response data shown in
+  error messages, toasts and debug views. It removes `password`, `token`, `Authorization` and
+  `secret` keys. ESLint forbids `console.log` outside a
   `logger` module that applies `redact`.
 * **Decision: passwords are always memory-only and never stored anywhere**, not even encrypted
   and not optionally. They are lost on reload, and the user re-enters them (§7.3.2). The Zustand
@@ -1145,10 +1191,26 @@ A table as in §7.8.1, an upload drop zone, and the editor route `#/profiles/:id
   `autocomplete="off"`, `spellcheck="false"` (prevents the text being sent to spell-check
   services when revealed), and no username field, so browsers are not prompted to offer saving. A browser password manager acting
   on its own is outside the app's control. The docs mention it.
-* Unit test: render all components with a sentinel password and assert it never appears in the DOM
-  text, the storage contents or captured console output. The only allowed occurrence is the
+* Unit test: render all components with a sentinel login password and assert it never appears in
+  the DOM text, the storage contents or captured console output. The only allowed occurrence is the
   `value` of the focused input while revealed. A separate test checks that the toggle resets to
   hidden after submit or close, and that the known-passwords list never renders a secret.
+
+#### 9.2.1 Passwords in installation configurations
+
+Profiles and the instance configuration can contain passwords for the system being installed, for
+example `root.password` and `user.password` (plain unless `hashedPassword: true`). `GET /api/config`
+returns them as configured, and `GET /api/proposal` echoes the root password in plain text (§2.1).
+
+* They are **configuration content, not credentials of the dashboard**. They may be displayed
+  where configuration content is displayed and needed: the profile editor (§7.8.3), the review step
+  of the Load dialog (§7.8.5), and a profile created "From instance" (§7.8.2).
+* They are stored and exported with the profile, verbatim, because the profile is the user's
+  content (§7.8.1). The docs recommend `hashedPassword: true` for profiles that are shared.
+* They are never logged, and never shown in error messages or toasts: `redact()` still applies
+  there.
+* The dashboard reads only the `storage` part of the proposal (§7.7.1). It does not display the
+  proposal's `users` part.
 
 ### 9.3 Tokens
 
@@ -1195,10 +1257,12 @@ A table as in §7.8.1, an upload drop zone, and the editor route `#/profiles/:id
 
 * **Scale:** smooth with 50 instances (table virtualisation is not required up to 100 rows). Each
   connected instance holds one open WebSocket. An idle instance causes only the liveness check
-  (`GET /api/ping` every 60 s, §7.7.3). Data is refetched only on events. 100 sockets are well
+  (`GET /api/ping` every 60 s, §7.7.3). Data is refetched only on events, and status events cause
+  no refetch at all. 100 sockets are well
   within browser limits (Firefox: 200 by default).
-* **Update latency:** a status change on an instance is visible in the dashboard within 1 s
-  (event plus coalesced refetch, §7.7.3).
+* **Update latency:** a status change on an instance is visible in the dashboard within 1 s. The
+  status comes straight from the event payload; issues, questions and the proposal come from a
+  coalesced refetch (§7.7.3).
 * **Performance:** initial load ≤ 2 s on LAN. Monaco is loaded lazily, only on the editor route
   and in the Load dialog.
 * **Resilience:** state survives reloads (instances, profiles, settings, and optionally sessions).
@@ -1245,8 +1309,13 @@ Pure logic (required, table-driven):
   hostname).
 * URL normalisation (IPv6 brackets, ports, `http`→`https`, trailing paths, invalid input).
 * IP candidate ordering (§7.2.4) and link-local filtering.
-* `toHardwareSummary` with the recorded live `/api/system` fixture (stored without secrets) plus
-  edge cases (missing fields, no drives, several NICs, wireless).
+* `toHardwareSummary` with both recorded live `/api/system` fixtures, from before product
+  selection (no `storage`: Disks "–") and after it, plus edge cases (missing fields, no drives,
+  several NICs, wireless).
+* `applyStatusEvent`: replaying the recorded installation (`install.events.json`) from an empty
+  status reproduces every snapshot of `install.status.json`, with tasks compared by `id`. Applying
+  buffered events on top of a snapshot that already includes them gives the same result
+  (idempotence). `TaskStarted` and non-status events leave the status unchanged.
 * Status derivation: every row of the §7.4 table, the progress percentage, and unknown stage
   tolerance. Answered and auto-answered questions do not count as pending.
 * Storage summary: delete, resize and subvolume actions; SID lookup through partitions,
@@ -1256,8 +1325,8 @@ Pure logic (required, table-driven):
 * `stopped`: set only after a finish action, excluded from the periodic re-probe, cleared by Retry.
 * Connection diagnosis state machine with mocked `fetch` and `WebSocket` outcomes, including
   `agamaTooOld` (REST works, WebSocket rejected) and the single retry of step 5.
-* Event stream: event → query mapping (every row of §7.7.3, unknown types ignored); coalescing (a
-  burst of events causes one refetch per query); reconnect back-off sequence; initial sync after
+* Event stream: event → query mapping (every row of §7.7.3, unknown types ignored); status events
+  cause no request; coalescing (a burst of events causes one refetch per query); reconnect back-off sequence; initial sync after
   every (re)open; liveness failure closes the socket; no `refetchInterval` in any query.
 * `AgamaClient` sends no headers outside `Authorization`, `Content-Type` and `Accept-Language`
   (§5.4). `redact()` strips `token` from URLs.
@@ -1436,3 +1505,5 @@ Resolved on 2026-12-03, after A1 and A2 were done and verified (§13.4):
 | 7 | Minimum Agama | Only builds that include A1 and A2 are supported. Older ones are detected by behaviour and shown as `agamaTooOld`. There is no reduced mode. | §1.2, §1.3, §3, §7.2.3, §7.4.1 |
 | 8 | Update mechanism | WebSocket only. Status polling and the polling fallback are removed, along with the poll interval settings. A 60 s `GET /api/ping` liveness check remains, because Agama sends no WebSocket pings. | §2.4, §6, §7.7.3, §7.10, §11 |
 | 9 | Automatic discovery | Out of the first iteration, together with the A3 Agama change. Instances are added manually. The §7.9 design is kept for later. | §1.3, §3, §7.9, §14, §15 |
+| 10 | Passwords in configurations | Passwords of the system being installed (in profiles, `GET /api/config`, the proposal) are configuration content. They may be displayed where needed, such as in the profile editor, and are stored and exported with the profile. Login passwords stay never displayed and never stored. | §1.2, §9.2, §9.2.1 |
+| 11 | Status updates | The status is maintained from event payloads, without refetching. Recorded data showed that the events reproduce `GET /api/status` exactly. Other data is still refetched on events. | §2.4, §7.7.3, §11 |

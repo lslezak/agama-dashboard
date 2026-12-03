@@ -1,0 +1,58 @@
+{
+  "status": {
+    "stage": "configuring",
+    "tasks": [],
+    "progresses": []
+  },
+  "config": {},
+  "issues": [
+    {
+      "scope": "users",
+      "class": "noAuth",
+      "description": "Defining a user, setting the root password or a SSH public key is required"
+    },
+    {
+      "scope": "manager",
+      "class": "noProduct",
+      "description": "No product has been selected."
+    }
+  ],
+  "questions": [],
+  "proposal": {
+    "bootloader": {
+      "type": "grub2"
+    },
+    "hostname": {
+      "hostname": "agama"
+    },
+    "l10n": {
+      "keymap": "us",
+      "locale": "en_US.UTF-8",
+      "timezone": "Europe/Berlin"
+    },
+    "network": {
+      "connections": [
+        {
+          "id": "Wired connection 1",
+          "interface": "enp0s3",
+          "status": "up",
+          "autoconnect": true,
+          "persistent": true,
+          "method4": "auto",
+          "method6": "auto",
+          "ignoreAutoDns": false
+        }
+      ],
+      "state": {
+        "connectivity": "full",
+        "wirelessEnabled": true,
+        "networkingEnabled": true,
+        "copyNetwork": true
+      }
+    },
+    "access": {
+      "ssh": "default",
+      "webConsole": "default"
+    }
+  }
+}

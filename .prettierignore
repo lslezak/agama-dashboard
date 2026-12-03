@@ -1,0 +1,11 @@
+agama/
+dist/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+# Recorded from a live Agama instance; kept byte-for-byte as recorded
+tests/mock-agama/fixtures/
+# Hand-wrapped prose; reformatting would only add diff noise
+SPECIFICATION.md
+.devcontainer/
