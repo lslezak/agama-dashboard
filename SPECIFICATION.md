@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **In implementation**: M0–M5 done (2026-12-03), M6 implemented and waiting for CI (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
+| Status | **Implemented** (first iteration): M0–M6 done (2026-12-03, §15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
 | Date | 2026-12-03 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
@@ -1567,7 +1567,7 @@ Where each user-facing feature and constraint is specified.
 | M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | ✔ Done (2026-12-03). "Load into…" (§7.8.5) comes with M4; the card view is not implemented. |
 | M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | ✔ Done (2026-12-03). "Install now" after loading (§7.8.5, step 5) comes with M5. |
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | ✔ Done (2026-12-03). Also brings "Install now" in the Load dialog (§7.8.5). |
-| M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | Implemented, waiting for CI. Also brings the instance filter and the Configuration tab (§8.2). |
+| M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | ✔ Done (2026-12-03). Also brings the instance filter and the Configuration tab (§8.2). |
 
 Possible follow-ups (later iterations): automatic discovery (§7.9, needs A3, E2E 13); discovery via
 pre-scripts without Agama changes (§7.9.1); answering questions in the dashboard; per-instance log download in bulk;
