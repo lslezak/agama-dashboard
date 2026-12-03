@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import installEvents from "../../tests/mock-agama/fixtures/recordings/install.events.json";
 import installStatus from "../../tests/mock-agama/fixtures/recordings/install.status.json";
 import type { AgamaEvent, Issue, Status } from "../api/types";
-import { applyStatusEvent, deriveInstanceStatus, isStatusEvent, overallProgress } from "./status";
+import {
+  applyStatusEvent,
+  deriveInstanceStatus,
+  isStatusEvent,
+  loadBlocker,
+  overallProgress,
+} from "./status";
 
 const configuring: Status = { stage: "configuring", tasks: [], progresses: [] };
 const issue: Issue = { scope: "users", description: "Set the root password" };
@@ -94,5 +100,25 @@ describe("applyStatusEvent (§7.7.3)", () => {
       configuring,
     );
     expect(isStatusEvent({ type: "IssuesChanged" })).toBe(false);
+  });
+});
+
+describe("loadBlocker (§7.8.5)", () => {
+  const status = (stage: string): Status => ({ stage, tasks: [], progresses: [] });
+
+  it("allows loading while configuring, and for unknown stages", () => {
+    expect(loadBlocker("connected", status("configuring"))).toBeUndefined();
+    expect(loadBlocker("connected", status("somethingNew"))).toBeUndefined();
+  });
+
+  it.each([
+    ["needsLogin", status("configuring"), "Not connected"],
+    ["reconnecting", status("configuring"), "Not connected"],
+    ["connected", undefined, "The status is not known yet"],
+    ["connected", status("installing"), "The installation is running"],
+    ["connected", status("finished"), "The installation has finished"],
+    ["connected", status("failed"), "The installation failed"],
+  ] as const)("blocks %s / %j", (state, value, reason) => {
+    expect(loadBlocker(state, value)).toBe(reason);
   });
 });

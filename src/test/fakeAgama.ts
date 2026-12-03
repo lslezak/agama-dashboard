@@ -151,6 +151,38 @@ export class FakeAgama {
         return json(null);
     }
     if (!authorized) return unauthorized();
+    const body = () => JSON.parse(typeof init?.body === "string" ? init.body : "null") as unknown;
+    const problem = (title: string, detail: string, status = 400) =>
+      json({ title, detail, status }, status);
+    switch (`${method} ${url.pathname}`) {
+      case "PATCH /api/config": {
+        const update = (body() as Json)["update"] as Json;
+        instance.config = { ...instance.config, ...update };
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }
+      case "PUT /api/config":
+        instance.config = body() as Json;
+        return Promise.resolve(new Response(null, { status: 200 }));
+      case "POST /api/private/profile/validate":
+        try {
+          JSON.parse((body() as Json)["profile"] as string);
+          return Promise.resolve(new Response(null, { status: 200 }));
+        } catch (error) {
+          return problem("Invalid JSON", (error as Error).message);
+        }
+      case "POST /api/private/profile/evaluate": {
+        // Like tests/mock-agama: `error "<message>"` fails, JSON-compatible input is returned.
+        const profile = (body() as Json)["profile"] as string;
+        const failure = /\berror\s+"([^"]*)"/.exec(profile);
+        if (failure) {
+          return problem(
+            "Profile validation failed",
+            `Jsonnet evaluation failed:\nRUNTIME ERROR: ${failure[1]}\n`,
+          );
+        }
+        return Promise.resolve(new Response(profile, { status: 200 }));
+      }
+    }
     switch (url.pathname) {
       case "/api/status":
         return json(instance.status);

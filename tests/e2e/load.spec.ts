@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+import { addAndLogIn, rowWith, stubBrowserApis } from "./helpers.ts";
+import { control, MOCKS, PASSWORD } from "./mocks.ts";
+
+/** E2E 10 of SPECIFICATION.md §13.2: loading profiles (§7.8.5). */
+
+stubBrowserApis();
+
+const PROFILES_KEY = "agama-dashboard:v1:profiles";
+const STORED = '{"product": {"id": "Tumbleweed"}}';
+const EDITED = '{"product": {"id": "Tumbleweed"}, "root": {"password": "edited-secret"}}';
+
+const profile = (id: string, name: string, format: string, content: string) => ({
+  id,
+  name,
+  format,
+  content,
+  createdAt: "2026-12-03T10:00:00.000Z",
+  updatedAt: "2026-12-03T10:00:00.000Z",
+});
+
+/** Replaces the whole content of the Monaco editor (see profiles.spec.ts). */
+async function setEditorContent(page: Page, text: string) {
+  const lines = page.locator(".monaco-editor .view-lines");
+  await lines.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.press("Delete");
+  await page.keyboard.insertText(text);
+  await page.keyboard.press("Shift+ControlOrMeta+End");
+  await page.keyboard.press("Delete");
+  await expect.poll(async () => (await lines.innerText()).replace(/\u00a0/g, " ")).toBe(text);
+}
+
+test("10. load a profile: edited JSON merged, Jsonnet error shown", async ({ page, request }) => {
+  await control(request, MOCKS.current, "reset", { preset: "initial" });
+  await page.goto("./");
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    PROFILES_KEY,
+    JSON.stringify([
+      profile("p1", "Base", "json", STORED),
+      profile("p2", "Broken", "jsonnet", 'error "no disk found"'),
+    ]),
+  ] as const);
+  await page.reload();
+  await addAndLogIn(page, MOCKS.current, PASSWORD);
+  const row = rowWith(page, "9443");
+  await expect(row.getByText(/Not configured/)).toBeVisible();
+
+  // "Load profile…" on the row: the instance is pre-selected.
+  await row.getByRole("button", { name: "Kebab toggle" }).click();
+  await page.getByRole("menuitem", { name: "Load profile…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Load profile" });
+  await expect(dialog.getByRole("checkbox")).toBeChecked();
+  await dialog.getByLabel("Profile").selectOption({ label: "Base" });
+  await dialog.getByRole("button", { name: "Next" }).click();
+
+  // Edit a temporary copy.
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
+  await dialog.getByText("Edit before loading").click();
+  await expect(dialog.getByRole("switch", { name: "Edit before loading" })).toBeChecked();
+  await setEditorContent(page, EDITED);
+  await dialog.getByRole("button", { name: "Next" }).click();
+
+  // Merge is the default; the mock receives the edited content.
+  await expect(dialog.getByRole("radio", { name: "Merge" })).toBeChecked();
+  const [patch] = await Promise.all([
+    page.waitForRequest((r) => r.method() === "PATCH" && r.url().endsWith("/api/config")),
+    dialog.getByRole("button", { name: "Load" }).click(),
+  ]);
+  expect(patch.postDataJSON()).toEqual({ update: JSON.parse(EDITED) as unknown });
+  const results = dialog.getByRole("list", { name: "Results" });
+  await expect(results.getByRole("listitem")).toContainText("Loaded");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  // The stored profile is unchanged; the configuration changed on the instance.
+  const stored = await page.evaluate((key) => localStorage.getItem(key), PROFILES_KEY);
+  expect((JSON.parse(stored ?? "[]") as { content: string }[])[0]?.content).toBe(STORED);
+  const state = (await (await request.get(`${MOCKS.current}/__control/state`)).json()) as {
+    config: unknown;
+  };
+  expect(state.config).toMatchObject(JSON.parse(EDITED) as Record<string, unknown>);
+
+  // Drag the Jsonnet profile from the quick list onto the row: the evaluation error is shown.
+  const quickList = page.getByRole("list", { name: "Profiles to load" });
+  // Grabbed at the grip: Chromium starts no drag from the "Load…" button in the middle.
+  await quickList
+    .getByRole("listitem", { name: "Broken" })
+    .getByTestId("draggable-profile")
+    .dragTo(row, { sourcePosition: { x: 5, y: 5 } });
+  await expect(dialog.getByLabel("Profile")).toHaveValue("p2");
+  await expect(dialog.getByRole("checkbox")).toBeChecked();
+  await dialog.getByRole("button", { name: "Next" }).click();
+  await dialog.getByRole("button", { name: "Next" }).click();
+  await dialog.getByRole("button", { name: "Load" }).click();
+  await expect(results.getByRole("listitem")).toContainText("Failed");
+  await expect(dialog.getByRole("heading", { name: /Jsonnet evaluation failed/ })).toBeVisible();
+  await expect(dialog.getByText(/RUNTIME ERROR: no disk found/)).toBeVisible();
+});

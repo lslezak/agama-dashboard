@@ -2,7 +2,15 @@
  * HTTP client for one Agama instance (SPECIFICATION.md §5.3, §5.4): Bearer authentication,
  * timeouts and Problem Details.
  */
-import { isIssueList, isJsonObject, isQuestionList, isStatus, isSystemInfo } from "./types";
+import {
+  isIssueList,
+  isJsonObject,
+  isQuestionList,
+  isStatus,
+  isSystemInfo,
+  type JsonObject,
+  type LoadMode,
+} from "./types";
 
 /** RFC 9457 Problem Details, as Agama sends them (§2.1). */
 export interface Problem {
@@ -189,6 +197,21 @@ export class AgamaClient {
   async validateProfile(json: string): Promise<void> {
     await this.ensureOk(
       await this.request("POST", "/api/private/profile/validate", { body: { profile: json } }),
+    );
+  }
+
+  /**
+   * Loads a configuration (SPECIFICATION.md §7.8.5, step 4.5): `PATCH /api/config {"update": …}`
+   * merges it, like `agama config load`; `PUT /api/config` replaces the whole configuration.
+   */
+  async loadConfig(config: JsonObject, mode: LoadMode): Promise<void> {
+    await this.ensureOk(
+      mode === "merge"
+        ? await this.request("PATCH", "/api/config", {
+            body: { update: config },
+            timeoutMs: LONG_TIMEOUT_MS,
+          })
+        : await this.request("PUT", "/api/config", { body: config, timeoutMs: LONG_TIMEOUT_MS }),
     );
   }
 

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **In implementation**: M0, M1, M2 and M3 done (2026-12-03), next M4 (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
+| Status | **In implementation**: M0, M1, M2 and M3 done (2026-12-03), M4 implemented and waiting for CI (§15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
 | Date | 2026-12-03 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
@@ -388,7 +388,7 @@ src/
     eventStream.ts        # one event WebSocket: open with timeout, parse and validate messages (§2.4)
     instanceManager.ts    # per instance: logins, event stream, initial sync, status from events,
                           # coalesced refetches, reconnect, liveness, token expiry, addresses (§7.2–§7.7)
-    profileCheck.ts       # evaluate Jsonnet, parse, validate on an instance (§7.8.5, steps 4.2–4.4)
+    profileCheck.ts       # evaluate Jsonnet, parse, validate, load into an instance (§7.8.5, step 4)
   model/
     instance.ts           # Instance, ConnectionState, derived InstanceStatus
     profile.ts            # Profile, format detection, names, bundles
@@ -404,9 +404,10 @@ src/
                 ConnectionStatus, LoginDialog, InstallConfirmDialog, …)
     profiles/  (ProfilesPage, ProfileDialogs (new, import conflicts, delete), ProfileEditorPage,
                 ValidateOnInstanceDialog, useProfileFiles (upload and bundle import),
-                LoadProfileDialog (M4),
+                LoadProfileDialog (§7.8.5; the editor is loaded lazily),
                 editor/ (monaco.ts: bundled Monaco, workers and schema; jsonnet.ts: highlighting;
-                         ProfileCodeEditor; monacoUnused.ts: stub for the aliased services))
+                         ProfileCodeEditor; MarkerList; monacoUnused.ts: stub for the aliased
+                         services))
     settings/  (SettingsPage, KnownPasswords)
     common/    (CorsNote, PasswordInput, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
   utils/ (redact.ts, errors.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
@@ -1051,10 +1052,16 @@ The Load dialog has these steps:
 
    Per-target results (✔ / ✖ with Problem Details) are listed in the dialog.
 5. After success, the instance moves to busy (proposal computation) and then usually to Ready or
-   Not configured. The dialog offers "Install now" for targets that became `readyToInstall`.
+   Not configured. The dialog offers "Install now" for targets that became `readyToInstall`
+   (comes with the installation actions, M5).
 
-Guard: loading is disabled for instances in `installing` or `finished`. Agama would reject or
-ignore it.
+Guard: loading is disabled for instances that are not connected, whose status is not known yet,
+or whose stage is `installing`, `finished` or `failed`. Agama would reject or ignore it. The
+reason is shown next to the instance in the dialog and as the tooltip of the disabled row action.
+A drop onto such a row is not accepted. Unknown stages are allowed; the instance answers for
+itself.
+
+If the dialog is closed while loading runs, loading continues and a toast reports the outcome.
 
 ### 7.9 Automatic discovery (later iteration, requires A3)
 
@@ -1153,8 +1160,10 @@ vertical nav with **Instances**, **Profiles** and **Settings**. Light and dark t
 * Selecting a row opens the **details drawer** with these tabs: Overview (addresses, status, issues,
   questions), Hardware, Configuration (read-only `GET /api/config` viewer and "Save as profile"),
   and Progress.
-* Profile rows dragged from the side panel ("Profiles" quick list, collapsible on the right of the
-  Instances page) can be dropped onto instance rows.
+* Profile rows dragged from the side panel ("Profiles" quick list on the right of the Instances
+  page, shown when profiles exist, hidden and shown with "Hide profiles" / "Show profiles") can be
+  dropped onto instance rows. Each entry also has a "Load…" button that opens the Load dialog for
+  the selected instances (the keyboard alternative).
 * **Empty state:** the CORS note with the copy button and **Add instance**.
 
 ### 8.3 Profiles page
@@ -1513,7 +1522,7 @@ Where each user-facing feature and constraint is specified.
 | M1 | Instance registry, Add wizard, URL suggestion, CORS note, probe and diagnosis, certificate flow | E2E 1–4 | ✔ Done (2026-12-03). The wizard's login step (§7.1.1, step 3) comes with M2. |
 | M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 | ✔ Done (2026-12-03). Instance deduplication (§7.1.4) is not part of M2. |
 | M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | ✔ Done (2026-12-03). "Load into…" (§7.8.5) comes with M4; the card view is not implemented. |
-| M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | |
+| M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | Implemented (2026-12-03), waiting for CI. "Install now" after loading (§7.8.5, step 5) comes with M5. |
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | |
 | M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | |
 

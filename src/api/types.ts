@@ -50,7 +50,12 @@ export interface AgamaEvent {
 export type SystemInfo = Record<string, unknown>;
 
 /** A JSON object, e.g. the configuration of `GET /api/config` */
-export function isJsonObject(value: unknown): value is Record<string, unknown> {
+export type JsonObject = Record<string, unknown>;
+
+/** How a profile is loaded (§7.8.5, step 3): merged like `agama config load`, or replacing all. */
+export type LoadMode = "merge" | "replace";
+
+export function isJsonObject(value: unknown): value is JsonObject {
   return isObject(value);
 }
 

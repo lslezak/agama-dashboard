@@ -11,6 +11,8 @@ import {
   type Status,
   type Task,
 } from "../api/types";
+import { t } from "../utils/i18n";
+import type { ConnectionState } from "./instance";
 
 export interface OverallProgress {
   /** manager index/size; null if unknown */
@@ -132,5 +134,29 @@ export function applyStatusEvent(status: Status, event: AgamaEvent): Status {
     }
     default:
       return status;
+  }
+}
+
+/**
+ * Why a profile cannot be loaded into an instance now, or undefined if it can (§7.8.5, guard):
+ * the instance must be connected, and its configuration cannot change once the installation has
+ * started. An unknown stage is allowed; the instance answers for itself.
+ */
+export function loadBlocker(
+  state: ConnectionState,
+  status: Status | undefined,
+): string | undefined {
+  if (state !== "connected") return t("Not connected");
+  switch (status?.stage) {
+    case undefined:
+      return t("The status is not known yet");
+    case "installing":
+      return t("The installation is running");
+    case "finished":
+      return t("The installation has finished");
+    case "failed":
+      return t("The installation failed");
+    default:
+      return undefined;
   }
 }

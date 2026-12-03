@@ -17,7 +17,7 @@ import {
 } from "@patternfly/react-core";
 import { useState } from "react";
 import { useStore } from "zustand";
-import { checkProfile, type CheckResult } from "../../api/profileCheck";
+import { checkProfile, type CheckFailure, type CheckResult } from "../../api/profileCheck";
 import { displayName } from "../../model/instance";
 import type { ProfileFormat } from "../../model/profile";
 import { useInstances, useServices } from "../../services";
@@ -27,25 +27,23 @@ const STAGE_TITLE = {
   evaluate: () => t("Jsonnet evaluation failed"),
   parse: () => t("The result is not valid JSON"),
   validate: () => t("The profile is not valid"),
+  load: () => t("Loading the configuration failed"),
 };
 
-/** Shows the outcome of {@link checkProfile}, with the Problem Details (§8.4). */
-export function CheckResultAlert({ result }: { result: CheckResult }) {
-  if (result.ok) {
-    return <Alert isInline variant="success" title={t("The profile is valid")} />;
-  }
+/** A failed check or load, with the Problem Details (§10): Jsonnet errors are monospace. */
+export function CheckFailureAlert({ failure }: { failure: CheckFailure }) {
   return (
-    <Alert isInline variant="danger" title={STAGE_TITLE[result.stage]()}>
-      {result.stage === "evaluate" ? (
+    <Alert isInline variant="danger" title={STAGE_TITLE[failure.stage]()}>
+      {failure.stage === "evaluate" ? (
         <CodeBlock>
-          <CodeBlockCode>{result.message}</CodeBlockCode>
+          <CodeBlockCode>{failure.message}</CodeBlockCode>
         </CodeBlock>
       ) : (
-        <Content component="p">{result.message}</Content>
+        <Content component="p">{failure.message}</Content>
       )}
-      {result.errors.length > 0 && (
+      {failure.errors.length > 0 && (
         <List>
-          {result.errors.map((error, index) => (
+          {failure.errors.map((error, index) => (
             <ListItem key={index}>{error}</ListItem>
           ))}
         </List>
@@ -119,7 +117,8 @@ export function ValidateOnInstanceDialog({
                 ))}
               </FormSelect>
             </FormGroup>
-            {result && <CheckResultAlert result={result} />}
+            {result?.ok && <Alert isInline variant="success" title={t("The profile is valid")} />}
+            {result?.ok === false && <CheckFailureAlert failure={result} />}
           </Form>
         )}
       </ModalBody>

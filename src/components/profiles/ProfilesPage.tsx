@@ -42,6 +42,7 @@ import {
   ImportConflictsDialog,
   NewProfileDialog,
 } from "./ProfileDialogs";
+import { LoadProfileDialog } from "./LoadProfileDialog";
 import { useProfileFiles } from "./useProfileFiles";
 
 type SortKey = "name" | "updatedAt";
@@ -106,6 +107,7 @@ export function ProfilesPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<Profile[]>();
   const [dragging, setDragging] = useState(false);
+  const [loadingId, setLoadingId] = useState<string>();
 
   const shown = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -295,6 +297,7 @@ export function ProfilesPage() {
                             title: t("Edit"),
                             onClick: () => void navigate(`/profiles/${profile.id}`),
                           },
+                          { title: t("Load into…"), onClick: () => setLoadingId(profile.id) },
                           {
                             title: t("Duplicate"),
                             onClick: () => store.getState().duplicate(profile.id),
@@ -318,6 +321,9 @@ export function ProfilesPage() {
         )}
       </PageSection>
       {creating && <NewProfileDialog onClose={() => setCreating(false)} />}
+      {loadingId && (
+        <LoadProfileDialog profileId={loadingId} onClose={() => setLoadingId(undefined)} />
+      )}
       {deleting && (
         <DeleteProfilesDialog
           targets={deleting}

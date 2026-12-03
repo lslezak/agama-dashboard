@@ -28,6 +28,17 @@ describe("AgamaClient", () => {
     expect(post?.body).toBe('{"update":{}}');
   });
 
+  it("loads a configuration by merging or replacing it (§7.8.5)", async () => {
+    const { fetch, client: c } = client(() => Promise.resolve(new Response(null)), "jwt");
+    await c.loadConfig({ product: { id: "Tumbleweed" } }, "merge");
+    await c.loadConfig({ product: { id: "MicroOS" } }, "replace");
+    const calls = fetch.mock.calls.map(([url, init]) => [url, init?.method, init?.body]);
+    expect(calls).toEqual([
+      ["https://agama.local/api/config", "PATCH", '{"update":{"product":{"id":"Tumbleweed"}}}'],
+      ["https://agama.local/api/config", "PUT", '{"product":{"id":"MicroOS"}}'],
+    ]);
+  });
+
   it("does not send the token on unauthenticated requests", async () => {
     const { fetch, client: c } = client(
       () => Promise.resolve(Response.json({ status: "success" })),

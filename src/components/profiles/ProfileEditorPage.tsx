@@ -15,8 +15,6 @@ import {
   HelperText,
   HelperTextItem,
   Label,
-  List,
-  ListItem,
   Modal,
   ModalBody,
   ModalFooter,
@@ -38,6 +36,7 @@ import {
 import { useProfiles, useServices } from "../../services";
 import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
+import { MarkerList } from "./editor/MarkerList";
 import { ProfileCodeEditor, type EditorMarker } from "./editor/ProfileCodeEditor";
 import { exportProfile } from "./ProfilesPage";
 import { FormatToggle } from "./ProfileDialogs";
@@ -76,23 +75,6 @@ function useUnsavedGuard(dirty: boolean) {
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
   return blocker;
-}
-
-function MarkerList({ markers }: { markers: EditorMarker[] }) {
-  if (markers.length === 0) return null;
-  const color = { error: "red", warning: "orange", info: "blue" } as const;
-  return (
-    <List isPlain aria-label={t("Problems")} className="pf-v6-u-mt-sm">
-      {markers.slice(0, 50).map((marker, index) => (
-        <ListItem key={index}>
-          <Label color={color[marker.severity]} isCompact>
-            {t("Line %s", marker.line)}
-          </Label>{" "}
-          {marker.message}
-        </ListItem>
-      ))}
-    </List>
-  );
 }
 
 function Editor({ profile }: { profile: Profile }) {

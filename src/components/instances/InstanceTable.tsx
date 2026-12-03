@@ -4,6 +4,9 @@ import {
   Drawer,
   DrawerContent,
   DrawerContentBody,
+  Sidebar,
+  SidebarContent,
+  SidebarPanel,
   Toolbar,
   ToolbarContent,
   ToolbarItem,
@@ -19,23 +22,28 @@ import {
   Tr,
   type IAction,
 } from "@patternfly/react-table";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useState, type DragEvent } from "react";
+import type { Status } from "../../api/types";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, formatDisks } from "../../model/hardware";
 import { displayName, rowAddresses, type Instance } from "../../model/instance";
-import { useConnection, useInstances, useServices, useSession } from "../../services";
+import { loadBlocker } from "../../model/status";
+import { useConnection, useInstances, useProfiles, useServices, useSession } from "../../services";
 import { t } from "../../utils/i18n";
 import { EditAddressDialog, RemoveDialog, RenameDialog } from "./InstanceDialogs";
 import { AddressList, InstanceDetails, IpHint } from "./InstanceDetails";
 import { InstanceStatusCell, STALE_STYLE, useOpenUi } from "./InstanceStatusCell";
+import { LoadProfileDialog } from "../profiles/LoadProfileDialog";
 import { LoginDialog } from "./LoginDialog";
-import { useInstanceView } from "./useInstanceData";
+import { PROFILE_DRAG_TYPE, ProfilesQuickList } from "./ProfilesQuickList";
+import { useInstanceQuery, useInstanceView } from "./useInstanceData";
 
 type Dialog =
   | { kind: "rename"; instance: Instance }
   | { kind: "editAddress"; instance: Instance }
   | { kind: "remove"; targets: Instance[] }
-  | { kind: "login"; targets: Instance[] };
+  | { kind: "login"; targets: Instance[] }
+  | { kind: "load"; targets: Instance[]; profileId?: string };
 
 const DASH = "–";
 
@@ -78,14 +86,28 @@ interface RowProps {
   onDialog: (dialog: Dialog) => void;
   onDetails: () => void;
   isDetailsOpen: boolean;
+  /** A profile is being dragged (§7.8.5): rows that can take it are highlighted */
+  isDragging: boolean;
+  isDropTarget: boolean;
+  onDropTarget: (on: boolean) => void;
+  onDropProfile: (profileId: string) => void;
 }
+
+const dropStyle = (active: boolean) => ({
+  outline: `2px ${active ? "solid" : "dashed"} var(--pf-t--global--border--color--clicked)`,
+  outlineOffset: "-2px",
+});
 
 function InstanceRow(props: RowProps) {
   const { instance, rowIndex, selected, onSelect, onDialog, onDetails, isDetailsOpen } = props;
+  const { isDragging, isDropTarget, onDropTarget, onDropProfile } = props;
   const { scheduler, manager } = useServices();
   const { state } = useConnection(instance.id);
   const session = useSession(instance.id);
   const view = useInstanceView(instance);
+  const blocker = loadBlocker(state, useInstanceQuery<Status>(instance.id, "status"));
+  // The handlers do not wait for `isDragging`: the first dragover may come before the re-render.
+  const droppable = blocker === undefined;
   const openUi = useOpenUi();
   const hardware = view.hardware;
   const hardwareStyle = view.live ? undefined : STALE_STYLE;
@@ -100,6 +122,12 @@ function InstanceRow(props: RowProps) {
       isDisabled: state !== "connected",
       onClick: () => void manager.refresh(instance.id),
     },
+    {
+      title: t("Load profile…"),
+      isAriaDisabled: blocker !== undefined,
+      ...(blocker === undefined ? {} : { tooltipProps: { content: blocker } }),
+      onClick: () => onDialog({ kind: "load", targets: [instance] }),
+    },
     { title: t("Details"), onClick: onDetails },
     { title: t("Retry"), onClick: () => void scheduler.probe(instance.id) },
     { isSeparator: true },
@@ -110,7 +138,33 @@ function InstanceRow(props: RowProps) {
   ];
 
   return (
-    <Tr aria-label={displayName(instance)} isRowSelected={isDetailsOpen}>
+    <Tr
+      aria-label={displayName(instance)}
+      isRowSelected={isDetailsOpen}
+      {...(droppable &&
+        isDragging && {
+          style: dropStyle(isDropTarget),
+          "data-drop-target": isDropTarget ? "active" : "candidate",
+        })}
+      {...(droppable && {
+        onDragOver: (event: DragEvent) => {
+          if (!event.dataTransfer.types.includes(PROFILE_DRAG_TYPE)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "copy";
+          if (!isDropTarget) onDropTarget(true);
+        },
+        onDragLeave: (event: DragEvent) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+            onDropTarget(false);
+        },
+        onDrop: (event: DragEvent) => {
+          event.preventDefault();
+          onDropTarget(false);
+          const profileId = event.dataTransfer.getData(PROFILE_DRAG_TYPE);
+          if (profileId) onDropProfile(profileId);
+        },
+      })}
+    >
       <Td select={{ rowIndex, onSelect: (_event, on) => onSelect(on), isSelected: selected }} />
       <Td dataLabel={t("Instance")}>
         <InstanceName instance={instance} onDetails={onDetails} />
@@ -163,6 +217,10 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [dialog, setDialog] = useState<Dialog>();
   const [detailsId, setDetailsId] = useState<string>();
+  const hasProfiles = useProfiles((state) => state.profiles.length > 0);
+  const [showProfiles, setShowProfiles] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const [dropTargetId, setDropTargetId] = useState<string>();
 
   // Selection of instances that no longer exist is dropped.
   const selection = useMemo(
@@ -202,11 +260,31 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
             <Button
               variant="secondary"
               isDisabled={selection.length === 0}
+              onClick={() => setDialog({ kind: "load", targets: selection })}
+            >
+              {t("Load profile…")}
+            </Button>
+          </ToolbarItem>
+          <ToolbarItem>
+            <Button
+              variant="secondary"
+              isDisabled={selection.length === 0}
               onClick={() => setDialog({ kind: "remove", targets: selection })}
             >
               {t("Remove")}
             </Button>
           </ToolbarItem>
+          {hasProfiles && (
+            <ToolbarItem align={{ default: "alignEnd" }}>
+              <Button
+                variant="link"
+                aria-pressed={showProfiles}
+                onClick={() => setShowProfiles(!showProfiles)}
+              >
+                {showProfiles ? t("Hide profiles") : t("Show profiles")}
+              </Button>
+            </ToolbarItem>
+          )}
         </ToolbarContent>
       </Toolbar>
       <Table aria-label={t("Instances")} variant="compact">
@@ -241,6 +319,19 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               onDialog={setDialog}
               onDetails={() => setDetailsId(instance.id)}
               isDetailsOpen={instance.id === detailsId}
+              isDragging={dragging}
+              isDropTarget={instance.id === dropTargetId}
+              onDropTarget={(on) =>
+                setDropTargetId((current) =>
+                  on ? instance.id : current === instance.id ? undefined : current,
+                )
+              }
+              onDropProfile={(profileId) => {
+                setDragging(false);
+                // Dropped onto a selected row: load into the whole selection (§7.8.5).
+                const targets = selected.has(instance.id) ? selection : [instance];
+                setDialog({ kind: "load", targets, profileId });
+              }}
             />
           ))}
         </Tbody>
@@ -250,17 +341,32 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
 
   return (
     <>
-      <Drawer isExpanded={details !== undefined} isInline>
-        <DrawerContent
-          panelContent={
-            details && (
-              <InstanceDetails instance={details} onClose={() => setDetailsId(undefined)} />
-            )
-          }
-        >
-          <DrawerContentBody>{table}</DrawerContentBody>
-        </DrawerContent>
-      </Drawer>
+      <Sidebar isPanelRight hasGutter>
+        <SidebarContent>
+          <Drawer isExpanded={details !== undefined} isInline>
+            <DrawerContent
+              panelContent={
+                details && (
+                  <InstanceDetails instance={details} onClose={() => setDetailsId(undefined)} />
+                )
+              }
+            >
+              <DrawerContentBody>{table}</DrawerContentBody>
+            </DrawerContent>
+          </Drawer>
+        </SidebarContent>
+        {hasProfiles && showProfiles && (
+          <SidebarPanel variant="sticky" width={{ default: "width_25" }}>
+            <ProfilesQuickList
+              onDragChange={(on) => {
+                setDragging(on);
+                if (!on) setDropTargetId(undefined);
+              }}
+              onLoad={(profileId) => setDialog({ kind: "load", targets: selection, profileId })}
+            />
+          </SidebarPanel>
+        )}
+      </Sidebar>
       {dialog?.kind === "rename" && (
         <RenameDialog instance={dialog.instance} onClose={closeDialog} />
       )}
@@ -268,6 +374,13 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
         <EditAddressDialog instance={dialog.instance} onClose={closeDialog} />
       )}
       {dialog?.kind === "login" && <LoginDialog targets={dialog.targets} onClose={closeDialog} />}
+      {dialog?.kind === "load" && (
+        <LoadProfileDialog
+          profileId={dialog.profileId}
+          targetIds={dialog.targets.map((i) => i.id)}
+          onClose={closeDialog}
+        />
+      )}
       {dialog?.kind === "remove" && (
         <RemoveDialog
           targets={dialog.targets}
