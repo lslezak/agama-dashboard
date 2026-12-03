@@ -38,6 +38,7 @@ import { AddressField, checkAddress } from "./InstanceDialogs";
 import { InstanceStatusCell } from "./InstanceStatusCell";
 
 const ADDRESS_FIELD_ID = "add-instance-address";
+const CANCEL_BUTTON_ID = "add-instance-cancel";
 
 /** Step 1 (SPECIFICATION.md §7.1.1): the address, pre-filled with the suggestion, and the CORS note. */
 function AddressStep({
@@ -312,6 +313,7 @@ export function AddInstanceWizard({ onClose }: { onClose: () => void }) {
               : t("Next")
         }
         cancelButtonText={addedId ? t("Close") : t("Cancel")}
+        cancelButtonProps={{ id: CANCEL_BUTTON_ID }}
         isNextDisabled={
           step === "address"
             ? address.trim() === ""
@@ -328,7 +330,10 @@ export function AddInstanceWizard({ onClose }: { onClose: () => void }) {
       variant="medium"
       onEscapePress={onClose}
       aria-labelledby="add-instance-title"
-      elementToFocus={`#${ADDRESS_FIELD_ID}`}
+      // focus-trap restores this focus when the focused element goes away, e.g. the address field on
+      // the next step: a selector matching nothing would throw, so the footer's Cancel (after the
+      // field in document order, so querySelector prefers the field) is the fallback.
+      elementToFocus={`#${ADDRESS_FIELD_ID}, #${CANCEL_BUTTON_ID}`}
     >
       <Wizard
         height={560}

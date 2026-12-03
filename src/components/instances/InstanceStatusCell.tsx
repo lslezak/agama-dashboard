@@ -1,4 +1,7 @@
 import {
+  Dropdown,
+  DropdownItem,
+  DropdownList,
   Button,
   Flex,
   FlexItem,
@@ -13,6 +16,7 @@ import {
   Stack,
   StackItem,
   Title,
+  Tooltip,
 } from "@patternfly/react-core";
 import CheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/check-circle-icon";
 import ClockIcon from "@patternfly/react-icons/dist/esm/icons/clock-icon";
@@ -21,10 +25,11 @@ import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/excl
 import InProgressIcon from "@patternfly/react-icons/dist/esm/icons/in-progress-icon";
 import OutlinedCheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/outlined-check-circle-icon";
 import QuestionCircleIcon from "@patternfly/react-icons/dist/esm/icons/question-circle-icon";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { TOKEN_REFRESH_BEFORE_MS } from "../../api/instanceManager";
-import type { Issue } from "../../api/types";
+import type { FinishAction, Issue } from "../../api/types";
 import { hostOf } from "../../model/addresses";
+import { FINISH_ACTIONS, FINISH_LABEL } from "../../model/installation";
 import type { Instance } from "../../model/instance";
 import type { InstanceStatus } from "../../model/status";
 import { useConnection, useServices, useSession } from "../../services";
@@ -65,6 +70,23 @@ export function useDownloadLogs(): (instance: Instance) => Promise<void> {
   };
 }
 
+/**
+ * A link inside a label ("2 issues", "Ready to install") takes the label's text color, underlined
+ * as inline links are: the brand link color is hardly readable on the orange label in the dark
+ * theme, and the links look the same on every label.
+ */
+const LINK_IN_LABEL = Object.fromEntries(
+  [
+    "Color",
+    "hover--Color",
+    "m-clicked--Color",
+    "TextDecorationColor",
+    "hover--TextDecorationColor",
+    "m-clicked--TextDecorationColor",
+  ].map((name) => [`--pf-v6-c-button--m-link--m-inline--${name}`, "var(--pf-v6-c-label--Color)"]),
+) as CSSProperties;
+
+/** "2 issues" as a link that opens the list of issues, grouped by scope. */
 function IssuesPopover({ issues }: { issues: readonly Issue[] }) {
   const byScope = new Map<string, Issue[]>();
   for (const issue of issues)
@@ -89,10 +111,95 @@ function IssuesPopover({ issues }: { issues: readonly Issue[] }) {
         </Stack>
       }
     >
-      <Button variant="link" isInline>
-        {t("Show issues")}
+      <Button
+        variant="link"
+        isInline
+        aria-label={t("Show %s issues", issues.length)}
+        style={LINK_IN_LABEL}
+      >
+        {t("%s issues", issues.length)}
       </Button>
     </Popover>
+  );
+}
+
+/**
+ * "Ready to install" with the text as a link that opens the Install dialog (§7.7.1), like the
+ * issue count of "Not configured"; the action is its tooltip and accessible description.
+ */
+function ReadyToInstallLabel({ onInstall }: { onInstall: () => void }) {
+  return (
+    // Never squeezed by the table, which would wrap the link (see "Not configured").
+    <Label
+      color="green"
+      variant="outline"
+      icon={<OutlinedCheckCircleIcon />}
+      style={{ minWidth: "max-content" }}
+    >
+      <Tooltip content={t("Install…")}>
+        <Button variant="link" isInline style={LINK_IN_LABEL} onClick={onInstall}>
+          {t("Ready to install")}
+        </Button>
+      </Tooltip>
+    </Label>
+  );
+}
+
+/**
+ * The installing status fills the Status column, at least 16rem wide, but its changing texts (the
+ * step, the package) never size the column: the content takes no width of its own (`width: 0`)
+ * and stretches to the wrapper (`min-width: 100%`), which asks the table only for the minimum.
+ */
+function FillColumn({ children }: { children: ReactNode }) {
+  return (
+    <div style={{ minWidth: "16rem" }}>
+      <div style={{ width: 0, minWidth: "100%" }}>{children}</div>
+    </div>
+  );
+}
+const TRUNCATED: CSSProperties = {
+  minWidth: 0,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+
+/**
+ * "Installed" with the text as a link to a menu of the finish actions (§7.7.2): Reboot, Power off
+ * and Halt, each asking for confirmation like the row actions.
+ */
+function InstalledLabel({ onFinish }: { onFinish: (action: FinishAction) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Label color="green" icon={<CheckCircleIcon />} style={{ minWidth: "max-content" }}>
+      <Dropdown
+        isOpen={open}
+        onOpenChange={setOpen}
+        onSelect={() => setOpen(false)}
+        popperProps={{ appendTo: () => document.body }}
+        toggle={(ref) => (
+          <Button
+            ref={ref}
+            variant="link"
+            isInline
+            style={LINK_IN_LABEL}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => setOpen(!open)}
+          >
+            {t("Installed")}
+          </Button>
+        )}
+      >
+        <DropdownList>
+          {FINISH_ACTIONS.map((action) => (
+            <DropdownItem key={action} onClick={() => onFinish(action)}>
+              {FINISH_LABEL[action]()}…
+            </DropdownItem>
+          ))}
+        </DropdownList>
+      </Dropdown>
+    </Label>
   );
 }
 
@@ -100,9 +207,15 @@ function IssuesPopover({ issues }: { issues: readonly Issue[] }) {
 export function InstanceStatusBadge({
   instance,
   status,
+  onInstall,
+  onFinish,
 }: {
   instance: Instance;
   status: InstanceStatus;
+  /** Makes "Ready to install" open the Install dialog */
+  onInstall?: ((instance: Instance) => void) | undefined;
+  /** Makes "Installed" a menu of the finish actions */
+  onFinish?: ((instance: Instance, action: FinishAction) => void) | undefined;
 }) {
   const openUi = useOpenUi();
   const downloadLogs = useDownloadLogs();
@@ -121,25 +234,45 @@ export function InstanceStatusBadge({
     case "installing": {
       const { percent, step, detail } = status.progress;
       const title = [t("Installing"), step].filter(Boolean).join(" – ");
+      // Truncated texts in a column-filling box: the step and the package change all the time,
+      // and the Status column would otherwise change its width with each of them.
       return percent === null ? (
-        <Flex spaceItems={{ default: "spaceItemsSm" }} alignItems={{ default: "alignItemsCenter" }}>
-          <Spinner size="md" aria-label={t("Installing")} />
-          <span>{title}</span>
-        </Flex>
+        <FillColumn>
+          <Flex
+            spaceItems={{ default: "spaceItemsSm" }}
+            alignItems={{ default: "alignItemsCenter" }}
+            flexWrap={{ default: "nowrap" }}
+          >
+            <Spinner size="md" aria-label={t("Installing")} />
+            <span title={title} style={TRUNCATED}>
+              {title}
+            </span>
+          </Flex>
+        </FillColumn>
       ) : (
-        <Progress
-          value={percent}
-          title={title}
-          size={ProgressSize.sm}
-          measureLocation={ProgressMeasureLocation.outside}
-          helperText={detail}
-          aria-label={title}
-          style={{ minWidth: "14rem" }}
-        />
+        <FillColumn>
+          <Progress
+            value={percent}
+            title={title}
+            isTitleTruncated
+            size={ProgressSize.sm}
+            measureLocation={ProgressMeasureLocation.outside}
+            helperText={
+              detail ? (
+                <span title={detail} style={{ ...TRUNCATED, display: "block" }}>
+                  {detail}
+                </span>
+              ) : undefined
+            }
+            aria-label={title}
+          />
+        </FillColumn>
       );
     }
     case "installed":
-      return (
+      return onFinish ? (
+        <InstalledLabel onFinish={(action) => onFinish(instance, action)} />
+      ) : (
         <Label color="green" icon={<CheckCircleIcon />}>
           {t("Installed")}
         </Label>
@@ -164,17 +297,26 @@ export function InstanceStatusBadge({
           {[t("Busy"), status.tasks[0]?.description].filter(Boolean).join(" – ")}
         </Label>
       );
-    case "notConfigured":
+    case "notConfigured": {
+      // "Not configured (%s)", with the issue count as the link that shows them.
+      const [before = "", after = ""] = t("Not configured (%s)").split("%s");
       return (
-        <Flex spaceItems={{ default: "spaceItemsSm" }} alignItems={{ default: "alignItemsCenter" }}>
-          <Label color="orange" icon={<ExclamationTriangleIcon />}>
-            {t("Not configured (%s issues)", status.issues.length)}
-          </Label>
+        // Never truncated: the table would otherwise squeeze the label and hide the link.
+        <Label
+          color="orange"
+          icon={<ExclamationTriangleIcon />}
+          style={{ minWidth: "max-content" }}
+        >
+          {before}
           <IssuesPopover issues={status.issues} />
-        </Flex>
+          {after}
+        </Label>
       );
+    }
     case "readyToInstall":
-      return (
+      return onInstall ? (
+        <ReadyToInstallLabel onInstall={() => onInstall(instance)} />
+      ) : (
         <Label color="green" variant="outline" icon={<OutlinedCheckCircleIcon />}>
           {t("Ready to install")}
         </Label>
@@ -204,10 +346,20 @@ interface Props {
   instance: Instance;
   onEditAddress?: (instance: Instance) => void;
   onLogin?: (instance: Instance) => void;
+  /** "Ready to install" opens the Install dialog (§7.7.1) */
+  onInstall?: (instance: Instance) => void;
+  /** "Installed" offers the finish actions (§7.7.2) */
+  onFinish?: (instance: Instance, action: FinishAction) => void;
 }
 
 /** The Status column (§7.4): the connection state, or the installer status once connected. */
-export function InstanceStatusCell({ instance, onEditAddress, onLogin }: Props) {
+export function InstanceStatusCell({
+  instance,
+  onEditAddress,
+  onLogin,
+  onInstall,
+  onFinish,
+}: Props) {
   const { state } = useConnection(instance.id);
   const view = useInstanceView(instance);
 
@@ -236,12 +388,20 @@ export function InstanceStatusCell({ instance, onEditAddress, onLogin }: Props) 
         </FlexItem>
       )}
       <FlexItem
+        // Full width, so the installing progress can fill the column (labels keep their size).
+        alignSelf={{ default: "alignSelfStretch" }}
         data-testid="instance-status"
         data-stale={reconnecting || undefined}
         style={reconnecting ? STALE_STYLE : undefined}
       >
         {view.status ? (
-          <InstanceStatusBadge instance={instance} status={view.status} />
+          // Not while reconnecting: Install needs a connection (the status shown is stale).
+          <InstanceStatusBadge
+            instance={instance}
+            status={view.status}
+            onInstall={reconnecting ? undefined : onInstall}
+            onFinish={reconnecting ? undefined : onFinish}
+          />
         ) : (
           <Label color="blue" icon={<InProgressIcon />}>
             {t("Loading…")}

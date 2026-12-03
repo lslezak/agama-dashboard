@@ -102,20 +102,20 @@ describe("Profiles page (§7.8.1, §7.8.2)", () => {
       within(table)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["base", "lab"]);
+    ).toEqual(["base.json", "lab.jsonnet"]);
     expect(within(table).getByText("Jsonnet")).toBeInTheDocument();
     expect(services.profiles.getState().profiles[0]?.source).toEqual({ fileName: "lab.jsonnet" });
 
     // A second upload of the same name gets a suffix.
     await user.upload(screen.getByLabelText("Upload"), [file("base.json", "{}")]);
-    expect(await within(table).findByRole("link", { name: "base (2)" })).toBeInTheDocument();
+    expect(await within(table).findByRole("link", { name: "base.json (2)" })).toBeInTheDocument();
 
     await user.type(screen.getByRole("textbox", { name: "Search by name" }), "LAB");
     expect(
       within(table)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["lab"]);
+    ).toEqual(["lab.jsonnet"]);
     await user.clear(screen.getByRole("textbox", { name: "Search by name" }));
 
     // Sorting by name, descending
@@ -124,9 +124,9 @@ describe("Profiles page (§7.8.1, §7.8.2)", () => {
       within(table)
         .getAllByRole("link")
         .map((l) => l.textContent),
-    ).toEqual(["lab", "base (2)", "base"]);
+    ).toEqual(["lab.jsonnet", "base.json (2)", "base.json"]);
 
-    // Single export: the raw content with the extension of its format
+    // Single export: the raw content; the name already ends with the extension of its format
     const lab = within(table).getByRole("row", { name: /lab/ });
     await user.click(within(lab).getByRole("button", { name: "Kebab toggle" }));
     await user.click(screen.getByRole("menuitem", { name: "Export" }));
@@ -138,7 +138,7 @@ describe("Profiles page (§7.8.1, §7.8.2)", () => {
 
     await user.click(within(lab).getByRole("button", { name: "Kebab toggle" }));
     await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
-    expect(within(table).getByRole("link", { name: "lab (copy)" })).toBeInTheDocument();
+    expect(within(table).getByRole("link", { name: "lab.jsonnet (copy)" })).toBeInTheDocument();
 
     // Bulk delete with confirmation
     await user.click(within(table).getByRole("checkbox", { name: /Select all/ }));

@@ -4,11 +4,11 @@
  */
 import { useState } from "react";
 import {
-  baseName,
   detectFormat,
   isBundleText,
   parseBundle,
   sizeError,
+  uploadedName,
   type Profile,
 } from "../../model/profile";
 import { useServices } from "../../services";
@@ -78,7 +78,7 @@ export function useProfileFiles() {
         continue;
       }
       const profile = store.getState().create({
-        name: baseName(file.name),
+        name: uploadedName(file.name),
         format: format.format,
         content: text,
         fileName: file.name,

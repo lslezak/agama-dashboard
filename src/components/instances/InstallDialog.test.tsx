@@ -103,6 +103,24 @@ describe("Install (§7.7.1)", () => {
     expect(fake.get(C).actions).toEqual([]);
   });
 
+  it("opens the confirmation from the Ready to install badge", async () => {
+    const user = userEvent.setup();
+    fake.add(A, { system: SYSTEM, config: { product: { id: "Tumbleweed" } } });
+    fake.add(B, { system: SYSTEM });
+    await renderApp([A, B]);
+
+    const badge = within(row(/agama\.local/)).getByRole("button", { name: "Ready to install" });
+    await user.hover(badge);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Install…");
+    await user.click(badge);
+    const dialog = screen.getByRole("dialog", { name: /Install agama\.local\?/ });
+    expect(await within(dialog).findByText("openSUSE Tumbleweed")).toBeInTheDocument();
+    // Only this instance, not the others that are ready too.
+    expect(
+      within(dialog).queryByRole("region", { name: /agama-2\.local/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("keeps the dialog open with the error when the instance rejects the request", async () => {
     const user = userEvent.setup();
     fake.add(A, {
@@ -141,6 +159,28 @@ describe("Finish actions (§7.7.2)", () => {
     await user.click(within(dialog).getByRole("button", { name: "Reboot" }));
     expect(await screen.findByText("Reboot sent to 1 instances")).toBeInTheDocument();
     expect(fake.get(A).actions).toEqual([{ finish: "reboot" }]);
+  });
+
+  it("offers the finish actions from the Installed badge", async () => {
+    const user = userEvent.setup();
+    fake.add(A, { status: structuredClone(finished) });
+    await renderApp([A]);
+
+    const link = within(row(/agama\.local/)).getByRole("button", { name: "Installed" });
+    expect(link).toHaveAttribute("aria-haspopup", "menu");
+    await user.click(link);
+    // The menu opens in a popper, asynchronously.
+    expect((await screen.findAllByRole("menuitem")).map((item) => item.textContent)).toEqual([
+      "Reboot…",
+      "Power off…",
+      "Halt…",
+    ]);
+    await user.click(screen.getByRole("menuitem", { name: "Power off…" }));
+    const dialog = await screen.findByRole("dialog", { name: /Power off agama\.local\?/ });
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await user.click(within(dialog).getByRole("button", { name: "Power off" }));
+    expect(await screen.findByText("Power off sent to 1 instances")).toBeInTheDocument();
+    expect(fake.get(A).actions).toEqual([{ finish: "poweroff" }]);
   });
 
   it("powers off a selection without asking when bulk confirmation is off", async () => {

@@ -29,7 +29,7 @@ import { formatBytes } from "../../model/hardware";
 import {
   BUNDLE_FILE_NAME,
   createBundle,
-  fileExtension,
+  exportFileName,
   profileSize,
   type Profile,
 } from "../../model/profile";
@@ -50,7 +50,7 @@ type SortKey = "name" | "updatedAt";
 /** Downloads one profile's raw content with the matching extension (§7.8.2). */
 export function exportProfile(profile: Profile): void {
   downloadText(
-    `${profile.name}${fileExtension(profile.format)}`,
+    exportFileName(profile),
     profile.content,
     profile.format === "json" ? "application/json" : "text/plain",
   );

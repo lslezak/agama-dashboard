@@ -44,11 +44,27 @@ export function profileSize(content: string): number {
 
 export const fileExtension = (format: ProfileFormat) => (format === "json" ? ".json" : ".jsonnet");
 
-/** The file name without its extension, used as the default profile name. */
-export function baseName(fileName: string): string {
+/** The uploaded file's name, extension included, without any directory: the profile name. */
+export function uploadedName(fileName: string): string {
   const name = fileName.replace(/^.*[\\/]/, "");
-  const dot = name.lastIndexOf(".");
-  return (dot > 0 ? name.slice(0, dot) : name).trim() || name;
+  return name.trim() || name;
+}
+
+/** Extensions that already fit a format: an exported name keeps them instead of doubling them. */
+const FORMAT_EXTENSIONS: Record<ProfileFormat, readonly string[]> = {
+  json: [".json"],
+  jsonnet: [".jsonnet", ".libsonnet"],
+};
+
+/**
+ * The file name of an exported profile: its name, plus the format's extension unless the name
+ * already ends with one (an uploaded "lab.json" is exported as "lab.json", not "lab.json.json").
+ */
+export function exportFileName(profile: Pick<Profile, "name" | "format">): string {
+  const lower = profile.name.toLowerCase();
+  return FORMAT_EXTENSIONS[profile.format].some((ext) => lower.endsWith(ext))
+    ? profile.name
+    : `${profile.name}${fileExtension(profile.format)}`;
 }
 
 export const AUTOYAST_HINT = () =>

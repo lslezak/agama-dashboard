@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  baseName,
+  exportFileName,
+  uploadedName,
   createBundle,
   detectFormat,
   formatJson,
@@ -58,10 +59,21 @@ describe("names (§6)", () => {
     expect(nameError(" ", profiles)).toBe("The name is required.");
   });
 
-  it("default to the file name without extension", () => {
-    expect(baseName("dir/lab.profile.json")).toBe("lab.profile");
-    expect(baseName("C:\\x\\.hidden")).toBe(".hidden");
-    expect(baseName("plain")).toBe("plain");
+  it("default to the uploaded file name, extension included", () => {
+    expect(uploadedName("dir/lab.profile.json")).toBe("lab.profile.json");
+    expect(uploadedName("C:\\x\\.hidden")).toBe(".hidden");
+    expect(uploadedName(" plain ")).toBe("plain");
+  });
+
+  it("export with the format's extension, without doubling one the name already has", () => {
+    expect(exportFileName({ name: "Base", format: "json" })).toBe("Base.json");
+    expect(exportFileName({ name: "lab.json", format: "json" })).toBe("lab.json");
+    expect(exportFileName({ name: "LAB.JSON", format: "json" })).toBe("LAB.JSON");
+    expect(exportFileName({ name: "lab.json (2)", format: "json" })).toBe("lab.json (2).json");
+    expect(exportFileName({ name: "hw.libsonnet", format: "jsonnet" })).toBe("hw.libsonnet");
+    expect(exportFileName({ name: "lab.jsonnet", format: "jsonnet" })).toBe("lab.jsonnet");
+    // A JSON profile named after a Jsonnet file still gets ".json".
+    expect(exportFileName({ name: "x.jsonnet", format: "json" })).toBe("x.jsonnet.json");
   });
 });
 

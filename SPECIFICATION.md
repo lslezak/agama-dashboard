@@ -690,8 +690,10 @@ and prefers its IP address, showing both addresses.
   succeeds becomes `activeAddress` if `settings.preferIpAddress` is on. The token stays valid
   (§2.2).
 * If an IP is reachable but its certificate is not trusted (`unreachableOrUntrusted`), the
-  dashboard keeps using the mDNS address. It shows a non-blocking hint: "Trust IP address
-  192.168.1.113 to keep working if the name changes", with the same "open to accept" action.
+  dashboard keeps using the mDNS address. It shows a non-blocking hint, the link "Trust IP
+  address 192.168.1.113" with the same "open to accept" action. Its tooltip (and accessible
+  description) gives the reason: "Trust IP address 192.168.1.113 to keep working if the name
+  changes".
 * On every `SystemChanged` event or `system` refresh, the dashboard re-reads the hostname and IPs:
   * new IPs are appended and old ones that disappeared are marked stale;
   * if the hostname changed, the displayed mDNS name is updated. Renaming happens in practice:
@@ -762,12 +764,12 @@ this order:
 | 1 | Connection state ≠ `connected` and ≠ `reconnecting` | the connection state is shown instead (§10) | grey / red |
 | 1a | Connection state `reconnecting` | the last derived status (rows 2–9), greyed out, plus a "Reconnecting…" label | as below, greyed |
 | 2 | pending questions (`questions.filter(q => !q.answer).length > 0`, §2.1) | Waiting for input (n) | orange, with an "Open UI" action |
-| 3 | `stage == "installing"` | Installing nn % – step | blue + progress bar |
-| 4 | `stage == "finished"` | Installed | green |
+| 3 | `stage == "installing"` | Installing nn % – step | blue + progress bar, with the current detail (e.g. the package) below it. It fills the Status column, at least 16rem wide; its texts are truncated with an ellipsis (in full on hover) and never size the column, so the column does not change its width with every package. |
+| 4 | `stage == "finished"` | Installed | green. In the instance list the text is a link to a menu of the finish actions (Reboot…, Power off…, Halt…), each with the confirmation of §7.7.2, like the row actions; not while reconnecting. |
 | 5 | `stage == "failed"` | Installation failed | red |
 | 6 | `stage == "configuring"` and `tasks.length > 0` | Busy – `tasks[0].description` (for example "Probing storage") | blue spinner |
-| 7 | `stage == "configuring"` and `issues.length > 0` | Not configured (n issues) | orange. The popover lists issue descriptions grouped by scope. |
-| 8 | `stage == "configuring"`, no issues, no tasks | Ready to install | green outline |
+| 7 | `stage == "configuring"` and `issues.length > 0` | Not configured (n issues) | orange. "n issues" is a link to a popover that lists the issue descriptions grouped by scope. |
+| 8 | `stage == "configuring"`, no issues, no tasks | Ready to install | green outline. In the instance list the text is a link (like "n issues" in row 7; tooltip "Install…") that opens the Install confirmation for that instance (§7.7.1), like the row action; not while reconnecting. |
 | 9 | anything else | Unknown stage "x" | grey |
 
 **Overall progress** while installing: take `progresses.find(p => p.scope === "manager")`, then
@@ -804,8 +806,9 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
 * Missing fields show "–". The last summary is cached in `lastKnown` and shown greyed out when the
   instance is offline.
 * **Disks before a product is selected:** Agama probes storage only after product selection, so
-  `/api/system` has no `storage` on a fresh instance (§2.1). The Disks column then shows "–" with
-  the tooltip "Disks are detected after a product is selected". The `SystemChanged` event that
+  `/api/system` has no `storage` on a fresh instance (§2.1). The Disks column then shows an info
+  icon (ⓘ) with the tooltip "Disks are detected after a product is selected" (also as
+  screen-reader text). The `SystemChanged` event that
   follows product selection refetches the system (§7.7.3), which fills it in.
 
 ### 7.6 Opening the Agama web UI
@@ -1003,12 +1006,15 @@ Load into… (M4), Delete).
     `<?xml`/`<profile`, is rejected with the hint: "AutoYaST profiles are not supported. Convert it
     first, e.g. on a running Agama: `agama config generate profile.xml > profile.json`, then upload
     the JSON." Agama's `/api/private/profile/autoyast` endpoint is not used.
-  * The name defaults to the file name without extension, with ` (2)` appended on collision.
+  * The name defaults to the file name, extension included (`lab.json`; any directory part is
+    dropped), with ` (2)` appended on collision.
   * An uploaded `.json` file that is a profile bundle (below) is imported as a bundle.
 * **Import/export of the library**: export all (or selected) profiles as a single
   `agama-dashboard-profiles.json` bundle `{ version: 1, profiles: Profile[] }`. Importing such a
   bundle merges it, and asks per conflict: keep both, replace or skip. Single-profile export
-  downloads the raw content with the matching extension.
+  downloads the raw content named after the profile, plus the format's extension unless the name
+  already ends with one that fits (`.json`; `.jsonnet` or `.libsonnet`): an uploaded `lab.json` is
+  exported as `lab.json`, not `lab.json.json`.
 
 #### 7.8.3 Editing
 
@@ -1155,7 +1161,8 @@ passwords or tokens**; profiles are exported verbatim, including any passwords i
 ### 8.1 Layout
 
 PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin and a help link) and a
-vertical nav with **Instances**, **Profiles** and **Settings**.
+vertical nav with **Instances**, **Profiles** and **Settings**, each with an icon (server, code
+file, cog; decorative, the text is the link name).
 
 The masthead also has the **Appearance** settings, as in the Agama web UI: an icon button (Material
 Symbols "routine", with a tooltip) that opens a popover with two button groups:
@@ -1390,7 +1397,7 @@ Pure logic (required, table-driven):
 * URL normalisation (IPv6 brackets, ports, `http`→`https`, trailing paths, invalid input).
 * IP candidate ordering (§7.2.4) and link-local filtering.
 * `toHardwareSummary` with both recorded live `/api/system` fixtures, from before product
-  selection (no `storage`: Disks "–") and after it, plus edge cases (missing fields, no drives,
+  selection (no `storage`: no disks, the info icon) and after it, plus edge cases (missing fields, no drives,
   several NICs, wireless).
 * `applyStatusEvent`: replaying the recorded installation (`install.events.json`) from an empty
   status reproduces every snapshot of `install.status.json`, with tasks compared by `id`. Applying

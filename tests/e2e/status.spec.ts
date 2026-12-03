@@ -30,7 +30,12 @@ test("7. hardware columns and the details drawer show the fixture values", async
     "AMD Ryzen 9 7950X3D 16-Core Processor",
   );
   await expect(initial.locator('td[data-label="RAM"]')).toHaveText("4 GiB");
-  await expect(initial.locator('td[data-label="Disks"]')).toContainText("–");
+  const noDisks = initial.locator('td[data-label="Disks"]');
+  await expect(noDisks).toHaveText("Disks are detected after a product is selected");
+  await noDisks.locator("span").first().hover();
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "Disks are detected after a product is selected",
+  );
   await expect(initial.locator('td[data-label="NICs"]')).toHaveText("1");
 
   const product = rowWith(page, "9447");

@@ -25,6 +25,7 @@ import {
   Tabs,
   TabTitleText,
   Title,
+  Tooltip,
 } from "@patternfly/react-core";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@patternfly/react-table";
 import { useQuery } from "@tanstack/react-query";
@@ -79,14 +80,23 @@ export function AddressList({ instance }: { instance: Instance }) {
   );
 }
 
-/** "Trust IP address X to keep working if the name changes" (§7.2.4). */
+/**
+ * "Trust IP address X" (§7.2.4), with the reason "… to keep working if the name changes" as the
+ * tooltip and accessible description.
+ */
 export function IpHint({ instance }: { instance: Instance }) {
   const { ipHint } = useConnection(instance.id);
   if (!ipHint) return null;
+  const address = addressLabel(ipHint);
   return (
-    <Button variant="link" isInline size="sm" onClick={() => openCertificatePage(ipHint)}>
-      {t("Trust IP address %s to keep working if the name changes", addressLabel(ipHint))}
-    </Button>
+    <Tooltip
+      position="bottom"
+      content={t("Trust IP address %s to keep working if the name changes", address)}
+    >
+      <Button variant="link" isInline size="sm" onClick={() => openCertificatePage(ipHint)}>
+        {t("Trust IP address %s", address)}
+      </Button>
+    </Tooltip>
   );
 }
 

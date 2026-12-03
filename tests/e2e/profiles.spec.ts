@@ -95,7 +95,7 @@ test("9. profiles: create, edit, rename, upload, delete, export and import, pers
   });
   await page.getByTestId("profiles-drop-zone").dispatchEvent("drop", { dataTransfer });
   const table = page.getByRole("grid", { name: "Profiles" });
-  await expect(table.getByRole("link")).toHaveText(["Base Leap", "lab", "micro"]);
+  await expect(table.getByRole("link")).toHaveText(["Base Leap", "lab.jsonnet", "micro.json"]);
   await expect(table.getByRole("row", { name: /lab/ })).toContainText("Jsonnet");
 
   // Export the library as a bundle
@@ -115,10 +115,10 @@ test("9. profiles: create, edit, rename, upload, delete, export and import, pers
     .click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page
-    .getByRole("dialog", { name: /Delete micro\?/ })
+    .getByRole("dialog", { name: /Delete micro\.json\?/ })
     .getByRole("button", { name: "Delete" })
     .click();
-  await expect(table.getByRole("link")).toHaveText(["Base Leap", "lab"]);
+  await expect(table.getByRole("link")).toHaveText(["Base Leap", "lab.jsonnet"]);
 
   // Import the bundle back: the deleted one returns, conflicts are resolved per name.
   await page.getByLabel("Import bundle").setInputFiles(bundlePath);
@@ -129,12 +129,22 @@ test("9. profiles: create, edit, rename, upload, delete, export and import, pers
     .click();
   await conflicts.getByRole("row", { name: /lab/ }).getByRole("button", { name: "Skip" }).click();
   await conflicts.getByRole("button", { name: "Import" }).click();
-  await expect(table.getByRole("link")).toHaveText(["Base Leap", "Base Leap (2)", "lab", "micro"]);
+  await expect(table.getByRole("link")).toHaveText([
+    "Base Leap",
+    "Base Leap (2)",
+    "lab.jsonnet",
+    "micro.json",
+  ]);
 
   // Everything persists across a reload.
   await page.reload();
-  await expect(table.getByRole("link")).toHaveText(["Base Leap", "Base Leap (2)", "lab", "micro"]);
-  await table.getByRole("link", { name: "lab" }).click();
+  await expect(table.getByRole("link")).toHaveText([
+    "Base Leap",
+    "Base Leap (2)",
+    "lab.jsonnet",
+    "micro.json",
+  ]);
+  await table.getByRole("link", { name: "lab.jsonnet" }).click();
   await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
 
   // Monaco and the schema are bundled: nothing was requested from another host (§4, §9.1).

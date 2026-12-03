@@ -57,6 +57,24 @@ describe("Instances page (§8.2)", () => {
     expect(screen.getByText("No instance matches “nothing”.")).toBeInTheDocument();
   });
 
+  it("links the issue count of a not configured instance to the list of issues (§7.4)", async () => {
+    const user = userEvent.setup();
+    fake.add(A, {
+      issues: [
+        { scope: "users", class: "noAuth", description: "No root password" },
+        { scope: "manager", class: "noProduct", description: "No product selected" },
+      ],
+    });
+    await renderApp([A]);
+
+    const status = screen.getByTestId("instance-status");
+    expect(status).toHaveTextContent("Not configured (2 issues)");
+    await user.click(within(status).getByRole("button", { name: "Show 2 issues" }));
+    const popover = await screen.findByRole("dialog", { name: "Issues" });
+    expect(within(popover).getByText("No root password")).toBeInTheDocument();
+    expect(within(popover).getByText("No product selected")).toBeInTheDocument();
+  });
+
   it("shows the configuration read-only, follows ConfigChanged and saves it as a profile", async () => {
     const user = userEvent.setup();
     fake.add(A, { config: { product: { id: "Tumbleweed" } } });

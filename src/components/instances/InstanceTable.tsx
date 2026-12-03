@@ -7,6 +7,7 @@ import {
   Dropdown,
   DropdownItem,
   DropdownList,
+  Icon,
   MenuToggle,
   SearchInput,
   Sidebar,
@@ -28,12 +29,14 @@ import {
   type IAction,
 } from "@patternfly/react-table";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
+import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-icon";
 import { Fragment, useMemo, useState, type DragEvent } from "react";
 import type { FinishAction, Status } from "../../api/types";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, formatDisks } from "../../model/hardware";
 import {
   countStatuses,
+  FINISH_ACTIONS,
   FINISH_LABEL,
   finishBlocker,
   installBlocker,
@@ -73,8 +76,6 @@ type Dialog =
   | { kind: "load"; targets: Instance[]; profileId?: string }
   | { kind: "install"; targets: Instance[] }
   | { kind: "finish"; targets: Instance[]; action: FinishAction };
-
-const FINISH_ACTIONS: FinishAction[] = ["reboot", "poweroff", "halt"];
 
 const DASH = "–";
 
@@ -227,6 +228,8 @@ function InstanceRow(props: RowProps) {
           instance={instance}
           onEditAddress={(target) => onDialog({ kind: "editAddress", instance: target })}
           onLogin={(target) => onDialog({ kind: "login", targets: [target] })}
+          onInstall={(target) => onDialog({ kind: "install", targets: [target] })}
+          onFinish={(target, action) => onFinish([target], action)}
         />
       </Td>
       <Td dataLabel={t("Model")} style={hardwareStyle}>
@@ -244,7 +247,9 @@ function InstanceRow(props: RowProps) {
         ) : hardware.disks === undefined ? (
           <Tooltip content={t("Disks are detected after a product is selected")}>
             <span>
-              {DASH}
+              <Icon status="info" isInline>
+                <InfoCircleIcon aria-hidden />
+              </Icon>
               <span className="pf-v6-screen-reader">
                 {t("Disks are detected after a product is selected")}
               </span>

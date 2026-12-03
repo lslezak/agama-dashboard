@@ -173,6 +173,8 @@ async function tabTo(page: Page, target: Locator, maxPresses = 60): Promise<void
 }
 
 test("keyboard only: add, log in, open the details and load a profile (§1.3)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
     PROFILES_KEY,
@@ -219,4 +221,6 @@ test("keyboard only: add, log in, open the details and load a profile (§1.3)", 
   await expect(load.getByRole("checkbox")).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(load).toBeHidden();
+  // e.g. focus-trap throws when the dialog's initial focus target disappears between wizard steps
+  expect(errors).toEqual([]);
 });

@@ -15,15 +15,18 @@ import {
   ToolbarContent,
   ToolbarItem,
 } from "@patternfly/react-core";
+import CogIcon from "@patternfly/react-icons/dist/esm/icons/cog-icon";
+import FileCodeIcon from "@patternfly/react-icons/dist/esm/icons/file-code-icon";
+import ServerIcon from "@patternfly/react-icons/dist/esm/icons/server-icon";
 import { Link, Outlet, useLocation } from "react-router";
 import { t } from "../../utils/i18n";
 import { Notifications } from "../common/Notifications";
 import { AppearanceSettings } from "./AppearanceSettings";
 
 const NAV_ITEMS = [
-  { to: "/instances", label: () => t("Instances") },
-  { to: "/profiles", label: () => t("Profiles") },
-  { to: "/settings", label: () => t("Settings") },
+  { to: "/instances", label: () => t("Instances"), icon: <ServerIcon /> },
+  { to: "/profiles", label: () => t("Profiles"), icon: <FileCodeIcon /> },
+  { to: "/settings", label: () => t("Settings"), icon: <CogIcon /> },
 ];
 
 /**
@@ -66,9 +69,13 @@ export function AppLayout() {
       <PageSidebarBody>
         <Nav aria-label={t("Main navigation")}>
           <NavList>
-            {NAV_ITEMS.map(({ to, label }) => (
+            {NAV_ITEMS.map(({ to, label, icon }) => (
               <NavItem key={to} isActive={pathname === to || pathname.startsWith(`${to}/`)}>
-                <Link to={to}>{label()}</Link>
+                {/* NavItem's `icon` prop is not applied to a router Link child: PF's markup here. */}
+                <Link to={to}>
+                  <span className="pf-v6-c-nav__link-icon">{icon}</span>
+                  <span className="pf-v6-c-nav__link-text">{label()}</span>
+                </Link>
               </NavItem>
             ))}
           </NavList>

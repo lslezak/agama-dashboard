@@ -2,7 +2,7 @@
  * Installation (SPECIFICATION.md §7.7): when Install and the finish actions are possible, the
  * storage summary shown before installing, and the aggregate status header.
  */
-import type { JsonObject, Status, SystemInfo } from "../api/types";
+import type { FinishAction, JsonObject, Status, SystemInfo } from "../api/types";
 import { t } from "../utils/i18n";
 import { formatBytes } from "./hardware";
 import type { ConnectionState } from "./instance";
@@ -190,6 +190,9 @@ export function statusSummaryText(counts: StatusCounts): string | undefined {
   ].filter((part) => part !== undefined);
   return parts.length > 0 ? parts.join(" · ") : undefined;
 }
+
+/** The finish actions, in menu order (§7.7.2). */
+export const FINISH_ACTIONS: readonly FinishAction[] = ["reboot", "poweroff", "halt"];
 
 /** The finish actions with their labels (§7.7.2). */
 export const FINISH_LABEL = {
