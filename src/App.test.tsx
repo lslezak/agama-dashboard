@@ -21,6 +21,22 @@ describe("App shell", () => {
     expect(router.state.location.pathname).toBe("/instances");
   });
 
+  it("hides and shows the navigation with the hamburger button (§8.1)", async () => {
+    const user = userEvent.setup();
+    renderAt("/instances");
+    const toggle = await screen.findByRole("button", { name: "Main navigation" });
+    // Open on a desktop-wide window
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Profiles" })).toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Profiles" })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(screen.getByRole("link", { name: "Profiles" })).toBeInTheDocument();
+  });
+
   it("navigates between the three sections", async () => {
     const user = userEvent.setup();
     const router = renderAt("/instances");

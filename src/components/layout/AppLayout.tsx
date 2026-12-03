@@ -4,12 +4,14 @@ import {
   MastheadContent,
   MastheadLogo,
   MastheadMain,
+  MastheadToggle,
   Nav,
   NavItem,
   NavList,
   Page,
   PageSidebar,
   PageSidebarBody,
+  PageToggleButton,
   Content,
   Toolbar,
   ToolbarContent,
@@ -30,16 +32,23 @@ const NAV_ITEMS = [
 ];
 
 /**
- * Page frame (SPECIFICATION.md §8.1): masthead with the dashboard origin and the appearance settings,
- * vertical navigation.
+ * Page frame (SPECIFICATION.md §8.1): masthead with the navigation toggle (hamburger), the dashboard
+ * origin and the appearance settings; vertical navigation.
  */
 export function AppLayout() {
   const { pathname } = useLocation();
   const masthead = (
     <Masthead>
       <MastheadMain>
+        <MastheadToggle>
+          {/* Shows and hides the navigation; PatternFly keeps the state (open on wide screens). */}
+          <PageToggleButton isHamburgerButton aria-label={t("Main navigation")} />
+        </MastheadToggle>
         <MastheadBrand>
-          <MastheadLogo component="span">{t("Agama Dashboard")}</MastheadLogo>
+          {/* The logo box is as high as the toggle, made for an image: centre the text in it. */}
+          <MastheadLogo component="span" style={{ display: "flex", alignItems: "center" }}>
+            {t("Agama Dashboard")}
+          </MastheadLogo>
         </MastheadBrand>
       </MastheadMain>
       <MastheadContent>
@@ -85,8 +94,7 @@ export function AppLayout() {
   );
 
   return (
-    // Desktop only (minimum width 1280 px, §1.3): the sidebar is always open, no toggle.
-    <Page masthead={masthead} sidebar={sidebar} mainContainerId="main-content">
+    <Page masthead={masthead} sidebar={sidebar} isManagedSidebar mainContainerId="main-content">
       <Outlet />
       <Notifications />
     </Page>

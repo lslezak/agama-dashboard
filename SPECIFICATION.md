@@ -1177,7 +1177,10 @@ passwords or tokens**; profiles are exported verbatim, including any passwords i
 
 PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin and a help link) and a
 vertical nav with **Instances**, **Profiles** and **Settings**, each with an icon (server, code
-file, cog; decorative, the text is the link name).
+file, cog; decorative, the text is the link name). A hamburger button at the start of the masthead
+(PatternFly `PageToggleButton`, accessible name "Main navigation", `aria-expanded`) hides and shows
+the nav. PatternFly manages the state: open from its xl breakpoint (1200 px) on, closed and shown
+over the page below it; not remembered across reloads.
 
 The masthead also has the **Appearance** settings, as in the Agama web UI: an icon button (Material
 Symbols "routine", with a tooltip) that opens a popover with two button groups:
