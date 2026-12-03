@@ -9,6 +9,7 @@
  *   --cors <value>      inst.cors value: an exact origin, "*" (default) or "none"
  *   --password <p>      root password (default "agama")
  *   --legacy            an Agama build without A1 and A2
+ *   --advertise-ip <ip> report this IPv4 address for the NICs in /api/system
  *   --preset <name>     initial state: initial (default), product, ready, finished
  *   --time-scale <f>    speed of recorded timelines, 1 = real time (default), 0.01 = 100× faster
  *   --scenario <file>   JSON scenario to run after start (see MockAgama.runScenario)
@@ -32,6 +33,7 @@ const { values } = parseArgs({
     cors: { type: "string", default: "*" },
     password: { type: "string" },
     legacy: { type: "boolean", default: false },
+    "advertise-ip": { type: "string" },
     preset: { type: "string" },
     "time-scale": { type: "string" },
     scenario: { type: "string" },
@@ -53,6 +55,7 @@ function specFromFlags(): InstanceSpec {
   if (values.name) spec.name = values.name;
   if (values.host) spec.host = values.host;
   if (values.password) spec.password = values.password;
+  if (values["advertise-ip"]) spec.advertiseIp = values["advertise-ip"];
   if (values.preset) spec.preset = values.preset as PresetName;
   if (values["time-scale"]) spec.timeScale = Number(values["time-scale"]);
   if (values.scenario) spec.scenario = readJson<Scenario>(values.scenario);

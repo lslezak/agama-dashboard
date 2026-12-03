@@ -124,7 +124,7 @@ npm run test:e2e
 ```
 
 The e2e tests build the app, serve it from the `/agama-dashboard/` sub-path like GitHub Pages
-does, and start four mock instances on ports 9443–9446
+does, and start seven mock instances on ports 9443–9449
 ([tests/e2e/mock-instances.json](tests/e2e/mock-instances.json)). Locally they reuse servers that
 are already running on those ports.
 
@@ -145,6 +145,7 @@ npm run mock-agama -- [options]
   --cors <value>      inst.cors value: an exact origin, "*" (default) or "none"
   --password <p>      root password (default "agama")
   --legacy            an Agama build without A1 and A2
+  --advertise-ip <ip> report this IPv4 address for the NICs in /api/system
   --preset <name>     initial state: initial (default), product, ready, finished
   --time-scale <f>    speed of recorded timelines, 1 = real time, 0.01 = 100× faster
   --scenario <file>   JSON scenario to run after start

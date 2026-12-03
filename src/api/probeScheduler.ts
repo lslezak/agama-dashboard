@@ -33,6 +33,7 @@ export interface ProbeSchedulerOptions {
 export class ProbeScheduler {
   private readonly limit: <T>(task: () => Promise<T>) => Promise<T>;
   private readonly inFlight = new Map<string, Promise<void>>();
+  private readonly queued = new Map<string, Promise<void>>();
   private readonly now: () => number;
   private stopFns: (() => void)[] = [];
   private stopped = true;
@@ -89,10 +90,23 @@ export class ProbeScheduler {
     this.probeWhere(isPeriodicallyProbed);
   }
 
-  /** Probes one instance now (manual Retry). Concurrent calls share one probe. */
+  /**
+   * Probes one instance now (manual Retry). A call while a probe of the same instance is running
+   * queues one more probe after it (things may have changed meanwhile, e.g. a login); further
+   * calls share that queued probe.
+   */
   probe(id: string): Promise<void> {
+    const queued = this.queued.get(id);
+    if (queued) return queued;
     const running = this.inFlight.get(id);
-    if (running) return running;
+    if (running) {
+      const rerun = running.then(() => {
+        this.queued.delete(id);
+        return this.probe(id);
+      });
+      this.queued.set(id, rerun);
+      return rerun;
+    }
     const task = this.limit(() => this.run(id)).finally(() => this.inFlight.delete(id));
     this.inFlight.set(id, task);
     return task;

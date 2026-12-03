@@ -10,7 +10,9 @@ import {
   Title,
 } from "@patternfly/react-core";
 import { useState } from "react";
-import { useInstances, useServices } from "../../services";
+import { useNavigate } from "react-router";
+import { useStore } from "zustand";
+import { useCredentials, useInstances, useServices, useSettings } from "../../services";
 import { t } from "../../utils/i18n";
 import { useLocalNetworkPermission } from "../../utils/useLocalNetworkPermission";
 import { CorsNote } from "../common/CorsNote";
@@ -38,6 +40,37 @@ function LocalNetworkBanner() {
   );
 }
 
+/**
+ * Known passwords live in memory only, so after a reload they are gone (SPECIFICATION.md §7.3.2):
+ * "Enter the known passwords to log in to n instances automatically".
+ */
+function KnownPasswordsBanner() {
+  const navigate = useNavigate();
+  const { connections } = useServices();
+  const autoLogin = useSettings((state) => state.settings.autoLogin);
+  const empty = useCredentials((state) => state.knownPasswords.length === 0);
+  const waiting = useStore(
+    connections,
+    (state) =>
+      Object.values(state.connections).filter(
+        (c) => c.state === "needsLogin" || c.state === "loginFailed",
+      ).length,
+  );
+  if (!autoLogin || !empty || waiting === 0) return null;
+  return (
+    <Alert
+      isInline
+      variant="info"
+      title={t("Enter the known passwords to log in to %s instances automatically", waiting)}
+      actionLinks={
+        <AlertActionLink onClick={() => void navigate("/settings#known-passwords")}>
+          {t("Enter passwords")}
+        </AlertActionLink>
+      }
+    />
+  );
+}
+
 export function InstancesPage() {
   const count = useInstances((state) => state.instances.length);
   const [adding, setAdding] = useState(false);
@@ -50,6 +83,7 @@ export function InstancesPage() {
       </PageSection>
       <PageSection>
         <LocalNetworkBanner />
+        <KnownPasswordsBanner />
         {count === 0 ? (
           <EmptyState titleText={t("No instances yet")} headingLevel="h2">
             <EmptyStateBody>

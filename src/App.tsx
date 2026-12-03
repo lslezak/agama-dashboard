@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
-import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router";
 import { StorageVersionError } from "./components/common/StorageVersionError";
-import { createQueryClient } from "./queryClient";
 import { createRouter } from "./router";
 import { createServices, ServicesProvider, type Services } from "./services";
 import { checkSchemaVersion } from "./store/persistence";
 
 interface AppProps {
-  queryClient?: QueryClient;
   router?: ReturnType<typeof createRouter>;
   /** Stores and background work; tests pass their own (SPECIFICATION.md §5.1). */
   services?: Services;
@@ -16,8 +14,7 @@ interface AppProps {
   storage?: Storage;
 }
 
-export function App({ queryClient, router, services, storage }: AppProps) {
-  const [client] = useState(() => queryClient ?? createQueryClient());
+export function App({ router, services, storage }: AppProps) {
   const [appRouter] = useState(() => router ?? createRouter());
   const [store] = useState(() => storage ?? window.localStorage);
   const [schema] = useState(() => checkSchemaVersion(store));
@@ -30,7 +27,7 @@ export function App({ queryClient, router, services, storage }: AppProps) {
   }
   return (
     <ServicesProvider services={appServices}>
-      <QueryClientProvider client={client}>
+      <QueryClientProvider client={appServices.queryClient}>
         <RouterProvider router={appRouter} />
       </QueryClientProvider>
     </ServicesProvider>

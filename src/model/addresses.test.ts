@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addressLabel,
   hostKind,
+  ipCandidates,
+  mdnsUrl,
   normalizeAddress,
   suggestNextUrl,
   type SuggestionInput,
@@ -97,5 +99,30 @@ describe("suggestNextUrl", () => {
     ],
   ])("with %s", (_name, instances, expected) => {
     expect(suggestNextUrl(instances)).toBe(expected);
+  });
+});
+
+describe("derived addresses (§7.2.4)", () => {
+  it("keeps the port of the added address", () => {
+    expect(mdnsUrl("Agama-Test", "https://agama.local")).toBe("https://agama-test.local");
+    expect(mdnsUrl("agama", "https://localhost:9443")).toBe("https://agama.local:9443");
+  });
+
+  it("orders same-subnet IPv4, other IPv4, then IPv6, without link-local addresses", () => {
+    const nics = [
+      { addresses: ["10.0.0.5/8", "fe80::1/64", "169.254.3.4/16"] },
+      { addresses: ["192.168.1.113/24", "fd00:0:0::1/64", "192.168.1.113/24"] },
+    ];
+    expect(ipCandidates(nics, "https://192.168.1.20")).toEqual([
+      "https://192.168.1.113",
+      "https://10.0.0.5",
+      "https://[fd00::1]",
+    ]);
+    expect(ipCandidates(nics, "https://agama.local:8443")).toEqual([
+      "https://10.0.0.5:8443",
+      "https://192.168.1.113:8443",
+      "https://[fd00::1]:8443",
+    ]);
+    expect(ipCandidates([], "https://agama.local")).toEqual([]);
   });
 });

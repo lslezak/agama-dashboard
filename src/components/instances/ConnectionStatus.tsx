@@ -26,10 +26,11 @@ export function openCertificatePage(address: string): void {
 interface ActionsProps {
   instance: Instance;
   onEditAddress?: (instance: Instance) => void;
+  onLogin?: (instance: Instance) => void;
 }
 
 /** The actions of §10 for the instance's current connection state. */
-export function ConnectionActions({ instance, onEditAddress }: ActionsProps) {
+export function ConnectionActions({ instance, onEditAddress, onLogin }: ActionsProps) {
   const { state, checking } = useConnection(instance.id);
   const { scheduler } = useServices();
 
@@ -51,8 +52,18 @@ export function ConnectionActions({ instance, onEditAddress }: ActionsProps) {
     </Button>
   );
 
+  const login = onLogin && (
+    <Button key="login" variant="secondary" size="sm" onClick={() => onLogin(instance)}>
+      {t("Log in")}
+    </Button>
+  );
+
   let actions: (JSX.Element | undefined)[];
   switch (state) {
+    case "needsLogin":
+    case "loginFailed":
+      actions = [login];
+      break;
     case "unreachableOrUntrusted":
       actions = [
         <Button
@@ -102,7 +113,7 @@ function StateDetails({ instance }: { instance: Instance }) {
 }
 
 /** The status cell of an instance row: a badge, a details popover and the actions. */
-export function ConnectionStatusCell({ instance, onEditAddress }: ActionsProps) {
+export function ConnectionStatusCell({ instance, onEditAddress, onLogin }: ActionsProps) {
   const { state } = useConnection(instance.id);
   const info = connectionStateInfo(state);
   return (
@@ -134,7 +145,11 @@ export function ConnectionStatusCell({ instance, onEditAddress }: ActionsProps) 
         )}
       </FlexItem>
       <FlexItem>
-        <ConnectionActions instance={instance} {...(onEditAddress ? { onEditAddress } : {})} />
+        <ConnectionActions
+          instance={instance}
+          {...(onEditAddress ? { onEditAddress } : {})}
+          {...(onLogin ? { onLogin } : {})}
+        />
       </FlexItem>
     </Flex>
   );

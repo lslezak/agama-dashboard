@@ -3,6 +3,7 @@
     "name": "current",
     "port": 9443,
     "cors": "http://localhost:4173",
+    "advertiseIp": "127.0.0.1",
     "timeScale": 0.001
   },
   {
@@ -10,6 +11,7 @@
     "port": 9444,
     "cors": "http://localhost:4173",
     "legacy": true,
+    "advertiseIp": "127.0.0.1",
     "timeScale": 0.001
   },
   {
@@ -21,5 +23,29 @@
     "name": "other-origin",
     "port": 9446,
     "cors": "https://dashboard.example.org"
+  },
+  {
+    "name": "second",
+    "port": 9447,
+    "cors": "http://localhost:4173",
+    "advertiseIp": "127.0.0.1",
+    "preset": "product",
+    "timeScale": 0.001
+  },
+  {
+    "name": "third",
+    "port": 9448,
+    "cors": "http://localhost:4173",
+    "advertiseIp": "127.0.0.1",
+    "preset": "ready",
+    "timeScale": 0.001
+  },
+  {
+    "name": "other-password",
+    "port": 9449,
+    "cors": "http://localhost:4173",
+    "password": "pw-9449-secret",
+    "advertiseIp": "127.0.0.1",
+    "timeScale": 0.001
   }
 ]

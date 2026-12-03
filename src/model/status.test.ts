@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import installEvents from "../../tests/mock-agama/fixtures/recordings/install.events.json";
+import installStatus from "../../tests/mock-agama/fixtures/recordings/install.status.json";
+import type { AgamaEvent, Issue, Status } from "../api/types";
+import { applyStatusEvent, deriveInstanceStatus, isStatusEvent, overallProgress } from "./status";
+
+const configuring: Status = { stage: "configuring", tasks: [], progresses: [] };
+const issue: Issue = { scope: "users", description: "Set the root password" };
+const task = { id: 1, name: "probe", description: "Probing storage", scope: "storage" };
+
+/** Tasks come in arbitrary order in GET /api/status (fixtures/README.md). */
+const normalized = (status: Status) =>
+  JSON.stringify({ ...status, tasks: [...status.tasks].sort((a, b) => a.id - b.id) });
+
+describe("deriveInstanceStatus (§7.4)", () => {
+  it("evaluates the rows in order", () => {
+    expect(deriveInstanceStatus(configuring, [], [{ id: 1, text: "?" }])).toEqual({
+      kind: "waitingForInput",
+      questions: 1,
+    });
+    expect(
+      deriveInstanceStatus(configuring, [], [{ id: 1, text: "?", answer: { action: "yes" } }]),
+    ).toEqual({
+      kind: "readyToInstall",
+    });
+    expect(deriveInstanceStatus({ ...configuring, tasks: [task] }, [issue], [])).toMatchObject({
+      kind: "busy",
+    });
+    expect(deriveInstanceStatus(configuring, [issue], [])).toEqual({
+      kind: "notConfigured",
+      issues: [issue],
+    });
+    expect(deriveInstanceStatus({ ...configuring, stage: "finished" }, [], [])).toEqual({
+      kind: "installed",
+    });
+    expect(deriveInstanceStatus({ ...configuring, stage: "failed" }, [], [])).toEqual({
+      kind: "failed",
+    });
+    expect(deriveInstanceStatus({ ...configuring, stage: "other" }, [], [])).toEqual({
+      kind: "unknownStage",
+      stage: "other",
+    });
+  });
+
+  it("computes the overall progress like the Agama UI", () => {
+    const status: Status = {
+      stage: "installing",
+      tasks: [],
+      progresses: [
+        { scope: "manager", size: 3, index: 2, step: "Install software" },
+        { scope: "software", size: 980, index: 412, step: "Installing kernel" },
+      ],
+    };
+    expect(overallProgress(status)).toEqual({
+      percent: 33,
+      step: "Install software",
+      detail: "Installing kernel",
+    });
+    expect(overallProgress({ ...status, progresses: [] }).percent).toBeNull();
+    expect(overallProgress({ ...status, stage: "finished" }).percent).toBe(100);
+  });
+});
+
+describe("applyStatusEvent (§7.7.3)", () => {
+  it("rebuilds every recorded GET /api/status snapshot from the install events", () => {
+    let status = configuring;
+    const reached = new Set([normalized(status)]);
+    for (const { event } of installEvents as { event: AgamaEvent }[]) {
+      if (!isStatusEvent(event)) continue;
+      status = applyStatusEvent(status, event);
+      reached.add(normalized(status));
+    }
+    const missing = (installStatus as { status: Status }[]).filter(
+      ({ status: snapshot }) => !reached.has(normalized(snapshot)),
+    );
+    expect(missing).toEqual([]);
+    expect(status).toEqual({ stage: "finished", tasks: [], progresses: [] });
+    expect(deriveInstanceStatus(status, [], [])).toEqual({ kind: "installed" });
+  });
+
+  it("is idempotent and returns the same object when nothing changes", () => {
+    const added = applyStatusEvent(configuring, { type: "TaskAdded", task });
+    expect(applyStatusEvent(added, { type: "TaskAdded", task }).tasks).toHaveLength(1);
+    const finished = applyStatusEvent(added, { type: "TaskFinished", task });
+    expect(finished.tasks).toEqual([]);
+    expect(applyStatusEvent(finished, { type: "TaskFinished", task })).toBe(finished);
+    expect(applyStatusEvent(configuring, { type: "StageChanged", stage: "configuring" })).toBe(
+      configuring,
+    );
+    expect(applyStatusEvent(configuring, { type: "ProgressFinished", scope: "manager" })).toBe(
+      configuring,
+    );
+    expect(applyStatusEvent(configuring, { type: "TaskAdded", task: { bogus: true } })).toBe(
+      configuring,
+    );
+    expect(isStatusEvent({ type: "IssuesChanged" })).toBe(false);
+  });
+});

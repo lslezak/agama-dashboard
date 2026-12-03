@@ -1,0 +1,136 @@
+/**
+ * Instance status: derived from status, issues and questions (SPECIFICATION.md §7.4), and the
+ * status maintained from event payloads (§2.4, §7.7.3).
+ */
+import {
+  isProgress,
+  isTask,
+  type AgamaEvent,
+  type Issue,
+  type Question,
+  type Status,
+  type Task,
+} from "../api/types";
+
+export interface OverallProgress {
+  /** manager index/size; null if unknown */
+  percent: number | null;
+  /** manager step (translated by Agama) */
+  step: string;
+  /** software or storage step, if present */
+  detail?: string;
+}
+
+export type InstanceStatus =
+  | { kind: "busy"; tasks: Task[] }
+  | { kind: "notConfigured"; issues: Issue[] }
+  | { kind: "readyToInstall" }
+  | { kind: "waitingForInput"; questions: number }
+  | { kind: "installing"; progress: OverallProgress }
+  | { kind: "installed" }
+  | { kind: "failed" }
+  | { kind: "unknownStage"; stage: string };
+
+/** Like the Agama UI (web/src/components/core/ProgressReport.tsx). */
+export function overallProgress(status: Status): OverallProgress {
+  const manager = status.progresses.find((p) => p.scope === "manager");
+  const detail =
+    status.progresses.find((p) => p.scope === "software")?.step ??
+    status.progresses.find((p) => p.scope === "storage")?.step;
+  const progress: OverallProgress = manager
+    ? {
+        percent:
+          status.stage === "finished"
+            ? 100
+            : manager.size > 0
+              ? Math.round(((manager.index - 1) / manager.size) * 100)
+              : null,
+        step: manager.step,
+      }
+    : { percent: status.stage === "finished" ? 100 : null, step: "" };
+  if (detail) progress.detail = detail;
+  return progress;
+}
+
+export const pendingQuestions = (questions: readonly Question[]) =>
+  questions.filter((q) => q.answer === undefined || q.answer === null);
+
+/** Rows 2–9 of the §7.4 table; row 1 (connection state) is handled by the caller. */
+export function deriveInstanceStatus(
+  status: Status,
+  issues: readonly Issue[],
+  questions: readonly Question[],
+): InstanceStatus {
+  const pending = pendingQuestions(questions).length;
+  if (pending > 0) return { kind: "waitingForInput", questions: pending };
+  switch (status.stage) {
+    case "installing":
+      return { kind: "installing", progress: overallProgress(status) };
+    case "finished":
+      return { kind: "installed" };
+    case "failed":
+      return { kind: "failed" };
+    case "configuring":
+      if (status.tasks.length > 0) return { kind: "busy", tasks: status.tasks };
+      if (issues.length > 0) return { kind: "notConfigured", issues: [...issues] };
+      return { kind: "readyToInstall" };
+    default:
+      return { kind: "unknownStage", stage: status.stage };
+  }
+}
+
+const STATUS_EVENTS = new Set([
+  "StageChanged",
+  "TaskAdded",
+  "TaskStarted",
+  "TaskFinished",
+  "ProgressChanged",
+  "ProgressFinished",
+]);
+
+export function isStatusEvent(event: AgamaEvent): boolean {
+  return STATUS_EVENTS.has(event.type);
+}
+
+/**
+ * Applies a status event (§2.4 table). Tasks are keyed by `id`, progresses by `scope`, so every
+ * operation is idempotent. Returns the same object if nothing changed.
+ */
+export function applyStatusEvent(status: Status, event: AgamaEvent): Status {
+  switch (event.type) {
+    case "StageChanged":
+      return typeof event["stage"] === "string" && event["stage"] !== status.stage
+        ? { ...status, stage: event["stage"] }
+        : status;
+    case "TaskAdded": {
+      const task = event["task"];
+      if (!isTask(task)) return status;
+      const index = status.tasks.findIndex((t) => t.id === task.id);
+      const tasks = [...status.tasks];
+      if (index < 0) tasks.push(task);
+      else tasks[index] = task;
+      return { ...status, tasks };
+    }
+    case "TaskFinished": {
+      const task = event["task"];
+      if (!isTask(task) || !status.tasks.some((t) => t.id === task.id)) return status;
+      return { ...status, tasks: status.tasks.filter((t) => t.id !== task.id) };
+    }
+    case "ProgressChanged": {
+      const progress = event["progress"];
+      if (!isProgress(progress)) return status;
+      const index = status.progresses.findIndex((p) => p.scope === progress.scope);
+      const progresses = [...status.progresses];
+      if (index < 0) progresses.push(progress);
+      else progresses[index] = progress;
+      return { ...status, progresses };
+    }
+    case "ProgressFinished": {
+      const scope = event["scope"];
+      if (!status.progresses.some((p) => p.scope === scope)) return status;
+      return { ...status, progresses: status.progresses.filter((p) => p.scope !== scope) };
+    }
+    default:
+      return status;
+  }
+}

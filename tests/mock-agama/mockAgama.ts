@@ -60,6 +60,12 @@ export interface MockAgamaOptions {
   timeScale?: number;
   /** token lifetime; default 24 h like Agama */
   tokenTtlSeconds?: number;
+  /**
+   * Reported instead of the recorded global addresses of the non-loopback NICs in `/api/system`
+   * (IPv4, e.g. "127.0.0.1"), so the dashboard's IP switch (§7.2.4) reaches this mock and never a
+   * real host; global IPv6 addresses are dropped. Default: the recorded addresses.
+   */
+  advertiseIp?: string;
 }
 
 export interface ScenarioStep {
@@ -151,6 +157,7 @@ export class MockAgama {
   readonly cors: string | null;
   readonly legacy: boolean;
   readonly password: string;
+  readonly advertiseIp: string | undefined;
   readonly timeScale: number;
   readonly tokenTtlSeconds: number;
 
@@ -181,6 +188,7 @@ export class MockAgama {
     this.password = options.password ?? "agama";
     this.timeScale = options.timeScale ?? 1;
     this.tokenTtlSeconds = options.tokenTtlSeconds ?? 24 * 60 * 60;
+    this.advertiseIp = options.advertiseIp;
     this.state = loadPreset(options.preset ?? "initial");
   }
 
@@ -452,6 +460,23 @@ export class MockAgama {
     await this.handleApi(req, res, url);
   }
 
+  /** `/api/system` with the NIC addresses replaced per {@link MockAgamaOptions.advertiseIp}. */
+  private advertised(system: unknown): unknown {
+    const ip = this.advertiseIp;
+    if (ip === undefined) return system;
+    const copy = clone(system) as { network?: { devices?: unknown[] } };
+    for (const device of copy.network?.devices ?? []) {
+      if (!isPlainObject(device) || device["type"] === "loopback") continue;
+      const ipConfig = device["ipConfig"];
+      if (!isPlainObject(ipConfig) || !Array.isArray(ipConfig["addresses"])) continue;
+      const addresses = ipConfig["addresses"].filter(
+        (a): a is string => typeof a === "string" && a.toLowerCase().startsWith("fe80:"),
+      );
+      ipConfig["addresses"] = [`${ip}/24`, ...addresses];
+    }
+    return copy;
+  }
+
   private corsOptions() {
     return { origin: this.cors, legacy: this.legacy };
   }
@@ -572,7 +597,7 @@ export class MockAgama {
       case "GET /api/status":
         return this.send(res, 200, state.status);
       case "GET /api/system":
-        return this.send(res, 200, state.system);
+        return this.send(res, 200, this.advertised(state.system));
       case "GET /api/config":
         return this.send(res, 200, state.config);
       case "GET /api/extended_config":

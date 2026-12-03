@@ -1,12 +1,17 @@
 import {
   Alert,
+  Button,
+  Checkbox,
   Content,
   DescriptionList,
   DescriptionListDescription,
   DescriptionListGroup,
   DescriptionListTerm,
   Form,
-  Label,
+  FormGroup,
+  FormHelperText,
+  HelperText,
+  HelperTextItem,
   Modal,
   Spinner,
   Stack,
@@ -18,16 +23,19 @@ import {
   useWizardContext,
   type CustomWizardFooterFunction,
 } from "@patternfly/react-core";
-import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { suggestNextUrl } from "../../model/addresses";
-import { isReachableWithCors, type Instance } from "../../model/instance";
+import { displayName, isReachableWithCors, type Instance } from "../../model/instance";
 import { useConnection, useInstances, useServices } from "../../services";
+import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
 import { useLocalNetworkPermission } from "../../utils/useLocalNetworkPermission";
 import { CorsNote } from "../common/CorsNote";
-import { connectionStateInfo } from "./connectionStates";
+import { PasswordInput } from "../common/PasswordInput";
 import { ConnectionProblemAlert } from "./ConnectionStatus";
+import { AddressList } from "./InstanceDetails";
 import { AddressField, checkAddress } from "./InstanceDialogs";
+import { InstanceStatusCell } from "./InstanceStatusCell";
 
 const ADDRESS_FIELD_ID = "add-instance-address";
 
@@ -130,22 +138,113 @@ function ConnectionStep({ instance }: { instance: Instance }) {
   );
 }
 
-/** Step 3: what was added. Login, the host name and hardware follow in a later milestone. */
+/**
+ * Step 3 (§7.1.1, §7.3): log in, unless a known password already worked. The wizard advances by
+ * itself once connected; "Log in later" skips the step.
+ */
+function LoginStep({ instance }: { instance: Instance }) {
+  const { manager } = useServices();
+  const { goToNextStep } = useWizardContext();
+  const { state } = useConnection(instance.id);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [empty, setEmpty] = useState(true);
+  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const connected = state === "connected";
+
+  useEffect(() => {
+    if (connected) void goToNextStep();
+  }, [connected, goToNextStep]);
+
+  const submit = async () => {
+    const input = inputRef.current;
+    const password = input?.value ?? "";
+    if (password === "" || busy) return;
+    setBusy(true);
+    setError(undefined);
+    const outcome = await manager.login(instance.id, password, remember);
+    setBusy(false);
+    setAttempt((n) => n + 1);
+    if (outcome.ok) return;
+    setError(
+      outcome.reason === "wrongPassword" ? t("Wrong password") : errorMessage(outcome.error),
+    );
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+    setEmpty(true);
+  };
+
+  if (state === "loggingIn" || state === "probing" || connected) {
+    return (
+      <Content component="p">
+        <Spinner size="md" aria-hidden /> {t("Logging in to %s…", displayName(instance))}
+      </Content>
+    );
+  }
+  if (state !== "needsLogin" && state !== "loginFailed") {
+    return <ConnectionProblemAlert instance={instance} />;
+  }
+  return (
+    <Form onSubmit={(event: FormEvent) => event.preventDefault()}>
+      {state === "loginFailed" && !error && (
+        <Alert isInline variant="warning" title={t("None of the known passwords worked")} />
+      )}
+      <FormGroup label={t("Root password")} fieldId="wizard-password" isRequired>
+        <PasswordInput
+          id="wizard-password"
+          inputRef={inputRef}
+          onEmptyChange={setEmpty}
+          onEnter={() => void submit()}
+          isDisabled={busy}
+          resetKey={attempt}
+          validated={error ? "error" : "default"}
+          aria-describedby="wizard-password-helper"
+        />
+        <FormHelperText>
+          <HelperText id="wizard-password-helper">
+            <HelperTextItem variant={error ? "error" : "default"}>
+              {error ?? t("The root password of the installer (not the installed system).")}
+            </HelperTextItem>
+          </HelperText>
+        </FormHelperText>
+      </FormGroup>
+      <Checkbox
+        id="wizard-remember"
+        label={t("Add to known passwords for this session")}
+        isChecked={remember}
+        onChange={(_event, checked) => setRemember(checked)}
+      />
+      <div>
+        <Button onClick={() => void submit()} isDisabled={empty || busy} isLoading={busy}>
+          {t("Log in")}
+        </Button>
+      </div>
+    </Form>
+  );
+}
+
+/** Step 4: the host name, the addresses (§7.2.4) and the status. */
 function SummaryStep({ instance }: { instance: Instance }) {
-  const connection = useConnection(instance.id);
-  const info = connectionStateInfo(connection.state);
   return (
     <DescriptionList isHorizontal>
       <DescriptionListGroup>
-        <DescriptionListTerm>{t("Address")}</DescriptionListTerm>
-        <DescriptionListDescription>{instance.activeAddress}</DescriptionListDescription>
+        <DescriptionListTerm>{t("Name")}</DescriptionListTerm>
+        <DescriptionListDescription>{displayName(instance)}</DescriptionListDescription>
+      </DescriptionListGroup>
+      <DescriptionListGroup>
+        <DescriptionListTerm>{t("Addresses")}</DescriptionListTerm>
+        <DescriptionListDescription>
+          <AddressList instance={instance} />
+        </DescriptionListDescription>
       </DescriptionListGroup>
       <DescriptionListGroup>
         <DescriptionListTerm>{t("Status")}</DescriptionListTerm>
         <DescriptionListDescription>
-          <Label color={info.color} icon={info.icon}>
-            {info.title}
-          </Label>
+          <InstanceStatusCell instance={instance} />
         </DescriptionListDescription>
       </DescriptionListGroup>
     </DescriptionList>
@@ -196,7 +295,13 @@ export function AddInstanceWizard({ onClose }: { onClose: () => void }) {
         onBack={() => undefined}
         onClose={(event) => void close(event)}
         isBackHidden
-        nextButtonText={step === "summary" ? t("Finish") : t("Next")}
+        nextButtonText={
+          step === "summary"
+            ? t("Finish")
+            : step === "login" && connection.state !== "connected"
+              ? t("Log in later")
+              : t("Next")
+        }
         cancelButtonText={addedId ? t("Close") : t("Cancel")}
         isNextDisabled={
           step === "address"
@@ -237,6 +342,9 @@ export function AddInstanceWizard({ onClose }: { onClose: () => void }) {
         </WizardStep>
         <WizardStep name={t("Connection")} id="connection">
           {added && <ConnectionStep instance={added} />}
+        </WizardStep>
+        <WizardStep name={t("Log in")} id="login">
+          {added && <LoginStep instance={added} />}
         </WizardStep>
         <WizardStep name={t("Summary")} id="summary">
           {added && <SummaryStep instance={added} />}

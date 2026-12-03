@@ -385,7 +385,9 @@ src/
     probe.ts              # connection diagnosis (§7.2.3)
     probeScheduler.ts     # when probes run (§7.2.1), at most 6 at a time, fast re-probe (§7.2.2)
     localNetwork.ts       # the local-network permission (§4.1)
-    eventStream.ts        # WebSocket per instance: connect, reconnect, event → query invalidation (§7.7.3)
+    eventStream.ts        # one event WebSocket: open with timeout, parse and validate messages (§2.4)
+    instanceManager.ts    # per instance: logins, event stream, initial sync, status from events,
+                          # coalesced refetches, reconnect, liveness, token expiry, addresses (§7.2–§7.7)
   model/
     instance.ts           # Instance, ConnectionState, derived InstanceStatus
     profile.ts            # Profile, format detection
@@ -393,16 +395,19 @@ src/
     status.ts             # Status + issues → InstanceStatus (§7.4)
     addresses.ts          # URL normalisation, next-free-name suggestion, IP selection
   store/
-    instances.ts, connections.ts (runtime state), notifications.ts, profiles.ts, credentials.ts,
-    settings.ts, persistence.ts (versioning/migration)
+    instances.ts, connections.ts (runtime state), notifications.ts, profiles.ts, credentials.ts
+    (memory only), sessions.ts (sessionStorage or localStorage), settings.ts,
+    persistence.ts (versioning/migration)
   components/
-    instances/ (InstanceTable, AddInstanceWizard, InstanceDetailsDrawer, HardwareSummary,
-                ProgressCell, CertificateTrustStep, LoginDialog, InstallConfirmDialog, …)
+    instances/ (InstanceTable, AddInstanceWizard, InstanceDetails (drawer), InstanceStatusCell,
+                ConnectionStatus, LoginDialog, InstallConfirmDialog, …)
     profiles/  (ProfileList, ProfileEditor, ImportProfile, LoadProfileDialog)
     settings/  (SettingsPage, KnownPasswords)
-    common/    (CopyableCode, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
-  utils/ (redact.ts, bytes.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
-  services.tsx            # creates the stores and the scheduler, provided via React context
+    common/    (CorsNote, PasswordInput, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
+  utils/ (redact.ts, errors.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
+  services.tsx            # creates the stores, the query client, the instance manager and the
+                          # scheduler, provided via React context
+  test/                   # test setup and an in-memory fake Agama (fetch + WebSocket)
 tests/e2e/ …, tests/mock-agama/ …
 ```
 
@@ -666,6 +671,10 @@ and prefers its IP address, showing both addresses.
     1. IPv4 addresses in the same subnet as the address the user added, if it was an IP;
     2. other IPv4 addresses;
     3. global or ULA IPv6 addresses.
+  * Derived addresses keep the **port** of the address the user added (`https://host:8443` →
+    `https://agama.local:8443`, `https://192.168.1.113:8443`). Agama listens on 443, so the port
+    only matters behind port forwarding and for the mock instances of the tests (§13.3).
+  * Addresses the user added are never marked stale or removed by this update.
 * For each IP candidate, in order, the dashboard probes `https://<ip>/api/ping`. The first that
   succeeds becomes `activeAddress` if `settings.preferIpAddress` is on. The token stays valid
   (§2.2).
@@ -684,8 +693,11 @@ and prefers its IP address, showing both addresses.
 * If the active address stops responding, the dashboard tries the other known addresses before
   declaring the instance unreachable.
 * **Display:** the instance row shows the primary line as label or hostname, then a secondary line
-  `agama.local · 192.168.1.113` with the active address in bold. A tooltip lists all addresses
-  with their trust and last-seen state.
+  `agama.local · 192.168.1.113` with the active address in bold. The line shows only the active
+  address and the current (not stale) names and IPv4 addresses. IPv6 addresses are left out unless
+  active: an installer often has temporary IPv6 privacy addresses, which change over time
+  (verified on the test VM: two `fd00::` addresses besides the stable one). A tooltip and the
+  details drawer list all addresses with their trust and last-seen state.
 
 ### 7.3 Authentication
 
@@ -895,9 +907,14 @@ polling fallback. TanStack Query uses no `refetchInterval`.
        missed;
      * `needsLogin`: the token expired or the instance was restarted with a new secret, so the
        login flow of §7.3.2 runs;
-     * any other state is shown as usual, or as `stopped` after a finish action (§7.7.2);
-  3. while the state stays `reconnecting` or a non-connected state, attempts repeat with
-     exponential back-off (1 s, 2 s, 4 s … up to 30 s), then every 30 s (§7.2.1).
+     * `unreachableOrUntrusted` (the instance does not answer): the other known addresses are
+       tried first (§7.2.4). If none answers, the state **stays `reconnecting`** and the next
+       attempt is scheduled (step 3);
+     * any other state is shown at once, or as `stopped` after a finish action (§7.7.2);
+  3. attempts repeat with exponential back-off: 1 s, 2 s, 4 s, 8 s, 16 s and 30 s after the
+     disconnect, about one minute in total. If the instance still does not answer after the last
+     one, it shows `unreachableOrUntrusted`, and the periodic probe every 30 s (§7.2.1) takes
+     over. A short outage such as a network glitch is therefore never shown as an error.
   Reconnects always use the current token. A token refreshed by a silent re-login (§7.3.2) does
   not require reopening a socket that is still open, because the server checks the token only at
   the handshake (§2.4).
@@ -1391,6 +1408,9 @@ A small Node (TypeScript) HTTPS server:
 
 * a self-signed certificate is generated at start;
 * configurable port, CORS origin (or none) and password;
+* `advertiseIp`: the IPv4 address reported for the NICs in `/api/system` instead of the recorded
+  one (global IPv6 addresses are dropped). The e2e mocks report `127.0.0.1`, so the IP switch of
+  §7.2.4 reaches the mock and never a real host on the network;
 * a scripted scenario (stage, progress and issue timelines) driven by a JSON file;
 * A1 and A2 behaviour by default, as in the real Agama: the explicit `Allow-Headers` list, and
   `/api/ws?token=` with `401` for bad tokens. A `legacy` flag switches both off (`Allow-Headers: *`,
@@ -1483,7 +1503,7 @@ Where each user-facing feature and constraint is specified.
 |---|---|---|---|
 | M0 | Project scaffold, CI, mock Agama server with A1/A2 behaviour and legacy mode. (A1 and A2 are done, §3.) | CI green | ✔ Done (2026-12-03) |
 | M1 | Instance registry, Add wizard, URL suggestion, CORS note, probe and diagnosis, certificate flow | E2E 1–4 | ✔ Done (2026-12-03). The wizard's login step (§7.1.1, step 3) comes with M2. |
-| M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 | |
+| M2 | Login, known passwords (memory), minimum-version check (`agamaTooOld`), event stream (WebSocket, coalescing, reconnect, liveness), status derivation, hardware, address resolution, Open UI | E2E 5–8, 12, 15, 16 | Implemented, waiting for CI. Instance deduplication (§7.1.4) is not part of M2. |
 | M3 | Profiles library, editor (bundled Monaco and schema), import/export | E2E 9 | |
 | M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | |
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | |

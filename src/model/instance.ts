@@ -1,5 +1,7 @@
 /** Instances and their connection states (SPECIFICATION.md §6). */
 import { addressLabel, hostKind, hostOf, type AddressKind } from "./addresses";
+import type { HardwareSummary } from "./hardware";
+import type { InstanceStatus } from "./status";
 
 export interface InstanceAddress {
   /** Normalised base URL, e.g. "https://192.168.1.113", "https://[fd00::1]", "https://agama.local" */
@@ -10,6 +12,8 @@ export interface InstanceAddress {
   /** Result of the last probe: false when the opaque probe failed (§7.2.3) */
   certTrusted?: boolean;
   lastOkAt?: string;
+  /** No longer reported by the instance (§7.2.4) */
+  stale?: boolean;
 }
 
 export interface Instance {
@@ -25,13 +29,18 @@ export interface Instance {
   activeAddress: string;
   /** sha256 of the sorted non-loopback MAC addresses, used for deduplication (§7.1.4) */
   fingerprint?: string;
-  /** Cache, so offline instances still show something. Hardware and status are added in M2. */
-  lastKnown?: {
-    hostname?: string;
-    seenAt: string;
-  };
+  /** Cache, so offline instances still show something (§11) */
+  lastKnown?: LastKnown;
   addedAt: string;
   // There is deliberately no reference to passwords here (§9.2).
+}
+
+export interface LastKnown {
+  hostname?: string;
+  hardware?: HardwareSummary;
+  status?: InstanceStatus;
+  /** ISO timestamp */
+  seenAt: string;
 }
 
 export type ConnectionState =
@@ -95,6 +104,18 @@ export function displayName(instance: Instance): string {
   return instance.label ?? instance.lastKnown?.hostname ?? addressLabel(instance.activeAddress);
 }
 
+/**
+ * The addresses shown in the instance row (§7.2.4): the active one, plus the current mDNS or DNS
+ * names and IPv4 addresses. IPv6 addresses (often temporary privacy addresses) and stale ones
+ * appear only in the tooltip and the details, unless active.
+ */
+export function rowAddresses(instance: Instance): InstanceAddress[] {
+  return instance.addresses.filter(
+    (address) =>
+      address.url === instance.activeAddress || (!address.stale && address.kind !== "ipv6"),
+  );
+}
+
 /** Whether `url` is already a known address of any instance (optionally ignoring one instance). */
 export function isRegistered(
   url: string,
@@ -123,7 +144,23 @@ function isAddress(value: unknown): value is InstanceAddress {
     ["mdns", "dns", "ipv4", "ipv6"].includes(a["kind"] as string) &&
     ["user", "system-info"].includes(a["source"] as string) &&
     optional(a["certTrusted"], (v) => typeof v === "boolean") &&
-    optional(a["lastOkAt"], isString)
+    optional(a["lastOkAt"], isString) &&
+    optional(a["stale"], (v) => typeof v === "boolean")
+  );
+}
+
+function isLastKnown(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return false;
+  const v = value as Record<string, unknown>;
+  const isObject = (x: unknown) => typeof x === "object" && x !== null;
+  return (
+    isString(v["seenAt"]) &&
+    optional(v["hostname"], isString) &&
+    optional(
+      v["hardware"],
+      (h) => isObject(h) && Array.isArray((h as Record<string, unknown>)["nics"]),
+    ) &&
+    optional(v["status"], (st) => isObject(st) && isString((st as Record<string, unknown>)["kind"]))
   );
 }
 
@@ -141,14 +178,7 @@ export function isInstance(value: unknown): value is Instance {
     i["addresses"].every(isAddress) &&
     isString(i["activeAddress"]) &&
     optional(i["fingerprint"], isString) &&
-    optional(
-      lastKnown,
-      (v) =>
-        typeof v === "object" &&
-        v !== null &&
-        isString((v as Record<string, unknown>)["seenAt"]) &&
-        optional((v as Record<string, unknown>)["hostname"], isString),
-    ) &&
+    optional(lastKnown, isLastKnown) &&
     isString(i["addedAt"])
   );
 }

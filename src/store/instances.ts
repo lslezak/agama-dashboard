@@ -1,7 +1,13 @@
 /** The instance registry (SPECIFICATION.md §6, §7.1), persisted in localStorage. */
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { hostKind, hostOf } from "../model/addresses";
-import { createInstance, isInstance, type Instance, type InstanceAddress } from "../model/instance";
+import {
+  createInstance,
+  isInstance,
+  type Instance,
+  type InstanceAddress,
+  type LastKnown,
+} from "../model/instance";
 import { logger } from "../utils/logger";
 import { readStored, storageKey } from "./persistence";
 
@@ -18,6 +24,10 @@ export interface InstancesState {
   changeAddress: (id: string, url: string) => void;
   /** Records probe results for one address of an instance. */
   updateAddress: (id: string, url: string, patch: Partial<Omit<InstanceAddress, "url">>) => void;
+  /** Replaces the known addresses, e.g. after reading the system information (§7.2.4). */
+  setAddresses: (id: string, addresses: InstanceAddress[]) => void;
+  setActiveAddress: (id: string, url: string) => void;
+  setLastKnown: (id: string, lastKnown: LastKnown) => void;
 }
 
 /** Valid persisted instances; invalid entries are dropped with a warning. */
@@ -82,6 +92,15 @@ export function createInstancesStore(
         const address: InstanceAddress = { url, kind: hostKind(hostOf(url)), source: "user" };
         return { ...instance, addedUrl: url, activeAddress: url, addresses: [address, ...others] };
       }),
+
+    setAddresses: (id, addresses) => update(set, id, (instance) => ({ ...instance, addresses })),
+
+    setActiveAddress: (id, url) =>
+      update(set, id, (instance) =>
+        instance.activeAddress === url ? instance : { ...instance, activeAddress: url },
+      ),
+
+    setLastKnown: (id, lastKnown) => update(set, id, (instance) => ({ ...instance, lastKnown })),
 
     updateAddress: (id, url, patch) =>
       update(set, id, (instance) => ({

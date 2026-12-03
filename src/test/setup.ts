@@ -26,3 +26,8 @@ if (!window.matchMedia) {
     }),
   });
 }
+
+// jsdom does not implement scrolling.
+if (!("scrollIntoView" in Element.prototype)) {
+  Object.defineProperty(Element.prototype, "scrollIntoView", { value: () => {} });
+}

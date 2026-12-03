@@ -5,16 +5,21 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
+import type { QueryClient } from "@tanstack/react-query";
+import type { WebSocketFactory } from "./api/eventStream";
+import { InstanceManager } from "./api/instanceManager";
 import { queryLocalNetworkPermission, watchLocalNetworkPermission } from "./api/localNetwork";
-import { probe as runProbe, type ProbeResult } from "./api/probe";
+import type { ProbeResult } from "./api/probe";
 import { ProbeScheduler } from "./api/probeScheduler";
 import type { Instance } from "./model/instance";
+import { createQueryClient } from "./queryClient";
 import {
   createConnectionsStore,
   UNKNOWN_CONNECTION,
   type Connection,
   type ConnectionsState,
 } from "./store/connections";
+import { createCredentialsStore, type CredentialsState } from "./store/credentials";
 import {
   createInstancesStore,
   INSTANCES_KEY,
@@ -22,38 +27,101 @@ import {
   type InstancesState,
 } from "./store/instances";
 import { createNotificationsStore, type NotificationsState } from "./store/notifications";
-import { isQuotaError, persistStore } from "./store/persistence";
+import { clearStoredData, isQuotaError, persistStore } from "./store/persistence";
+import {
+  bindSessionStorage,
+  createSessionsStore,
+  loadSessions,
+  SESSIONS_KEY,
+  type SessionsState,
+} from "./store/sessions";
+import {
+  createSettingsStore,
+  loadSettings,
+  SETTINGS_KEY,
+  type SettingsState,
+} from "./store/settings";
 import { t } from "./utils/i18n";
 
 export interface Services {
   instances: StoreApi<InstancesState>;
   connections: StoreApi<ConnectionsState>;
   notifications: StoreApi<NotificationsState>;
+  settings: StoreApi<SettingsState>;
+  sessions: StoreApi<SessionsState>;
+  /** Memory only (§9.2) */
+  credentials: StoreApi<CredentialsState>;
+  queryClient: QueryClient;
+  manager: InstanceManager;
   scheduler: ProbeScheduler;
   /** Starts persistence and probing; returns a function that stops them. */
   start: () => () => void;
+  /** "Reset dashboard" (§7.10): stops everything, clears all stored data and reloads. */
+  reset: () => void;
 }
 
 export interface ServicesOptions {
-  /** Where instances are persisted; `null` keeps them in memory only (tests). */
+  /** Where instances and settings are persisted; `null` keeps them in memory only (tests). */
   storage?: Storage | null;
+  /** Where sessions live with "remember sessions: this tab"; `null`: memory only (tests). */
+  sessionStorage?: Storage | null;
+  /** Replaces the instance manager's probe (component tests) */
   probe?: (instance: Instance) => Promise<ProbeResult>;
+  fetch?: typeof fetch;
+  createSocket?: WebSocketFactory;
+  queryClient?: QueryClient;
   /** Window for `storage`, `pagehide` and `visibilitychange` events */
   window?: Window;
 }
 
 export function createServices(options: ServicesOptions = {}): Services {
   const storage = options.storage === undefined ? window.localStorage : options.storage;
+  const tabStorage =
+    options.sessionStorage === undefined ? window.sessionStorage : options.sessionStorage;
   const win = options.window ?? window;
   const instances = createInstancesStore(storage ? { storage } : {});
   const connections = createConnectionsStore();
   const notifications = createNotificationsStore();
-  const probe =
-    options.probe ??
-    ((instance: Instance) =>
-      runProbe(instance.activeAddress, { localNetworkPermission: queryLocalNetworkPermission }));
-  const scheduler = new ProbeScheduler({ instances, connections, probe, document: win.document });
+  const settings = createSettingsStore(storage ?? undefined);
+  const credentials = createCredentialsStore();
+  const queryClient = options.queryClient ?? createQueryClient();
 
+  const sessionTarget = (): Storage | null =>
+    settings.getState().settings.rememberSessions === "browser" ? storage : tabStorage;
+  const initialSessions = sessionTarget()?.getItem(SESSIONS_KEY) ?? null;
+  const sessions = createSessionsStore(loadSessions(initialSessions, Date.now()));
+
+  const manager = new InstanceManager({
+    instances,
+    connections,
+    sessions,
+    credentials,
+    settings,
+    queryClient,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
+    ...(options.createSocket ? { createSocket: options.createSocket } : {}),
+    localNetworkPermission: queryLocalNetworkPermission,
+  });
+  const scheduler = new ProbeScheduler({
+    instances,
+    connections,
+    probe: options.probe ?? ((instance) => manager.probe(instance)),
+    document: win.document,
+  });
+  manager.attach(scheduler);
+
+  const saveError = (title: string) => (error: unknown) =>
+    notifications.getState().notify(
+      isQuotaError(error)
+        ? {
+            variant: "danger",
+            title: t("Browser storage is full"),
+            detail: t("Export and delete profiles to free space."),
+          }
+        : { variant: "danger", title },
+    );
+
+  let stopRunning: (() => void) | undefined;
   const start = () => {
     const stops: (() => void)[] = [];
     if (storage) {
@@ -64,19 +132,37 @@ export function createServices(options: ServicesOptions = {}): Services {
           select: (state) => state.instances,
           load: (stored) => ({ instances: loadInstances(stored) }),
           target: win,
-          onWriteError: (error) =>
-            notifications.getState().notify(
-              isQuotaError(error)
-                ? {
-                    variant: "danger",
-                    title: t("Browser storage is full"),
-                    detail: t("Export and delete profiles to free space."),
-                  }
-                : { variant: "danger", title: t("Cannot save the instance list") },
-            ),
+          onWriteError: saveError(t("Cannot save the instance list")),
+        }),
+        persistStore(settings, {
+          storage,
+          key: SETTINGS_KEY,
+          select: (state) => state.settings,
+          load: (stored) => ({ settings: loadSettings(stored) }),
+          target: win,
+          onWriteError: saveError(t("Cannot save the settings")),
         }),
       );
     }
+    const sessionStorages = [storage, tabStorage].filter((s): s is Storage => s !== null);
+    const target = sessionTarget();
+    if (target) {
+      const binding = bindSessionStorage(
+        sessions,
+        () => sessionTarget() ?? target,
+        sessionStorages,
+      );
+      stops.push(binding.stop);
+      // Moving the sessions between sessionStorage and localStorage (§9.3)
+      stops.push(
+        settings.subscribe((state, previous) => {
+          if (state.settings.rememberSessions !== previous.settings.rememberSessions) {
+            binding.persistNow();
+          }
+        }),
+      );
+    }
+    stops.push(manager.start());
     scheduler.start();
     stops.push(() => scheduler.stop());
     // When the local-network permission changes (e.g. the user allows it), probe again (§4.1).
@@ -87,12 +173,34 @@ export function createServices(options: ServicesOptions = {}): Services {
         else scheduler.probeAll();
       }),
     );
-    return () => {
+    const stopAll = () => {
       for (const stop of stops.reverse()) stop();
+      stops.length = 0;
+      if (stopRunning === stopAll) stopRunning = undefined;
     };
+    stopRunning = stopAll;
+    return stopAll;
   };
 
-  return { instances, connections, notifications, scheduler, start };
+  const reset = () => {
+    stopRunning?.();
+    for (const target of [storage, tabStorage]) if (target) clearStoredData(target);
+    win.location.reload();
+  };
+
+  return {
+    instances,
+    connections,
+    notifications,
+    settings,
+    sessions,
+    credentials,
+    queryClient,
+    manager,
+    scheduler,
+    start,
+    reset,
+  };
 }
 
 const ServicesContext = createContext<Services | null>(null);
@@ -125,4 +233,16 @@ export function useConnection(id: string | undefined): Connection {
 
 export function useNotifications<T>(selector: (state: NotificationsState) => T): T {
   return useStore(useServices().notifications, selector);
+}
+
+export function useSettings<T>(selector: (state: SettingsState) => T): T {
+  return useStore(useServices().settings, selector);
+}
+
+export function useCredentials<T>(selector: (state: CredentialsState) => T): T {
+  return useStore(useServices().credentials, selector);
+}
+
+export function useSession(id: string) {
+  return useStore(useServices().sessions, (state) => state.sessions[id]);
 }

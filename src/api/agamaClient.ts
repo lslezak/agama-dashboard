@@ -1,8 +1,8 @@
 /**
  * HTTP client for one Agama instance (SPECIFICATION.md §5.3, §5.4): Bearer authentication,
- * timeouts and Problem Details. M1 needs only the unauthenticated ping and the token check; the
- * other calls of §2.1 are added with the features that use them.
+ * timeouts and Problem Details.
  */
+import { isIssueList, isQuestionList, isStatus, isSystemInfo } from "./types";
 
 /** RFC 9457 Problem Details, as Agama sends them (§2.1). */
 export interface Problem {
@@ -144,6 +144,51 @@ export class AgamaClient {
       );
     } catch {
       return false;
+    }
+  }
+
+  /** A JSON response checked by a runtime guard (§7.4.1). */
+  async getJson<T>(path: string, guard: (value: unknown) => value is T): Promise<T> {
+    const response = await this.ensureOk(await this.request("GET", path));
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch {
+      body = undefined;
+    }
+    if (!guard(body)) throw new ApiError("unexpected", "Unexpected response from instance");
+    return body;
+  }
+
+  getStatus = () => this.getJson("/api/status", isStatus);
+  getIssues = () => this.getJson("/api/issues", isIssueList);
+  getQuestions = () => this.getJson("/api/questions", isQuestionList);
+  getSystem = () => this.getJson("/api/system", isSystemInfo);
+
+  /**
+   * `POST /api/auth`: returns the token. A wrong password is an {@link ApiError} with status 401.
+   * The password is only put in the request body (§9.2).
+   */
+  async login(password: string): Promise<string> {
+    const response = await this.ensureOk(
+      await this.request("POST", "/api/auth", { body: { password }, auth: false }),
+    );
+    const body = (await response.json().catch(() => undefined)) as unknown;
+    const token =
+      typeof body === "object" && body !== null
+        ? (body as Record<string, unknown>)["token"]
+        : undefined;
+    if (typeof token !== "string")
+      throw new ApiError("unexpected", "Unexpected response from instance");
+    return token;
+  }
+
+  /** `DELETE /api/auth`, best effort: it only clears Agama's cookie (§2.1). */
+  async logout(): Promise<void> {
+    try {
+      await this.request("DELETE", "/api/auth");
+    } catch {
+      // The token simply expires.
     }
   }
 

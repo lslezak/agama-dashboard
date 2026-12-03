@@ -115,17 +115,22 @@ describe("ProbeScheduler (§7.2.1)", () => {
     scheduler.stop();
   });
 
-  it("shares a running probe between concurrent requests (Retry)", async () => {
+  it("queues one more probe for requests during a running probe (Retry)", async () => {
     const { probe, pending } = controlledProbe();
     const { instances, scheduler, connections } = setup(probe);
     const { id } = instances.getState().add("https://agama.local");
     const first = scheduler.probe(id);
     const second = scheduler.probe(id);
-    expect(first).toBe(second);
+    const third = scheduler.probe(id);
+    expect(second).toBe(third);
     await settle();
     expect(probe).toHaveBeenCalledTimes(1);
-    pending[0]?.resolve({ state: "corsNotEnabled", certTrusted: true });
+    pending[0]?.resolve({ state: "needsLogin", certTrusted: true });
     await first;
+    await settle();
+    expect(probe).toHaveBeenCalledTimes(2);
+    pending[1]?.resolve({ state: "corsNotEnabled", certTrusted: true });
+    await second;
     expect(connections.getState().connections[id]).toMatchObject({
       state: "corsNotEnabled",
       checking: false,

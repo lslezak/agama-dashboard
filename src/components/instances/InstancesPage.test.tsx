@@ -55,7 +55,10 @@ describe("Instances page", () => {
 
     await user.clear(field);
     await user.type(field, "agama.local{Enter}");
-    // The probe succeeds, so the connection step advances to the summary by itself.
+    // The probe succeeds, so the connection step advances to the login step by itself.
+    const later = await within(wizard).findByRole("button", { name: "Log in later" });
+    expect(within(wizard).getByLabelText(/Root password/)).toHaveAttribute("type", "password");
+    await user.click(later);
     expect(await within(wizard).findByRole("button", { name: "Finish" })).toBeInTheDocument();
     expect(within(wizard).getByText("Login required")).toBeInTheDocument();
     expect(services.instances.getState().instances.map((i) => i.addedUrl)).toEqual([
@@ -87,7 +90,7 @@ describe("Instances page", () => {
 
     results["https://agama.local"] = "needsLogin";
     await user.click(within(wizard).getByRole("button", { name: "Retry" }));
-    expect(await within(wizard).findByRole("button", { name: "Finish" })).toBeInTheDocument();
+    expect(await within(wizard).findByRole("button", { name: "Log in later" })).toBeInTheDocument();
   });
 
   it("shows the boot parameter for corsNotEnabled, and keeps the instance when closed early", async () => {

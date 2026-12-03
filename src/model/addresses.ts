@@ -139,3 +139,66 @@ export function suggestNextUrl(instances: readonly SuggestionInput[]): string {
     if (!used.has(host)) return `https://${host}`;
   }
 }
+
+// ---------------------------------------------------------------- address resolution (§7.2.4)
+
+function ipv4ToNumber(ip: string): number {
+  return ip.split(".").reduce((acc, octet) => acc * 256 + Number(octet), 0);
+}
+
+function isLinkLocal(ip: string): boolean {
+  return ip.startsWith("169.254.") || /^fe[89ab][0-9a-f]:/i.test(ip);
+}
+
+/** The port of an address URL, or "" for the default 443. */
+function portOf(url: string): string {
+  return new URL(url).port;
+}
+
+function withPort(host: string, port: string): string {
+  return `https://${host}${port ? `:${port}` : ""}`;
+}
+
+/** `https://<hostname>.local`, with the port of `addedUrl` (Agama serves every address on one port). */
+export function mdnsUrl(hostname: string, addedUrl: string): string {
+  return withPort(`${hostname.toLowerCase()}.local`, portOf(addedUrl));
+}
+
+export interface NicAddresses {
+  /** e.g. "192.168.1.113/24" or "fd00::1/64" */
+  addresses: string[];
+}
+
+/**
+ * The IP addresses of the given (non-loopback) NICs as base URLs, in preference order: IPv4 in the
+ * same subnet as the address the user added (if it was an IPv4 address), other IPv4, then global
+ * or ULA IPv6. Link-local addresses are excluded. The port of `addedUrl` is kept.
+ */
+export function ipCandidates(nics: readonly NicAddresses[], addedUrl: string): string[] {
+  const port = portOf(addedUrl);
+  const addedHost = hostOf(addedUrl);
+  const ipv4: { ip: string; prefix: number }[] = [];
+  const ipv6: string[] = [];
+  for (const nic of nics) {
+    for (const cidr of nic.addresses) {
+      const [ip = "", prefix = ""] = cidr.split("/");
+      if (ip === "" || isLinkLocal(ip)) continue;
+      if (IPV4.test(ip)) ipv4.push({ ip, prefix: prefix === "" ? 32 : Number(prefix) });
+      else if (ip.includes(":")) ipv6.push(ip.toLowerCase());
+    }
+  }
+  const sameSubnet = ({ ip, prefix }: { ip: string; prefix: number }) => {
+    if (!IPV4.test(addedHost) || prefix <= 0 || prefix > 32) return false;
+    const mask = prefix === 32 ? 0xffffffff : ~(0xffffffff >>> prefix) >>> 0;
+    return (ipv4ToNumber(ip) & mask) >>> 0 === (ipv4ToNumber(addedHost) & mask) >>> 0;
+  };
+  const ordered = [...ipv4.filter(sameSubnet), ...ipv4.filter((a) => !sameSubnet(a))].map(
+    (a) => a.ip,
+  );
+  const urls = [
+    ...ordered.map((ip) => withPort(ip, port)),
+    ...ipv6.map((ip) => withPort(`[${ip}]`, port)),
+  ];
+  // Normalise (IPv6 compression) and drop duplicates.
+  return [...new Set(urls.map((url) => new URL(url).origin))];
+}

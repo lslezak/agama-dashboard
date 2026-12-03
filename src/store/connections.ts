@@ -8,6 +8,8 @@ export interface Connection {
   checking: boolean;
   /** When the last probe finished (ms since the epoch) */
   checkedAt?: number;
+  /** An IP address that answers but whose certificate is not trusted yet (§7.2.4) */
+  ipHint?: string | undefined;
 }
 
 export interface ConnectionsState {

@@ -1,46 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { addInstance, addWithoutLogin, ORIGIN, recorded, stubBrowserApis } from "./helpers.ts";
 import { control, MOCKS } from "./mocks.ts";
 
 /** E2E 1–4 of SPECIFICATION.md §13.2, plus the registry actions of §7.1.5. */
 
-const ORIGIN = "http://localhost:4173";
-
-/**
- * Records clipboard writes and `window.open` calls. Reading the real clipboard needs permissions
- * that Firefox does not offer in Playwright, and a certificate-warning tab cannot be inspected.
- */
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    const record = window as unknown as { __clipboard: string[]; __opened: unknown[][] };
-    record.__clipboard = [];
-    record.__opened = [];
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: (text: string) => {
-          record.__clipboard.push(text);
-          return Promise.resolve();
-        },
-      },
-    });
-    window.open = (...args: unknown[]) => {
-      record.__opened.push(args);
-      return null;
-    };
-  });
-});
-
-const recorded = (page: Page, key: "__clipboard" | "__opened") =>
-  page.evaluate((key) => (window as unknown as Record<string, unknown[]>)[key], key);
-
-/** Opens the Add wizard, enters the address and goes to the connection step. */
-async function addInstance(page: Page, address?: string) {
-  await page.getByRole("button", { name: "Add instance" }).click();
-  const wizard = page.getByRole("dialog", { name: "Add instance" });
-  if (address !== undefined) await wizard.getByRole("textbox", { name: "Address" }).fill(address);
-  await wizard.getByRole("button", { name: "Next" }).click();
-  return wizard;
-}
+stubBrowserApis();
 
 test("1. the empty state shows the CORS note with this origin, and copy works", async ({
   page,
@@ -108,8 +72,10 @@ test("3. the wizard advances by itself once the instance is reachable", async ({
     await expect(wizard.getByText("Certificate not trusted or offline")).toBeVisible();
     // Like accepting the certificate in the other tab: the next 2 s re-probe succeeds.
     await control(request, MOCKS.current, "mode", { mode: "normal" });
-    await expect(wizard.getByText("Login required")).toBeVisible({ timeout: 10_000 });
-    await expect(wizard.getByRole("button", { name: "Finish" })).toBeVisible();
+    await expect(wizard.getByRole("button", { name: "Log in later" })).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(wizard.getByLabel("Root password")).toBeVisible();
   } finally {
     await control(request, MOCKS.current, "mode", { mode: "normal" });
   }
@@ -132,8 +98,11 @@ test("4. CORS disabled on the instance → corsNotEnabled", async ({ page }) => 
 test("a reachable instance needs login, and the registry survives a reload", async ({ page }) => {
   await page.goto("./");
   const wizard = await addInstance(page, "localhost:9443");
+  await wizard.getByRole("button", { name: "Log in later" }).click();
   await expect(wizard.getByText("Login required")).toBeVisible();
-  await expect(wizard.getByText(MOCKS.current)).toBeVisible();
+  await expect(wizard.getByRole("listitem").filter({ hasText: "localhost:9443" })).toContainText(
+    "active",
+  );
   await wizard.getByRole("button", { name: "Finish" }).click();
   await expect(wizard).toBeHidden();
 
@@ -145,9 +114,8 @@ test("a reachable instance needs login, and the registry survives a reload", asy
 
 test("rename, edit the address and remove", async ({ page }) => {
   await page.goto("./");
-  let wizard = await addInstance(page, MOCKS.current);
-  await wizard.getByRole("button", { name: "Finish" }).click();
-  wizard = await addInstance(page, MOCKS.noCors);
+  await addWithoutLogin(page, MOCKS.current);
+  const wizard = await addInstance(page, MOCKS.noCors);
   await wizard.getByRole("button", { name: "Close", exact: true }).click();
 
   // Rename
