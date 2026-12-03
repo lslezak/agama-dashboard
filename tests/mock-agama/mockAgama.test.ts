@@ -288,11 +288,13 @@ describe("event WebSocket", () => {
   });
 
   it("keeps a socket open after its token expires (checked only at the handshake)", async () => {
-    await startMock({ tokenTtlSeconds: 1 });
+    // `exp` is in whole seconds (like Agama), so a 1 s token may expire at once: 2 s leave at
+    // least 1 s for the handshake.
+    await startMock({ tokenTtlSeconds: 2 });
     const token = await login();
     const stream = openEvents(`?token=${token}`);
     await stream.opened;
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await waitFor(async () => (await api("/api/status", token)).status === 401, 3000);
     mock.setState({ status: { stage: "installing" } });
     await waitFor(() => stream.events.length > 0);
     expect(stream.events).toContainEqual({ type: "StageChanged", stage: "installing" });
