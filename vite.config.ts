@@ -55,6 +55,11 @@ export default defineConfig({
   base: "./",
   plugins: [react(), cspPlugin()],
   resolve: { alias: monacoAliases },
+  // The dev server's dependency scan crawls every HTML file under the root by default. A local
+  // agama/ reference checkout (see .gitignore) has its own HTML files and node_modules: the
+  // scan would pre-bundle its react-dom next to our react, and the page stays blank (two Reacts).
+  optimizeDeps: { entries: ["index.html"] },
+  server: { watch: { ignored: ["**/agama/**"] } },
   build: {
     // Inline assets would need a looser CSP (data: in font-src); keep everything as files.
     assetsInlineLimit: 0,
