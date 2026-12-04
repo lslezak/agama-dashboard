@@ -155,7 +155,9 @@ function Overview({ instance }: { instance: Instance }) {
       </DescriptionListGroup>
       <DescriptionListGroup>
         <DescriptionListTerm>{t("Pending questions")}</DescriptionListTerm>
-        <DescriptionListDescription>{questions ?? DASH}</DescriptionListDescription>
+        <DescriptionListDescription>
+          {questions === undefined ? DASH : questions === 0 ? t("None") : questions}
+        </DescriptionListDescription>
       </DescriptionListGroup>
     </DescriptionList>
   );

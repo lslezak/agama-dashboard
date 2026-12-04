@@ -108,6 +108,66 @@ describe("Instances page (§8.2)", () => {
     expect(within(popover).getByText("No product selected")).toBeInTheDocument();
   });
 
+  it("resets the configuration after a confirmation (§7.8.6)", async () => {
+    const user = userEvent.setup();
+    const C = "https://agama-2.local";
+    fake.add(A, { config: { product: { id: "Tumbleweed" }, root: { password: "secret" } } });
+    fake.add(C, { status: { stage: "installing", tasks: [], progresses: [] } });
+    await renderApp([A, C]);
+    const resetItem = () => screen.getByRole("menuitem", { name: "Reset configuration…" });
+
+    // Not while installing: the same guard as loading.
+    const busyRow = screen.getByRole("row", { name: /agama-2\.local/ });
+    await user.click(within(busyRow).getByRole("button", { name: "Kebab toggle" }));
+    expect(resetItem()).toHaveAttribute("aria-disabled", "true");
+    await user.keyboard("{Escape}");
+
+    // Cancel changes nothing.
+    const row = screen.getByRole("row", { name: /^agama\.local/ });
+    await user.click(within(row).getByRole("button", { name: "Kebab toggle" }));
+    await user.click(resetItem());
+    let dialog = screen.getByRole("dialog", { name: /Reset the configuration of agama\.local\?$/ });
+    expect(dialog).toHaveTextContent(/including the selected product/);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(dialog).not.toBeInTheDocument();
+    expect(fake.get(A).requests).not.toContain("PUT /api/config");
+
+    // Reset loads an empty profile, replacing the configuration.
+    await user.click(within(row).getByRole("button", { name: "Kebab toggle" }));
+    await user.click(resetItem());
+    dialog = screen.getByRole("dialog", { name: /Reset the configuration of agama\.local\?$/ });
+    await user.click(within(dialog).getByRole("button", { name: "Reset" }));
+    expect(
+      await screen.findByText("The configuration of agama.local was reset"),
+    ).toBeInTheDocument();
+    expect(dialog).not.toBeInTheDocument();
+    expect(fake.get(A).requests).toContain("PUT /api/config");
+    expect(fake.get(A).config).toEqual({});
+  });
+
+  it("shows None for no issues and no pending questions, like the Issues value", async () => {
+    const user = userEvent.setup();
+    fake.add(A);
+    await renderApp([A]);
+
+    await user.click(screen.getByRole("button", { name: "agama.local" }));
+    const value = (term: string) =>
+      screen
+        .getByText(term, { selector: "dt *" })
+        .closest(".pf-v6-c-description-list__group")
+        ?.querySelector("dd")?.textContent;
+    await waitFor(() => expect(value("Pending questions")).toBe("None"));
+    expect(value("Issues")).toBe("None");
+
+    // An answered question does not count.
+    fake.get(A).questions = [
+      { id: 1, text: "Unlock the disk?" },
+      { id: 2, text: "Trust the key?", answer: { action: "yes" } },
+    ];
+    for (const socket of fake.openSockets(A)) socket.emit({ type: "QuestionAdded", id: 1 });
+    await waitFor(() => expect(value("Pending questions")).toBe("1"));
+  });
+
   it("shows the configuration read-only, follows ConfigChanged and saves it as a profile", async () => {
     const user = userEvent.setup();
     fake.add(A, { config: { product: { id: "Tumbleweed" } } });

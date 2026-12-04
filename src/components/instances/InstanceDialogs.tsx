@@ -16,6 +16,7 @@ import { useState, type FormEvent } from "react";
 import { addressLabel, normalizeAddress } from "../../model/addresses";
 import { displayName, isRegistered, type Instance } from "../../model/instance";
 import { useServices } from "../../services";
+import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
 
 /**
@@ -209,6 +210,75 @@ export function RemoveDialog({
           {t("Remove")}
         </Button>
         <Button variant="link" onClick={() => onClose(false)}>
+          {t("Cancel")}
+        </Button>
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+/**
+ * "Reset configuration…" (SPECIFICATION.md §7.8.6): after the confirmation, an empty profile
+ * replaces the configuration (`PUT /api/config {}`), like loading `{}` with Replace. A toast reports
+ * the outcome.
+ */
+export function ResetConfigDialog({
+  instance,
+  onClose,
+}: {
+  instance: Instance;
+  onClose: () => void;
+}) {
+  const { manager, notifications } = useServices();
+  const [running, setRunning] = useState(false);
+  const name = displayName(instance);
+  const reset = async () => {
+    setRunning(true);
+    const { notify } = notifications.getState();
+    try {
+      const api = manager.api(instance.id);
+      if (!api) throw new Error(t("Not connected"));
+      await api.loadConfig({}, "replace");
+      notify({ variant: "success", title: t("The configuration of %s was reset", name) });
+    } catch (error) {
+      notify({
+        variant: "danger",
+        title: t("Resetting the configuration of %s failed", name),
+        detail: errorMessage(error),
+      });
+    }
+    onClose();
+  };
+  return (
+    <Modal
+      variant="small"
+      isOpen
+      onClose={onClose}
+      aria-labelledby="reset-config-title"
+      aria-describedby="reset-config-body"
+    >
+      <ModalHeader
+        title={t("Reset the configuration of %s?", name)}
+        titleIconVariant="warning"
+        labelId="reset-config-title"
+      />
+      <ModalBody id="reset-config-body">
+        <Content component="p">
+          {t(
+            "An empty profile replaces the configuration: every setting made so far is removed, including the selected product. To keep it, use “Save as profile” on the Configuration tab of the details first.",
+          )}
+        </Content>
+      </ModalBody>
+      <ModalFooter>
+        <Button
+          variant="danger"
+          onClick={() => void reset()}
+          isDisabled={running}
+          isLoading={running}
+        >
+          {t("Reset")}
+        </Button>
+        <Button variant="link" onClick={onClose}>
           {t("Cancel")}
         </Button>
       </ModalFooter>

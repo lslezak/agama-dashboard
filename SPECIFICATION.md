@@ -1117,6 +1117,18 @@ itself.
 
 If the dialog is closed while loading runs, loading continues and a toast reports the outcome.
 
+#### 7.8.6 Resetting the configuration
+
+**Reset configuration…** in the row menu, below Load profile…, loads an empty profile with
+Replace: `PUT /api/config {}`. Every setting is removed, including the selected product, so the
+instance usually becomes Not configured.
+
+* It has the same guard as loading (§7.8.5), with the reason as the tooltip of the disabled action.
+* A confirmation comes first: "Reset the configuration of <instance>?", with what is lost and a
+  hint to keep it with "Save as profile" (Configuration tab of the details). **Reset** (danger)
+  and **Cancel**.
+* A toast reports the outcome: "The configuration of … was reset", or the error.
+
 ### 7.9 Automatic discovery (later iteration, requires A3)
 
 **Not part of the first iteration** (§1.3, §16). The design below is kept for when Agama provides
@@ -1225,8 +1237,9 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 │☐ │ lab-node-2 🖥             │ ▓▓▓▓▓░░ 63 % Installing software │ Model    …                │ ⋮ │
 │☐ │ agama-3.local 🖥          │ ⚠ Certificate not trusted or offline  [Open to accept] [Retry] │
 └──┴──────────────────────────┴────────────────────┴────────────────────────────────────────┴───┘
-   Row actions (kebab): Open UI ▸ new tab | Log in / Log out | Load profile… | Install |
-                        Reboot/Power off | Refresh | Details | Rename | Remove
+   Row actions (kebab): Open UI ▸ new tab | Log in / Log out | Load profile… |
+                        Reset configuration… | Install | Reboot/Power off | Refresh | Details |
+                        Rename | Remove
 ```
 
 * Selecting a row opens the **details drawer** with these tabs: Overview (addresses, status, issues,
@@ -1607,6 +1620,7 @@ Where each user-facing feature and constraint is specified.
 | User-configurable profile name | §6, §7.8.2 |
 | Delete profile | §7.8.1 |
 | Load profile into instance (manual or drag & drop) | §7.8.5 |
+| Reset the configuration of an instance (empty profile, with confirmation) | §7.8.6 |
 | Tweak profile before loading (optional edit, no templating) | §7.8.4, §7.8.5 |
 | Passwords never logged or displayed | §9.2 |
 | No data sent outside dashboard and instances | §9.1 |

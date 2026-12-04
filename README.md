@@ -69,8 +69,11 @@ result), **Edit before loading…** opens the Load dialog at its editing step. D
 the selected rows, the profile goes to all of them through the Load dialog. You can also use
 **Load into…** on the Profiles page, or **Load profile…** in the toolbar or in a row's menu. The
 Load dialog shows the profile, lets you edit a temporary copy before loading, and asks whether to
-**merge** it into the current configuration (the default) or **replace** the configuration. Loading is refused while an installation is running or
-after it has finished.
+**merge** it into the current configuration (the default) or **replace** the configuration.
+Loading is refused while an installation is running or after it has finished.
+
+**Reset configuration…** in a row's menu loads an empty profile, which removes every setting
+(including the selected product), after a confirmation.
 
 ### Installing
 

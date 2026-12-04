@@ -69,7 +69,12 @@ import {
 import { t } from "../../utils/i18n";
 import { FinishDialog, finishInstances } from "./FinishDialog";
 import { InstallDialog } from "./InstallDialog";
-import { EditAddressDialog, RemoveDialog, RenameDialog } from "./InstanceDialogs";
+import {
+  EditAddressDialog,
+  RemoveDialog,
+  RenameDialog,
+  ResetConfigDialog,
+} from "./InstanceDialogs";
 import { AddressList, InstanceDetails, IpHint } from "./InstanceDetails";
 import { InstanceStatusCell, STALE_STYLE, useDownloadLogs, useOpenUi } from "./InstanceStatusCell";
 import { LoadProfileDialog, loadInto } from "../profiles/LoadProfileDialog";
@@ -89,6 +94,7 @@ type Dialog =
   | { kind: "rename"; instance: Instance }
   | { kind: "editAddress"; instance: Instance }
   | { kind: "remove"; targets: Instance[] }
+  | { kind: "resetConfig"; instance: Instance }
   | { kind: "login"; targets: Instance[] }
   | { kind: "load"; targets: Instance[]; profileId?: string; edit?: boolean }
   /** A profile dropped onto a row that is not selected, at the drop point (§7.8.5) */
@@ -272,6 +278,13 @@ function InstanceRow(props: RowProps) {
       isAriaDisabled: blocker !== undefined,
       ...(blocker === undefined ? {} : { tooltipProps: { content: blocker } }),
       onClick: () => onDialog({ kind: "load", targets: [instance] }),
+    },
+    {
+      // The same guard as loading: it loads an empty profile (§7.8.6).
+      title: t("Reset configuration…"),
+      isAriaDisabled: blocker !== undefined,
+      ...(blocker === undefined ? {} : { tooltipProps: { content: blocker } }),
+      onClick: () => onDialog({ kind: "resetConfig", instance }),
     },
     {
       title: t("Install…"),
@@ -677,6 +690,9 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           }}
           onClose={closeDialog}
         />
+      )}
+      {dialog?.kind === "resetConfig" && (
+        <ResetConfigDialog instance={dialog.instance} onClose={closeDialog} />
       )}
       {dialog?.kind === "remove" && (
         <RemoveDialog

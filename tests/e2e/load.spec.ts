@@ -110,4 +110,22 @@ test("10. load a profile: edited JSON merged, Jsonnet error shown", async ({ pag
   await dialog.getByRole("button", { name: "Back" }).click();
   await expect(dialog.getByLabel("Profile")).toHaveValue("p1");
   await expect(dialog.getByRole("checkbox")).toBeChecked();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+
+  // "Reset configuration…" (§7.8.6): confirmed, an empty profile replaces the configuration.
+  await row.getByRole("button", { name: "Kebab toggle" }).click();
+  await page.getByRole("menuitem", { name: "Reset configuration…" }).click();
+  const reset = page.getByRole("dialog", { name: /Reset the configuration of .*\?$/ });
+  const [put] = await Promise.all([
+    page.waitForRequest((r) => r.method() === "PUT" && r.url().endsWith("/api/config")),
+    reset.getByRole("button", { name: "Reset" }).click(),
+  ]);
+  expect(put.postDataJSON()).toEqual({});
+  await expect(reset).toBeHidden();
+  await expect(page.getByText(/The configuration of .* was reset/)).toBeVisible();
+  const after = (await (await request.get(`${MOCKS.current}/__control/state`)).json()) as {
+    config: unknown;
+  };
+  expect(after.config).toEqual({});
 });
