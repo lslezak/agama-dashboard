@@ -5,7 +5,9 @@ test.describe("app shell", () => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(`pageerror: ${error.message}`));
     page.on("console", (message) => {
-      if (message.type() === "error") problems.push(`console: ${message.text()}`);
+      // Looking for the discovery server, which does not run at its default address here (§7.9)
+      const discovery = /localhost:9580\b/.test(`${message.location().url} ${message.text()}`);
+      if (message.type() === "error" && !discovery) problems.push(`console: ${message.text()}`);
     });
     page.on("response", (response) => {
       if (response.status() >= 400) problems.push(`HTTP ${response.status()}: ${response.url()}`);
@@ -20,7 +22,9 @@ test.describe("app shell", () => {
       .locator('meta[http-equiv="Content-Security-Policy"]')
       .getAttribute("content");
     expect(csp).toContain("script-src 'self'");
-    expect(csp).toContain("connect-src 'self' https: wss:");
+    expect(csp).toContain(
+      "connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*",
+    );
     expect(csp).not.toContain("frame-ancestors");
     await expect(page.locator('link[rel="icon"]')).toHaveAttribute("href", "./favicon.svg");
 
@@ -35,7 +39,7 @@ test.describe("app shell", () => {
       page.getByRole("heading", { level: 1, name: "Installation profiles" }),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     await expect(page).toHaveURL(/#\/settings$/);
 
     // A reload keeps the route (no server-side rewrites needed).
@@ -47,11 +51,12 @@ test.describe("app shell", () => {
     const foreign: string[] = [];
     page.on("request", (request) => {
       const url = new URL(request.url());
-      if (url.host !== "localhost:4173") foreign.push(request.url());
+      // The dashboard itself, and the discovery server at its default address (§7.9, §9.1)
+      if (!["localhost:4173", "localhost:9580"].includes(url.host)) foreign.push(request.url());
     });
     await page.goto("./");
     await page.getByRole("link", { name: "Profiles" }).click();
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
     expect(foreign).toEqual([]);
   });
 });

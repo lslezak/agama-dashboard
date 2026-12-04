@@ -1,5 +1,6 @@
 /** Settings (SPECIFICATION.md §6, §7.10), persisted in localStorage. */
 import { createStore, type StoreApi } from "zustand/vanilla";
+import { DEFAULT_DISCOVERY_ADDRESS, normalizeDiscoveryAddress } from "../model/discovery";
 import { readStored, storageKey } from "./persistence";
 
 export const SETTINGS_KEY = storageKey("settings");
@@ -23,6 +24,10 @@ export interface Settings {
   colorScheme: ColorScheme;
   /** Standard or high contrast, or the OS preference (default "system", §8.1) */
   contrast: Contrast;
+  /** Look for the discovery server and list the instances it finds (default true, §7.9) */
+  discovery: boolean;
+  /** The discovery server, `http://localhost:<port>` or `http://127.0.0.1:<port>` (§7.9) */
+  discoveryAddress: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -32,6 +37,8 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmBulkActions: true,
   colorScheme: "system",
   contrast: "system",
+  discovery: true,
+  discoveryAddress: DEFAULT_DISCOVERY_ADDRESS,
 };
 
 export interface SettingsState {
@@ -44,7 +51,7 @@ export function loadSettings(stored: unknown): Settings {
   const settings = { ...DEFAULT_SETTINGS };
   if (typeof stored !== "object" || stored === null) return settings;
   const s = stored as Record<string, unknown>;
-  for (const key of ["autoLogin", "preferIpAddress", "confirmBulkActions"] as const) {
+  for (const key of ["autoLogin", "preferIpAddress", "confirmBulkActions", "discovery"] as const) {
     if (typeof s[key] === "boolean") settings[key] = s[key];
   }
   if (s["rememberSessions"] === "tab" || s["rememberSessions"] === "browser") {
@@ -54,6 +61,10 @@ export function loadSettings(stored: unknown): Settings {
   if (colorScheme) settings.colorScheme = colorScheme;
   const contrast = CONTRASTS.find((value) => value === s["contrast"]);
   if (contrast) settings.contrast = contrast;
+  if (typeof s["discoveryAddress"] === "string") {
+    const address = normalizeDiscoveryAddress(s["discoveryAddress"]);
+    if (address.ok) settings.discoveryAddress = address.url;
+  }
   return settings;
 }
 

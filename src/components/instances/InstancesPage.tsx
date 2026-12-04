@@ -18,6 +18,7 @@ import { t } from "../../utils/i18n";
 import { useLocalNetworkPermission } from "../../utils/useLocalNetworkPermission";
 import { CorsNote } from "../common/CorsNote";
 import { AddInstanceWizard } from "./AddInstanceWizard";
+import { ScanButton } from "./Discovery";
 import { InstanceTable } from "./InstanceTable";
 
 /** Blocking banner when the browser denies local-network access (SPECIFICATION.md §4.1). */
@@ -93,8 +94,9 @@ export function InstancesPage() {
             <EmptyStateFooter>
               <EmptyStateActions>
                 <Button icon={<PlusCircleIcon />} onClick={openWizard}>
-                  {t("Add instance")}
+                  {t("Add")}
                 </Button>
+                <ScanButton />
               </EmptyStateActions>
             </EmptyStateFooter>
           </EmptyState>

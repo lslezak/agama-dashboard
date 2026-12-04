@@ -7,8 +7,8 @@ export interface InstanceAddress {
   /** Normalised base URL, e.g. "https://192.168.1.113", "https://[fd00::1]", "https://agama.local" */
   url: string;
   kind: AddressKind;
-  /** "discovery" is added together with §7.9 */
-  source: "user" | "system-info";
+  /** "discovery": reported by the discovery server when the instance was added from it (§7.9) */
+  source: "user" | "system-info" | "discovery";
   /** Result of the last probe: false when the opaque probe failed (§7.2.3) */
   certTrusted?: boolean;
   lastOkAt?: string;
@@ -89,11 +89,21 @@ export function isReachableWithCors(state: ConnectionState): boolean {
   ].includes(state);
 }
 
-export function createInstance(url: string, id: string, now: Date): Instance {
+/**
+ * A new instance for the address the user entered, or for the addresses the discovery server
+ * reported (§7.9): the first of them becomes the active one.
+ */
+export function createInstance(
+  urls: string | readonly [string, ...string[]],
+  id: string,
+  now: Date,
+): Instance {
+  const [url, ...more] = typeof urls === "string" ? [urls] : urls;
+  const source = typeof urls === "string" ? "user" : "discovery";
   return {
     id,
     addedUrl: url,
-    addresses: [{ url, kind: hostKind(hostOf(url)), source: "user" }],
+    addresses: [url, ...more].map((u) => ({ url: u, kind: hostKind(hostOf(u)), source })),
     activeAddress: url,
     addedAt: now.toISOString(),
   };
@@ -105,26 +115,65 @@ export function displayName(instance: Instance): string {
 }
 
 /**
- * The instance filter (§8.2): case-insensitive substring match on the label, the last known host
- * name and every known address. An empty query matches everything.
+ * The addresses shown for an instance (§7.2.4, §7.9.2): `.local` names only while the discovery
+ * server announces them for it (`names`, from `currentNames`), because they are not stable; the
+ * names it announces that are not stored are added. Without discovery no `.local` name is shown.
+ * If nothing is left, the active address, so the instance still shows how it is reached.
+ * The active address comes first, then the others sorted alphabetically by their label, with
+ * numbers in natural order (`192.168.1.50` before `192.168.1.104`).
  */
-export function matchesFilter(instance: Instance, query: string): boolean {
+export function shownAddresses(
+  instance: Instance,
+  names: readonly string[] = [],
+): InstanceAddress[] {
+  const shown = instance.addresses
+    .filter((address) => address.kind !== "mdns" || names.includes(address.url))
+    .map((address): InstanceAddress => {
+      if (address.kind !== "mdns") return address;
+      // Shown because it is discovered now, whoever stored it.
+      const current: InstanceAddress = { ...address, source: "discovery" };
+      delete current.stale;
+      return current;
+    });
+  for (const url of names) {
+    if (!shown.some((a) => a.url === url)) shown.push({ url, kind: "mdns", source: "discovery" });
+  }
+  if (shown.length === 0) return instance.addresses.filter((a) => a.url === instance.activeAddress);
+  const active = (a: InstanceAddress) => (a.url === instance.activeAddress ? 0 : 1);
+  return shown.sort(
+    (a, b) =>
+      active(a) - active(b) || ADDRESS_ORDER.compare(addressLabel(a.url), addressLabel(b.url)),
+  );
+}
+
+/** Alphabetical, with numbers in natural order, the same in every locale */
+const ADDRESS_ORDER = new Intl.Collator("en", { numeric: true });
+
+/**
+ * The instance filter (§8.2): case-insensitive substring match on the label, the last known host
+ * name and every shown address (see {@link shownAddresses}). An empty query matches everything.
+ */
+export function matchesFilter(
+  instance: Instance,
+  query: string,
+  names: readonly string[] = [],
+): boolean {
   const needle = query.trim().toLocaleLowerCase();
   if (!needle) return true;
   return [
     instance.label,
     instance.lastKnown?.hostname,
-    ...instance.addresses.map((a) => addressLabel(a.url)),
+    ...shownAddresses(instance, names).map((a) => addressLabel(a.url)),
   ].some((text) => text?.toLocaleLowerCase().includes(needle));
 }
 
 /**
- * The addresses shown in the instance row (§7.2.4): the active one, plus the current mDNS or DNS
- * names and IPv4 addresses. IPv6 addresses (often temporary privacy addresses) and stale ones
- * appear only in the tooltip and the details, unless active.
+ * The addresses shown in the instance row (§7.2.4): of the shown ones, the active one, plus the
+ * current names and IPv4 addresses. IPv6 addresses (often temporary privacy addresses) and stale
+ * ones appear only in the tooltip and the details, unless active.
  */
-export function rowAddresses(instance: Instance): InstanceAddress[] {
-  return instance.addresses.filter(
+export function rowAddresses(instance: Instance, names: readonly string[] = []): InstanceAddress[] {
+  return shownAddresses(instance, names).filter(
     (address) =>
       address.url === instance.activeAddress || (!address.stale && address.kind !== "ipv6"),
   );
@@ -156,7 +205,7 @@ function isAddress(value: unknown): value is InstanceAddress {
   return (
     isString(a["url"]) &&
     ["mdns", "dns", "ipv4", "ipv6"].includes(a["kind"] as string) &&
-    ["user", "system-info"].includes(a["source"] as string) &&
+    ["user", "system-info", "discovery"].includes(a["source"] as string) &&
     optional(a["certTrusted"], (v) => typeof v === "boolean") &&
     optional(a["lastOkAt"], isString) &&
     optional(a["stale"], (v) => typeof v === "boolean")

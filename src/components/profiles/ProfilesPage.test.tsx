@@ -44,6 +44,7 @@ let downloads: { name: string; text: string }[];
 
 function renderApp(path = "/profiles", fake = new FakeAgama()) {
   services = createServices({
+    discovery: null,
     storage: localStorage,
     sessionStorage: null,
     fetch: fake.fetch,

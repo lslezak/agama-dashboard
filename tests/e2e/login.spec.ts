@@ -97,7 +97,7 @@ test("6. automatic login with a known password across three instances", async ({
   }
   await expect(page.getByText("Login required")).toHaveCount(3);
 
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Add password" }).click();
   const dialog = page.getByRole("dialog", { name: "Add password" });
   await dialog.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
@@ -107,7 +107,7 @@ test("6. automatic login with a known password across three instances", async ({
   await expect(page.getByText("Lab default")).toBeVisible();
   expect(await page.content()).not.toContain(`value="${PASSWORD}"`);
 
-  await page.getByRole("link", { name: "Instances" }).click();
+  await page.getByRole("link", { name: "Instances", exact: true }).click();
   await expect(rowWith(page, "9443").getByText("Not configured (2 issues)")).toBeVisible();
   await expect(rowWith(page, "9447").getByText("Not configured (1 issues)")).toBeVisible();
   await expect(rowWith(page, "9448").getByText("Ready to install")).toBeVisible();

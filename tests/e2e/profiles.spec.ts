@@ -149,8 +149,9 @@ test("9. profiles: create, edit, rename, upload, delete, export and import, pers
   await table.getByRole("link", { name: "lab.jsonnet" }).click();
   await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
 
-  // Monaco and the schema are bundled: nothing was requested from another host (§4, §9.1).
-  expect([...hosts]).toEqual(["localhost:4173"]);
+  // Monaco and the schema are bundled: nothing was requested from another host (§4, §9.1), except
+  // the discovery server at its default address (§7.9).
+  expect([...hosts].filter((host) => host !== "localhost:9580")).toEqual(["localhost:4173"]);
 });
 
 test("validate a profile on an instance (§7.8.3)", async ({ page, request }) => {

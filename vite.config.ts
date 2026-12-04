@@ -6,7 +6,9 @@ import { fileURLToPath } from "node:url";
 /**
  * Content Security Policy of the built app (SPECIFICATION.md §9.1).
  *
- * `https:`/`wss:` in connect-src are required because instance addresses are user-defined.
+ * `https:`/`wss:` in connect-src are required because instance addresses are user-defined. The
+ * discovery server (§7.9) runs on the operator's computer, over plain HTTP: only `localhost` and
+ * `127.0.0.1` are allowed for it, with any port because its address is configurable.
  * `frame-ancestors` is ignored in a meta tag; it only documents intent (GitHub Pages cannot set
  * headers).
  */
@@ -17,7 +19,7 @@ export const CSP = [
   "img-src 'self' data: https:",
   "font-src 'self'",
   "worker-src 'self' blob:",
-  "connect-src 'self' https: wss:",
+  "connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*",
   "frame-src 'none'",
   "object-src 'none'",
   "base-uri 'self'",

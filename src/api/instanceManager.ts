@@ -9,7 +9,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 import type { StoreApi } from "zustand/vanilla";
-import { hostKind, hostOf, ipCandidates, mdnsUrl } from "../model/addresses";
+import { hostKind, hostOf, ipCandidates } from "../model/addresses";
 import { hostnameOf, toHardwareSummary } from "../model/hardware";
 import type { Instance, InstanceAddress, LastKnown } from "../model/instance";
 import { productName, storageSummary, type StorageSummary } from "../model/installation";
@@ -750,16 +750,17 @@ export class InstanceManager {
   // ------------------------------------------------------------------ addresses (§7.2.4)
 
   /**
-   * Updates the known addresses from the system information: the mDNS name derived from the host
-   * name, and the IP addresses of the NICs. Addresses that disappeared are marked stale. With
-   * `preferIpAddress`, the first IP that answers becomes the active address.
+   * Updates the known addresses from the system information: the IP addresses of the NICs.
+   * Addresses that disappeared are marked stale. No `.local` name is derived from the host name:
+   * the name an instance gets on the network may differ and change while it runs; the current one
+   * comes from the discovery server (§7.9.2). With `preferIpAddress`, the first IP that answers
+   * becomes the active address.
    */
   private async resolveAddresses(id: string, system: SystemInfo): Promise<void> {
     const instance = this.instance(id);
     if (!instance) return;
-    const hostname = hostnameOf(system);
     const ips = ipCandidates(toHardwareSummary(system).nics, instance.addedUrl);
-    const derived = [...(hostname ? [mdnsUrl(hostname, instance.addedUrl)] : []), ...ips];
+    const derived = ips;
 
     const addresses: InstanceAddress[] = instance.addresses.map((address) => {
       if (address.source !== "system-info") return address;

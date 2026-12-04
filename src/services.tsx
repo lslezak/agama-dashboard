@@ -6,6 +6,8 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { StoreApi } from "zustand/vanilla";
 import type { QueryClient } from "@tanstack/react-query";
+import { DiscoveryClient, type DiscoveryState, type DiscoveryTransport } from "./api/discovery";
+import { autoAddDiscovered } from "./api/discoveryAutoAdd";
 import type { WebSocketFactory } from "./api/eventStream";
 import { InstanceManager } from "./api/instanceManager";
 import { queryLocalNetworkPermission, watchLocalNetworkPermission } from "./api/localNetwork";
@@ -59,6 +61,8 @@ export interface Services {
   queryClient: QueryClient;
   manager: InstanceManager;
   scheduler: ProbeScheduler;
+  /** The discovery server's instances (§7.9) */
+  discovery: DiscoveryClient;
   /** Starts persistence and probing; returns a function that stops them. */
   start: () => () => void;
   /** "Reset dashboard" (§7.10): stops everything, clears all stored data and reloads. */
@@ -77,6 +81,11 @@ export interface ServicesOptions {
   queryClient?: QueryClient;
   /** Window for `storage`, `pagehide` and `visibilitychange` events */
   window?: Window;
+  /**
+   * How the discovery server is reached (§7.9); the browser's fetch and WebSocket by default.
+   * `null`: never (tests), so a server running on the developer's machine cannot interfere.
+   */
+  discovery?: DiscoveryTransport | null;
 }
 
 export function createServices(options: ServicesOptions = {}): Services {
@@ -115,6 +124,14 @@ export function createServices(options: ServicesOptions = {}): Services {
     document: win.document,
   });
   manager.attach(scheduler);
+  const discovery = new DiscoveryClient({
+    settings,
+    transport:
+      options.discovery === undefined
+        ? { fetch: (...args) => fetch(...args), createSocket: (url) => new WebSocket(url) }
+        : options.discovery,
+    document: win.document,
+  });
 
   const saveError = (title: string) => (error: unknown) =>
     notifications.getState().notify(
@@ -179,6 +196,10 @@ export function createServices(options: ServicesOptions = {}): Services {
     stops.push(manager.start());
     scheduler.start();
     stops.push(() => scheduler.stop());
+    stops.push(discovery.start());
+    stops.push(
+      autoAddDiscovered({ discovery: discovery.store, instances, settings, notifications }),
+    );
     // When the local-network permission changes (e.g. the user allows it), probe again (§4.1).
     let first = true;
     stops.push(
@@ -214,6 +235,7 @@ export function createServices(options: ServicesOptions = {}): Services {
     queryClient,
     manager,
     scheduler,
+    discovery,
     start,
     reset,
   };
@@ -261,6 +283,10 @@ export function useProfiles<T>(selector: (state: ProfilesState) => T): T {
 
 export function useCredentials<T>(selector: (state: CredentialsState) => T): T {
   return useStore(useServices().credentials, selector);
+}
+
+export function useDiscovery<T>(selector: (state: DiscoveryState) => T): T {
+  return useStore(useServices().discovery.store, selector);
 }
 
 export function useSession(id: string) {

@@ -34,7 +34,7 @@ export const recorded = (page: Page, key: "__clipboard" | "__opened") =>
 
 /** Opens the Add wizard, enters the address and goes to the connection step. */
 export async function addInstance(page: Page, address?: string): Promise<Locator> {
-  await page.getByRole("button", { name: "Add instance" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   const wizard = page.getByRole("dialog", { name: "Add instance" });
   if (address !== undefined) await wizard.getByRole("textbox", { name: "Address" }).fill(address);
   await wizard.getByRole("button", { name: "Next" }).click();

@@ -19,7 +19,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "mock-agama": "node tests/mock-agama/cli.ts"
+    "mock-agama": "node tests/mock-agama/cli.ts",
+    "mock-discovery": "node tests/mock-discovery/cli.ts"
   },
   "dependencies": {
     "@monaco-editor/react": "4.7.0",

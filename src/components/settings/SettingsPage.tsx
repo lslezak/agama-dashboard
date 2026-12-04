@@ -24,6 +24,7 @@ import { exportStoredData } from "../../store/persistence";
 import { downloadJson } from "../../utils/download";
 import { t } from "../../utils/i18n";
 import { CorsBootParameter } from "../common/CorsNote";
+import { DiscoverySettings } from "./DiscoverySettings";
 import { KnownPasswords } from "./KnownPasswords";
 
 function ResetDialog({ onClose }: { onClose: () => void }) {
@@ -56,11 +57,12 @@ export function SettingsPage() {
   const [resetting, setResetting] = useState(false);
   const { hash } = useLocation();
 
-  // "Enter passwords" in the instances banner links here and opens the Add dialog (§7.3.2).
+  // "Enter passwords" in the instances banner links here and opens the Add dialog (§7.3.2). The
+  // The discovery status on the Instances page links to its settings (§7.9).
   const enterPasswords = hash === "#known-passwords";
   useEffect(() => {
-    if (enterPasswords) document.getElementById("known-passwords")?.scrollIntoView();
-  }, [enterPasswords]);
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
 
   const exportAll = () => {
     const date = new Date().toISOString().slice(0, 10);
@@ -156,6 +158,18 @@ export function SettingsPage() {
                     {t("Starting an installation always asks for confirmation.")}
                   </Content>
                 </Form>
+              </CardBody>
+            </Card>
+          </StackItem>
+          <StackItem>
+            <Card id="discovery">
+              <CardTitle>
+                <Title headingLevel="h2" size="lg">
+                  {t("Discovery server")}
+                </Title>
+              </CardTitle>
+              <CardBody>
+                <DiscoverySettings />
               </CardBody>
             </Card>
           </StackItem>

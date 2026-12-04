@@ -25,6 +25,21 @@ describe("instances store", () => {
     expect(s.getState().instances).toEqual([added]);
   });
 
+  it("adds a discovered instance with all its addresses, the first one active (§7.9)", () => {
+    const s = store();
+    const added = s.getState().add(["https://192.168.1.120", "https://agama-2.local"]);
+    expect(added).toMatchObject({
+      addedUrl: "https://192.168.1.120",
+      activeAddress: "https://192.168.1.120",
+      addresses: [
+        { url: "https://192.168.1.120", kind: "ipv4", source: "discovery" },
+        { url: "https://agama-2.local", kind: "mdns", source: "discovery" },
+      ],
+    });
+    // Persisted and loaded again
+    expect(loadInstances(JSON.parse(JSON.stringify([added])))).toEqual([added]);
+  });
+
   it("renames and clears the label", () => {
     const s = store();
     const { id } = s.getState().add("https://192.168.1.10");

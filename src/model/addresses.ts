@@ -146,7 +146,8 @@ function ipv4ToNumber(ip: string): number {
   return ip.split(".").reduce((acc, octet) => acc * 256 + Number(octet), 0);
 }
 
-function isLinkLocal(ip: string): boolean {
+/** `169.254/16` and `fe80::/10` (§7.2.4) */
+export function isLinkLocal(ip: string): boolean {
   return ip.startsWith("169.254.") || /^fe[89ab][0-9a-f]:/i.test(ip);
 }
 
@@ -157,11 +158,6 @@ function portOf(url: string): string {
 
 function withPort(host: string, port: string): string {
   return `https://${host}${port ? `:${port}` : ""}`;
-}
-
-/** `https://<hostname>.local`, with the port of `addedUrl` (Agama serves every address on one port). */
-export function mdnsUrl(hostname: string, addedUrl: string): string {
-  return withPort(`${hostname.toLowerCase()}.local`, portOf(addedUrl));
 }
 
 export interface NicAddresses {

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addInstance, ORIGIN, rowWith, stubBrowserApis } from "./helpers.ts";
-import { control, MOCKS, PASSWORD } from "./mocks.ts";
+import { control, DISCOVERY, discoveryControl, MOCKS, PASSWORD } from "./mocks.ts";
 
 /**
  * Hardening (SPECIFICATION.md §15, M6): E2E 14 (no request leaves the allowed hosts) and the
@@ -22,11 +22,12 @@ const profile = (id: string, name: string, format: string, content: string) => (
 
 test.beforeEach(async ({ request }) => {
   await control(request, MOCKS.third, "reset", { preset: "ready" });
+  await discoveryControl(request, "reset");
 });
 
 /**
- * Walks through the dashboard: the empty instance list, the Add wizard with login, the populated
- * list, every drawer tab, the Load and Install dialogs, the profile list and editor, Settings and
+ * Walks through the dashboard: the empty instance list with the discovery popover, how to start the
+ * discovery server, the Add wizard with login, the populated list, every drawer tab, the Load and Install dialogs, the profile list and editor, Settings and
  * the Appearance popover.
  * `visit` is called on each screen once it has settled.
  */
@@ -42,6 +43,16 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await page.reload();
   await expect(page.getByRole("heading", { name: "No instances yet" })).toBeVisible();
   await visit("instances, empty");
+  // Nothing listens on the default discovery server address: a warning in the masthead, with the
+  // hint how to start it in its popover.
+  await page.getByRole("button", { name: "Discovery server problem" }).click();
+  let discovery = page.getByRole("dialog", { name: /discovery server/i });
+  await expect(discovery.getByRole("textbox", { name: "Command" })).toBeVisible();
+  // The popover fades in; axe would measure the contrast of the half-transparent text.
+  await expect(discovery).toHaveCSS("opacity", "1");
+  await visit("discovery popover, not running");
+  await page.keyboard.press("Escape");
+  await expect(discovery).toBeHidden();
 
   const wizard = await addInstance(page, MOCKS.third);
   const password = wizard.getByLabel("Root password");
@@ -95,9 +106,35 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
   await visit("profile editor");
 
-  await page.getByRole("link", { name: "Settings" }).click();
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Settings" })
+    .click();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard settings" })).toBeVisible();
   await visit("settings");
+
+  // The mock discovery server (§7.9): it finds 9448, added above, and adds 9447, which logs in
+  // with the password known from the wizard.
+  const address = page.getByRole("textbox", { name: "Server address" });
+  await address.fill(DISCOVERY);
+  await address.press("Enter");
+  await expect(page.getByText(/Connected to the discovery server/)).toBeVisible();
+  await visit("settings, discovery server connected");
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Instances" })
+    .click();
+  await expect(rowWith(page, "127.0.0.1:9447")).toContainText("Not configured");
+  await expect(page.getByRole("grid", { name: "Instances" }).getByRole("row")).toHaveCount(3);
+  await visit("instances, discovered");
+  // The status popover of the masthead switch, shown when the switch has the focus
+  await page.getByRole("switch", { name: "Discovery", exact: true }).focus();
+  discovery = page.getByRole("dialog", { name: /discovery server/i });
+  await expect(discovery.getByText(/2 instances found in the network/)).toBeVisible();
+  await expect(discovery).toHaveCSS("opacity", "1");
+  await visit("discovery status popover");
+  await page.getByRole("switch", { name: "Discovery", exact: true }).blur();
+  await expect(discovery).toBeHidden();
 
   await page.getByRole("button", { name: "Appearance" }).click();
   const appearance = page.getByRole("dialog", { name: "Appearance" });
@@ -110,14 +147,18 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
 }
 
 /**
- * The hosts the dashboard may talk to: its own origin, and the mock instances, by name or by the
- * IP address they report (§13.3). `agama*.local` resolve to the loopback address (§13.2 E2E 2).
- * `blob:` and `data:` URLs never leave the browser.
+ * The hosts the dashboard may talk to: its own origin, the mock instances, by name or by the IP
+ * address they report (§13.3), and the discovery server at its configured address: the default
+ * one, where nothing listens, and the mock's (§9.1). `agama*.local` resolve to the loopback address
+ * (§13.2 E2E 2). `blob:` and `data:` URLs never leave the browser.
  */
 function isAllowed(url: string): boolean {
-  const { protocol, origin, hostname, port } = new URL(url);
+  const { protocol, origin, host, hostname, port } = new URL(url);
   if (protocol === "blob:" || protocol === "data:") return true;
   if (origin === ORIGIN) return true;
+  if (["http:", "ws:"].includes(protocol)) {
+    return ["localhost:9580", new URL(DISCOVERY).host].includes(host);
+  }
   const mockPort = /^944[3-9]$/.test(port);
   if (["localhost", "127.0.0.1"].includes(hostname)) return mockPort;
   return /^agama(-\d+)?\.local$/.test(hostname);
@@ -138,6 +179,8 @@ test("14. no request leaves the allowed hosts", async ({ page }) => {
     true,
   );
   expect(seen.some((url) => url.startsWith("wss://"))).toBe(true);
+  expect(seen).toContain(`${DISCOVERY}/api/v1/info`);
+  expect(seen).toContain(`${DISCOVERY.replace("http:", "ws:")}/api/v1/events`);
   expect(seen.filter((url) => !isAllowed(url))).toEqual([]);
 });
 
@@ -191,7 +234,7 @@ test("keyboard only: add, log in, open the details and load a profile (§1.3)", 
   ] as const);
   await page.reload();
 
-  await tabTo(page, page.getByRole("button", { name: "Add instance" }));
+  await tabTo(page, page.getByRole("button", { name: "Add", exact: true }));
   await page.keyboard.press("Enter");
   const wizard = page.getByRole("dialog", { name: "Add instance" });
   const address = wizard.getByRole("textbox", { name: "Address" });
@@ -216,12 +259,13 @@ test("keyboard only: add, log in, open the details and load a profile (§1.3)", 
   await tabTo(page, page.getByRole("tab", { name: "Hardware" }));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tabpanel", { name: "Hardware" })).toBeVisible();
-  await tabTo(page, page.getByRole("button", { name: "Close details" }));
+  // Just before the tabs; headless Firefox does not wrap from the end of the page to its start.
+  await tabTo(page, page.getByRole("button", { name: "Close details" }), { backwards: true });
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Hardware" })).toBeHidden();
 
   // Selecting the row and loading a profile from the toolbar, the keyboard alternative to dragging.
-  await tabTo(page, row.getByRole("checkbox"));
+  await tabTo(page, row.getByRole("checkbox"), { backwards: true });
   await page.keyboard.press("Space");
   await expect(row.getByRole("checkbox")).toBeChecked();
   // Back to the toolbar: headless Firefox does not wrap from the end of the page to its start.

@@ -24,6 +24,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { t } from "../../utils/i18n";
 import { Notifications } from "../common/Notifications";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { DiscoverySwitch } from "./DiscoverySwitch";
 
 const NAV_ITEMS = [
   { to: "/instances", label: () => t("Instances"), icon: <ServerIcon /> },
@@ -33,7 +34,7 @@ const NAV_ITEMS = [
 
 /**
  * Page frame (SPECIFICATION.md §8.1): masthead with the navigation toggle (hamburger), the dashboard
- * origin and the appearance settings; vertical navigation.
+ * origin, the discovery switch with its state (§7.9) and the appearance settings; vertical navigation.
  */
 export function AppLayout() {
   const { pathname } = useLocation();
@@ -65,6 +66,9 @@ export function AppLayout() {
               </Content>
             </ToolbarItem>
             <ToolbarItem align={{ default: "alignEnd" }}>
+              <DiscoverySwitch />
+            </ToolbarItem>
+            <ToolbarItem>
               <AppearanceSettings />
             </ToolbarItem>
           </ToolbarContent>

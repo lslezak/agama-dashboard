@@ -5,10 +5,12 @@ import { createMemoryRouter } from "react-router";
 import { App } from "./App";
 import { routes } from "./router";
 import { createQueryClient } from "./queryClient";
+import { createServices } from "./services";
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<App router={router} />);
+  // No discovery server: one running on the developer's machine must not change the results.
+  render(<App router={router} services={createServices({ discovery: null })} />);
   return router;
 }
 

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | **Implemented** (first iteration): M0–M6 done (2026-12-03, §15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only, discovery deferred (§16). |
-| Date | 2026-12-03 |
+| Status | **Implemented** (first iteration): M0–M6 done (2026-12-03, §15). Draft 3 reviewed: Agama with A1 and A2 required, WebSocket only (§16). Discovery through the separate discovery server implemented (M7, 2026-12-04, §7.9). |
+| Date | 2026-12-04 |
 | Scope | This document is the single source of truth for the dashboard. The initial requirements are merged into it, and the original requirements document has been removed. |
 | Agama reference | `agama/` at commit `7a54e553d` (HTTP API v2, `X-API-Version: 2`): upstream `89ac61956` plus changes A2 (`f26f6153b`) and A1 (`7a54e553d`), §3. The checkout is local reference material and is not part of this repository (`.gitignore`). |
 | Verified against | Live Agama instance (Tumbleweed product set, VirtualBox VM), booted with `inst.cors=*`. A1, A2 and the user-accepted self-signed certificate verified on a build that includes A1 and A2 (2026-12-03, §13.4). |
@@ -46,8 +46,9 @@ installer instances at once**. The operator can:
   `inst.cors` and cannot be reached cross-origin at all (§7.4.1).
 * Supporting v2 Agama builds without A1 and A2 (§3). They are detected and rejected with
   `agamaTooOld` (§7.2.3). There is no polling fallback for them.
-* Automatic discovery of instances (§7.9). It is wanted, but deferred to a later iteration because
-  it needs Agama change A3. Instances are added manually.
+* Discovery without a helper program: browsers cannot browse mDNS (§2.6). Automatic discovery
+  uses the separate Agama discovery server, which the operator runs on their own computer (§7.9).
+  Without it, instances are added manually. Agama change A3 is not used.
 * AutoYaST profiles (users convert them to Agama JSON first, §7.8.2).
 * Embedding the Agama web UI in an iframe (it is opened in a new tab, §7.6).
 * Storing login passwords in any form (§9.2).
@@ -241,9 +242,10 @@ Hardware data available in `GET /api/system` (fields are optional):
 * The actual Avahi name (for example `agama-2.local` after a conflict) is **not** in the Agama API.
   Only the host name is (`hostname.hostname`).
 * Automatic discovery from the browser alone is impossible: probing `agama-N.local` fails on the
-  untrusted certificate exactly as it would for a missing host. Discovery therefore needs Agama
-  change **A3**: a connected instance browses Avahi on behalf of the dashboard. That is why discovery
-  is only possible after at least one instance has been added (§7.9).
+  untrusted certificate exactly as it would for a missing host. Discovery therefore needs a helper
+  that browses mDNS: the **Agama discovery server**, a small program the operator runs on their own
+  computer (§7.9). (Agama change A3, a connected instance browsing Avahi on behalf of the
+  dashboard, would need a newer Agama and an instance added first. It is not used.)
 
 ### 2.7 Embedding the Agama UI
 
@@ -270,14 +272,15 @@ them in Agama is **out of scope for the first iteration** of this project:
 * A4 is fixed upstream separately, in parallel.
 
 In the first iteration the dashboard shows the CPU count when `/api/system` provides it (A5), and it
-always uses port 443 (A4). The discovery UI (A3) is deferred to a later iteration (§7.9).
+always uses port 443 (A4). Discovery does not use A3: the discovery server finds instances without
+any Agama change (§7.9).
 
 | ID | Change | Priority | Without it |
 |---|---|---|---|
 | **A1** | CORS layer: list allowed request headers explicitly (`authorization`, `content-type`, `accept-language`) instead of `*`. | **Required. Done** (explicit list, verified §2.3). | Not supported. A browser that excludes `Authorization` from the `*` wildcard fails every authenticated request (`agamaTooOld`). In Chromium and Firefox the build is caught by the A2 check instead. |
 | **A2** | WebSocket authentication usable from browsers: accept the token as `GET /api/ws?token=<jwt>`, validated like the Bearer header, on `/api/ws` only. Tokens in URLs are not written to request logs. | **Required. Done** (query parameter, verified §2.4; the token is not logged). `Sec-WebSocket-Protocol` is not supported. | Not supported (`agamaTooOld`). There is no polling fallback. |
-| **A3** | Discovery endpoint, e.g. `GET /api/private/discovery` (authenticated). Runs `avahi-browse -t -r -p _agama._sub._https._tcp` (or uses the Avahi D-Bus API) and returns `[{ "name": "agama-2", "host": "agama-2.local", "addresses": ["192.168.1.120", "fe80::…"], "port": 443 }]`. It could also return the instance's own Avahi host name (fixes "actual mDNS name unknown"). | Medium | Automatic discovery is unavailable. The discovery UI is hidden and manual adding remains. |
-| **A4** | Fix the Avahi service port `433` → `443` in `live/live-root/etc/avahi/services/agama.service`. | High (one-line bug fix) | Discovered entries would carry the wrong port. The dashboard ignores the announced port and always uses 443. |
+| **A3** | Discovery endpoint, e.g. `GET /api/private/discovery` (authenticated). Runs `avahi-browse -t -r -p _agama._sub._https._tcp` (or uses the Avahi D-Bus API) and returns `[{ "name": "agama-2", "host": "agama-2.local", "addresses": ["192.168.1.120", "fe80::…"], "port": 443 }]`. It could also return the instance's own Avahi host name (fixes "actual mDNS name unknown"). | Not used | Not needed: the discovery server (§7.9) finds instances instead. A3 could be added later as a second source. |
+| **A4** | Fix the Avahi service port `433` → `443` in `live/live-root/etc/avahi/services/agama.service`. | High (one-line bug fix) | Discovered entries would carry the wrong port. The discovery server ignores an announced 433 in its `url`, and the dashboard uses that (§7.9.2). |
 | **A5** | Optional: add the CPU count (cores/threads) to `hardware` in `/api/system`. | Low | Only the CPU description is shown. |
 
 Detection:
@@ -285,7 +288,6 @@ Detection:
 | Capability | Detection |
 |---|---|
 | Minimum version: A1 and A2 | Part of the connection diagnosis (§7.2.3, steps 4–5), after every probe with a token and after every login. `GET /api/auth` with Bearer must succeed (A1 in strict browsers), and then `wss://<host>/api/ws?token=…` must open (A2). If either fails with the same, valid token, the state is `agamaTooOld`. |
-| Discovery (A3, later iteration) | `GET /api/private/discovery`. `404` means unsupported. |
 
 ---
 
@@ -357,6 +359,9 @@ wildcard.
      └───────────┘             └───────────┘              └───────────┘
 ```
 
+Optionally, the dashboard also talks to the Agama discovery server on the operator's computer
+(`http://localhost:9580`, REST and a WebSocket), which browses mDNS for it (§7.9).
+
 ### 5.2 Technology choices
 
 | Concern | Choice | Rationale |
@@ -389,6 +394,8 @@ src/
     instanceManager.ts    # per instance: logins, event stream, initial sync, status from events,
                           # coalesced refetches, reconnect, liveness, token expiry, addresses (§7.2–§7.7)
     profileCheck.ts       # evaluate Jsonnet, parse, validate, load into an instance (§7.8.5, step 4)
+    discovery.ts          # the discovery server client: detection, event stream, reconnect (§7.9)
+    discoveryAutoAdd.ts   # adds the instances the discovery server finds (§7.9.2)
   model/
     instance.ts           # Instance, ConnectionState, derived InstanceStatus
     profile.ts            # Profile, format detection, names, bundles
@@ -396,28 +403,31 @@ src/
     installation.ts       # install/finish guards, storage summary, step list, aggregate header
     status.ts             # Status + issues → InstanceStatus (§7.4)
     addresses.ts          # URL normalisation, next-free-name suggestion, IP selection
+    discovery.ts          # discovered instances: parsing, their addresses, matching, server address
   store/
     instances.ts, connections.ts (runtime state), notifications.ts, profiles.ts, credentials.ts
     (memory only), sessions.ts (sessionStorage or localStorage), settings.ts,
     persistence.ts (versioning/migration)
   components/
     instances/ (InstanceTable, AddInstanceWizard, InstanceDetails (drawer), InstanceStatusCell,
-                ConnectionStatus, LoginDialog, InstallDialog, FinishDialog, ProfilesQuickList, …)
+                ConnectionStatus, LoginDialog, InstallDialog, FinishDialog, ProfilesQuickList,
+                Discovery (Scan, the discovery server hints), …)
     profiles/  (ProfilesPage, ProfileDialogs (new, import conflicts, delete), ProfileEditorPage,
                 ValidateOnInstanceDialog, useProfileFiles (upload and bundle import),
                 LoadProfileDialog (§7.8.5; the editor is loaded lazily),
                 editor/ (monaco.ts: bundled Monaco, workers and schema; jsonnet.ts: highlighting;
                          ProfileCodeEditor; MarkerList; monacoUnused.ts: stub for the aliased
                          services))
-    settings/  (SettingsPage, KnownPasswords)
+    settings/  (SettingsPage, KnownPasswords, DiscoverySettings)
     common/    (CorsNote, PasswordInput, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
+    layout/    (AppLayout, AppearanceSettings, DiscoverySwitch: the masthead)
   utils/ (redact.ts, errors.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
   assets/agama/           # bundled copies of Agama's config.schema.json and example profiles,
                           # with their provenance in README.md
-  services.tsx            # creates the stores, the query client, the instance manager and the
-                          # scheduler, provided via React context
+  services.tsx            # creates the stores, the query client, the instance manager, the
+                          # scheduler and the discovery client, provided via React context
   test/                   # test setup and an in-memory fake Agama (fetch + WebSocket)
-tests/e2e/ …, tests/mock-agama/ …
+tests/e2e/ …, tests/mock-agama/ …, tests/mock-discovery/ …
 ```
 
 ### 5.4 Data flow rules
@@ -461,7 +471,7 @@ interface Instance {
 interface InstanceAddress {
   url: string;                   // "https://192.168.1.113" or "https://[fd00::…]" or "https://agama.local"
   kind: "mdns" | "dns" | "ipv4" | "ipv6";
-  source: "user" | "system-info";  // "discovery" is added together with §7.9
+  source: "user" | "system-info" | "discovery";  // "discovery": added from the discovery server (§7.9)
   certTrusted?: boolean;         // last probe result
   lastOkAt?: string;
 }
@@ -528,6 +538,8 @@ interface Settings {
   confirmBulkActions: boolean;        // default true
   colorScheme: "system" | "light" | "dark";    // default "system": follow the OS (§8.1)
   contrast: "system" | "standard" | "high";    // default "system": follow the OS (§8.1)
+  discovery: boolean;                 // default true: look for the discovery server (§7.9)
+  discoveryAddress: string;           // default "http://localhost:9580"; localhost or 127.0.0.1 only
 }
 ```
 
@@ -546,7 +558,7 @@ Persistence rules:
 
 #### 7.1.1 Add Instance wizard
 
-The **Add instance** button opens a PatternFly modal wizard with these steps:
+The **Add** button opens a PatternFly modal wizard ("Add instance") with these steps:
 
 1. **Address**
    * A text input pre-filled with the **suggested URL** (§7.1.3).
@@ -562,10 +574,11 @@ The **Add instance** button opens a PatternFly modal wizard with these steps:
    advances by itself as soon as `/api/ping` works with CORS, so the step is skipped when the first
    probe already succeeds.
 3. **Log in** (§7.3). Skipped if a known password works. The user may also choose **Log in later**.
-4. **Summary**: the hostname, both addresses (§7.2.4) and the status. Finish.
+4. **Summary**: the hostname, the shown addresses (§7.2.4) and the status. Finish.
 
 The instance is added to the registry at step 1 completion, so it is not lost if the wizard is
-closed. Its state then reflects whatever was not completed.
+closed. Its state then reflects whatever was not completed. Instances found by the discovery
+server are added without the wizard (§7.9.2).
 
 #### 7.1.2 CORS note
 
@@ -608,6 +621,10 @@ as *X*. Merge?" Merging keeps the older entry and appends the new address.
 * **Remove** (single or bulk) with a confirmation. Removing deletes the instance, its session and
   its in-memory password hint. It does nothing on the machine. The instance is not logged out server-side,
   because the token simply expires.
+* An instance the discovery server lists as active cannot be removed while discovery is on: it
+  would be added again at once (§7.9.2). In the row menu, Remove is disabled with the reason in its
+  tooltip (switch Discovery off at the top to remove it). A bulk Remove removes the other selected instances, and its confirmation says how many
+  are kept; it is disabled when all selected instances are listed.
 
 ### 7.2 Connectivity, certificates and addresses
 
@@ -670,12 +687,11 @@ itself. It is checked again on dashboard start, on manual **Retry** and after a 
 #### 7.2.4 Address resolution: mDNS name and IP address
 
 After an instance is added via a `*.local` name, the dashboard reads the instance's configuration
-and prefers its IP address, showing both addresses.
+and prefers its IP address. `.local` names are not stable (below), so the dashboard shows only
+the ones the discovery server announces now (§7.9.2) and does not derive one itself.
 
 * After the first successful login through any address, the dashboard reads `GET /api/system` and
   collects:
-  * `hostname.hostname` → derived mDNS name `https://<hostname>.local`, added as kind `mdns`,
-    source `system-info`. The UI notes "may differ if the name was taken on the network".
   * the IP addresses of all non-loopback NICs (`network.devices[].ipConfig.addresses`, with the
     prefix length stripped). Link-local addresses (`169.254/16`, `fe80::/10`) are excluded.
     Candidates are ordered as follows:
@@ -683,7 +699,7 @@ and prefers its IP address, showing both addresses.
     2. other IPv4 addresses;
     3. global or ULA IPv6 addresses.
   * Derived addresses keep the **port** of the address the user added (`https://host:8443` →
-    `https://agama.local:8443`, `https://192.168.1.113:8443`). Agama listens on 443, so the port
+    `https://192.168.1.113:8443`). Agama listens on 443, so the port
     only matters behind port forwarding and for the mock instances of the tests (§13.3).
   * Addresses the user added are never marked stale or removed by this update.
 * For each IP candidate, in order, the dashboard probes `https://<ip>/api/ping`. The first that
@@ -696,23 +712,31 @@ and prefers its IP address, showing both addresses.
   changes". When the user comes back to the dashboard (its tab is visible and focused again), the
   system information is read again, which tests the IPs again: the first that answers becomes
   `activeAddress` and the hint disappears. Otherwise **Refresh** does the same later.
-* On every `SystemChanged` event or `system` refresh, the dashboard re-reads the hostname and IPs:
-  * new IPs are appended and old ones that disappeared are marked stale;
-  * if the hostname changed, the displayed mDNS name is updated. Renaming happens in practice:
-    the default transient name is `agama`, and setting a static hostname in the Agama UI changes
-    `hostname.hostname` immediately (verified live: `agama` → `agama-test`). Avahi then announces
-    the new `.local` name and the old one stops resolving. That is why the IP address is preferred.
-    The self-signed certificate keeps its SAN `agama`/`agama.local`, so the new name needs its own
-    certificate acceptance (§2.5). The dashboard shows the hint "Hostname changed to X. Trust
-    https://X.local?" instead of switching silently.
+* On every `SystemChanged` event or `system` refresh, the dashboard re-reads the IPs: new IPs are
+  appended and old ones that disappeared are marked stale.
+* **`.local` names are not stable.** Renaming happens in practice: the default transient name is
+  `agama`, and setting a static hostname in the Agama UI changes `hostname.hostname` immediately
+  (verified live: `agama` → `agama-test`). Avahi then announces the new `.local` name and the old
+  one stops resolving. When the name is taken on the network, Avahi picks another one
+  (`agama-2.local`), which may change again after a restart, and the old name may then belong to
+  another machine. The host name therefore does not tell the `.local` name, and the dashboard does
+  not derive one. That is also why the IP address is preferred. The self-signed certificate keeps
+  its SAN `agama`/`agama.local`, so a new name needs its own certificate acceptance (§2.5).
 * If the active address stops responding, the dashboard tries the other known addresses before
   declaring the instance unreachable.
 * **Display:** the instance row shows the primary line as label or hostname, then a secondary line
-  `agama.local · 192.168.1.113` with the active address in bold. The line shows only the active
-  address and the current (not stale) names and IPv4 addresses. IPv6 addresses are left out unless
-  active: an installer often has temporary IPv6 privacy addresses, which change over time
-  (verified on the test VM: two `fd00::` addresses besides the stable one). A tooltip and the
-  details drawer list all addresses with their trust and last-seen state.
+  `192.168.1.113 · agama.local` with the active address in bold. A `.local` name is shown only
+  while the discovery server announces it for the instance (§7.9.2), also one the dashboard has not
+  stored (the instance got a new name), and as "found by the discovery server". With discovery off
+  or not available, no `.local` name is shown, also not the one the instance was added with or the
+  active one. If no other address is known, the active address is shown. Of the shown addresses,
+  the line has the active one and the current (not stale) names and IPv4 addresses. IPv6
+  addresses are left out unless active: an installer often has temporary IPv6 privacy addresses,
+  which change over time (verified on the test VM: two `fd00::` addresses besides the stable one).
+  A tooltip and the details drawer list the shown addresses with their trust and last-seen state.
+  Everywhere, the active address comes first, then the others sorted alphabetically by their
+  label, with numbers in natural order (`10.0.0.7`, `192.168.1.50`, `192.168.1.104`,
+  `agama-2.local`, `agama-10.local`). The filter (§8.2) matches the shown addresses.
 
 ### 7.3 Authentication
 
@@ -1132,27 +1156,111 @@ instance usually becomes Not configured.
   and **Cancel**.
 * A toast reports the outcome: "The configuration of … was reset", or the error.
 
-### 7.9 Automatic discovery (later iteration, requires A3)
+### 7.9 Automatic discovery (discovery server)
 
-**Not part of the first iteration** (§1.3, §16). The design below is kept for when Agama provides
-A3. Nothing in this section is implemented now.
+Browsers cannot browse mDNS (§2.6). The **Agama discovery server** does it for them: a small
+Node.js program the operator starts on their own computer with `npx agama-discovery-server@latest`.
+It browses `_agama._sub._https._tcp` on the local networks and offers the instances it finds over a
+REST API and a WebSocket event stream at `http://localhost:9580`. It is a separate project, with
+its own repository and specification (`agama-discovery-server`, its `SPECIFICATION.md`: "server
+spec" below). The dashboard works without it: manual adding stays.
 
-* Available once at least one instance is `connected` and supports A3.
-* The **Discover** button on the Instances page (and automatically every 60 s when enabled in
-  Settings) calls the discovery endpoint on every connected instance that supports it. The results
-  are merged by host name and address.
-* Results not yet registered appear in a "Discovered" section with: host name, addresses and an
-  **Add** button. Add runs the Add wizard from step 2 (certificate) with the addresses pre-filled.
-  **Add all** runs it in sequence.
-* Entries are matched against existing instances by any address or host. The announced port is
-  ignored (A4).
-* If no connected instance supports A3, the button is hidden. A help popover explains that
-  discovery needs a newer Agama.
+#### 7.9.1 Finding the server
 
-#### 7.9.1 Future idea: discovery via pre-scripts (not in v1)
+* Settings (§7.10): `discovery` (default on) and `discoveryAddress` (default
+  `http://localhost:9580`). Only `http://localhost:<port>` and `http://127.0.0.1:<port>` are
+  accepted (the scheme may be left out, the port may not), because the CSP allows only these
+  (§9.1). IPv6 literals cannot be written reliably in CSP sources.
+* While the dashboard is open and discovery is on, it reads `GET /api/v1/info` (server spec §5.3):
+  at start, every 30 s while not connected, at once when the dashboard tab becomes visible again,
+  on **Check again**, and when the settings change.
+* `service` must be `agama-discovery-server` and `apiVersion` 1. Otherwise the dashboard shows
+  "Another program answers at …" or "The discovery server … does not offer the API this dashboard
+  uses. Update the discovery server." with the start command.
+* A failed CORS request is followed by an opaque (`no-cors`) one, like the instance probe
+  (§7.2.3). If that one succeeds, the server runs but does not allow this dashboard's origin (server
+  spec §8.3): the dashboard shows the start command with `--allow-origin <origin>`. If it fails too,
+  the server is not running.
+* Then it opens `ws://<address>/api/v1/events` (server spec §6). The `hello` gives the full list;
+  `instanceFound`, `instanceUpdated` and `instanceLost` change it; `scanStarted` and `scanFinished`
+  drive the scan button; `mdnsState` drives the mDNS warning. Unknown event types and fields are
+  ignored.
+* Without a `hello` within 5 s, or without any message for 60 s (the server sends a keepalive
+  every 25 s), the connection counts as dead. After a lost connection the dashboard looks for the
+  server again after 1 s, doubling up to 30 s. The list is empty meanwhile.
+* Nothing about discovered instances is stored: the list lives in memory and is the server's
+  `hello` after every connection.
 
-Recorded for later. It is **not** to be implemented now. It would work with unmodified Agama, but
-it is intrusive.
+#### 7.9.2 Adding discovered instances
+
+* **Automatic:** every `active` instance the server lists that is not registered yet is added to
+  the instance list as soon as it appears: at the `hello`, on `instanceFound`, and when the
+  instance list changes (e.g. in another tab). There is no separate list of discovered instances
+  and no confirmation. A toast reports it: "Added agama-2, found by the discovery server", or
+  "Added n instances found by the discovery server" for several at once. A `stale` instance (one
+  that did not answer recently and may be switched off) is not added; it is added when it is
+  `active` again.
+* **Addresses** of a discovered instance: the server's `url`, and `https://<ip>` for each of its
+  addresses that is not link-local, with the port of `url`. The server already drops the announced
+  port when it is 443 or Agama's wrong 433 (A4, server spec §5.2), and keeps any other one (port
+  forwarding, the mock instances). IPv4 comes before IPv6. With `preferIpAddress` (§7.2.4) the IPv4
+  addresses come before the name, so the instance also works where the operator's OS does not
+  resolve `.local` names; otherwise the name comes first. The instance is registered with all of
+  them (source `discovery`, the first one active). The table then shows what it needs (certificate,
+  login), and known passwords log in automatically (§7.3.2).
+* **Registered** means that one of its IP addresses is a known address of a registered instance,
+  or, for an instance whose IP addresses are not known yet (not logged in), its name. A `.local`
+  name may have moved to another machine (§7.2.4), so a name never decides against the IP
+  addresses. The comparison is by host and port, so it needs no Agama change. A manually added
+  instance that the server finds is therefore not added twice.
+* **Current names:** the `.local` names the server announces for the active entries that match a
+  registered instance are that instance's current names, the only names the dashboard shows
+  (§7.2.4). They follow the server's events: a renamed instance shows its new name, a name that
+  is no longer announced disappears.
+* **Removing:** a registered instance that matches an `active` entry of the server cannot be
+  removed, whoever added it, because it would be added again at once (§7.1.5). It can be removed
+  once the server no longer lists it as active (goodbye, stale, expired), or when discovery is
+  switched off (the list is then empty). Instances that the server does not list can always be
+  removed.
+* **Masthead** (§8.1): a **Discovery** switch turns discovery on and off (the `discovery`
+  setting). Hovering or focusing it shows a popover with the state and a **Settings** link
+  (`#/settings#discovery`); it stays while the pointer moves into it. The same text is the
+  switch's accessible description. The popover says:
+  * off: "Discovery is off", and what switching it on does;
+  * connected: "Discovery server 1.0.0", and "n instances found in the network, added to the
+    list." (or "No Agama instances found in the network yet."), or "Searching the network…" during
+    a scan. The title is a link with an external-link icon that opens the server's status page
+    (`<address>/`, server spec §5.6) in a new tab. No icon is shown next to the switch;
+  * connecting: the address; a spinner is shown next to the switch;
+  * a problem: the problem, as a warning. A warning icon ("Discovery server problem") next to the
+    switch opens a popover with the details and the **Settings** link. When the server cannot use
+    mDNS (`mdnsReady: false`), "The discovery server cannot search the network" with its
+    `problem`, or else a hint about the firewall (multicast DNS, UDP port 5353). When the server
+    refuses the origin or is incompatible, what to do, with the command.
+* **Not running** (also a problem): "The discovery server is not running". The warning popover
+  explains how to start the server, with the command and a copy button
+  (`npx agama-discovery-server@latest`, plus `--port <n>` for another port; without `-y`, so npm asks the
+  user to confirm the installation). It names the address it looks at and offers **Check again**.
+  When the browser will ask for the local-network permission (§4.1), a note says to allow it. The
+  dashboard's origin is not part of the command, because the server allows any origin during its
+  development phase (server spec §8.3, §14).
+* **Scan**, next to **Add** on the Instances page (§8.2), asks the server for a scan over the
+  WebSocket (`{"type": "scan"}`, server spec §6.3). It shows a spinner and is disabled until
+  `scanFinished`. Without a connection it is disabled, and its tooltip points to the icon at the
+  top.
+* **Switched off:** no icon, no Scan button, and no request goes to the server. Instances added
+  earlier stay.
+
+#### 7.9.3 Alternatives that are not used
+
+* **A3** (§3): an Agama endpoint that browses Avahi. It needs an Agama change and an instance that
+  is already added and connected. It could become a second source later.
+* **Pre-scripts** (below): work with unmodified Agama but are intrusive.
+
+#### 7.9.4 Alternative idea: discovery via pre-scripts (not implemented)
+
+Recorded for reference; the discovery server (§7.9.1) made it unnecessary. It would work with
+unmodified Agama, but it is intrusive.
 
 * **Why not `avahi-browse`:** the live image ships only the `avahi` package, without
   `avahi-browse` (`avahi-utils`). The query would have to go to `avahi-daemon` over D-Bus with
@@ -1193,6 +1301,10 @@ The settings are:
   Power off, Halt) skip their confirmation. Bulk login and bulk load have no separate confirmation
   to skip: entering the password, and the Load dialog itself, are the confirmation. **Install and
   Remove always ask for confirmation** (§7.7.1, §7.1.5), whatever this setting says;
+* the discovery server (§7.9.1): on/off, and its address. An invalid address keeps the stored one
+  and shows why. The card also shows the connection: "Connected to the discovery server 1.0.0. It
+  has found n instances.", or the same hints as the masthead popover. Its **Settings** link opens
+  the page at this card (`#/settings#discovery`);
 * the CORS boot parameter helper (origin).
 
 The page also offers **Export all data** (instances and profiles as JSON, **never login
@@ -1205,7 +1317,8 @@ passwords or tokens**; profiles are exported verbatim, including any passwords i
 
 ### 8.1 Layout
 
-PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin and a help link) and a
+PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin, the **Discovery**
+switch with the discovery server's state (§7.9.2), and the Appearance settings) and a
 vertical nav with **Instances**, **Profiles** and **Settings**, each with an icon (server, code
 file, cog; decorative, the text is the link name). A hamburger button at the start of the masthead
 (PatternFly `PageToggleButton`, accessible name "Main navigation", `aria-expanded`) hides and shows
@@ -1228,7 +1341,7 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 
 ```
 ┌ Instances ─────────────────────────────────────────────────────────────────────────────┐
-│ [Add instance] [Log in…] [Load profile…] [Install] [⋮]               🔎 filter  │ 2 installing │
+│ [Add] [Scan] [Log in…] [Load profile…] [Install] [⋮]                 🔎 filter  │ 2 installing │
 ├──┬──────────────────────────┬────────────────────┬──────────────┬──────────┬─────┬──────┬───┤
 │☐ │ Instance                 │ Status             │ Hardware                               │   │
 ├──┼──────────────────────────┼────────────────────┼────────────────────────────────────────┼───┤
@@ -1263,7 +1376,10 @@ a menu, so the groups are reachable with Tab; Escape closes it.
   the field (a status, so screen readers announce it). "Select all" and the bulk actions apply to
   the selected rows that are shown; selected rows hidden by the filter are left out. No match shows
   "No instance matches “…”".
-* **Empty state:** the CORS note with the copy button and **Add instance**.
+* **Empty state:** the CORS note with the copy button, **Add** and **Scan**.
+* **Discovery** (§7.9.2): instances the discovery server finds are added to the table
+  automatically. **Scan** (while discovery is on) searches the network at once; the server's state
+  and details are in the masthead (§8.1).
 
 ### 8.3 Profiles page
 
@@ -1287,22 +1403,26 @@ A table as in §7.8.1, an upload drop zone, and the editor route `#/profiles/:id
 
 ### 9.1 Network boundaries
 
-* The app issues requests **only** to registered instance addresses (and to its own origin for
-  static assets). It loads no external fonts, CDNs (Monaco bundled), analytics or error reporting.
+* The app issues requests **only** to registered instance addresses, to its own origin for static
+  assets, and to the discovery server at its configured loopback address (§7.9.1). It loads no
+  external fonts, CDNs (Monaco bundled), analytics or error reporting.
 * `index.html` ships a CSP meta tag:
   ```
   default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
   img-src 'self' data: https:; font-src 'self'; worker-src 'self' blob:;
-  connect-src 'self' https: wss:; frame-src 'none'; object-src 'none';
-  base-uri 'self'
+  connect-src 'self' https: wss: http://localhost:* ws://localhost:* http://127.0.0.1:*
+    ws://127.0.0.1:*; frame-src 'none'; object-src 'none'; base-uri 'self'
   ```
-  (`https:` in `connect-src` is required because instance addresses are user-defined.
+  (`https:` in `connect-src` is required because instance addresses are user-defined. The
+  `localhost` and `127.0.0.1` sources are for the discovery server, which serves plain HTTP on the
+  operator's computer; these are "potentially trustworthy" origins, so an HTTPS dashboard may use
+  them. The port is a wildcard because the address is configurable.
   `frame-ancestors` cannot be delivered in a meta tag (Chromium logs a console error for it), and
   GitHub Pages cannot set headers, so clickjacking protection is left to self-hosters who serve
   the app with a `Content-Security-Policy: frame-ancestors 'none'` header.)
   `img-src https:` allows product icons from instances. It may be dropped if icons are not shown.
-* A CI test (unit + e2e) asserts that no request goes to a host other than the app origin and
-  the mock instances.
+* A CI test (unit + e2e) asserts that no request goes to a host other than the app origin, the
+  mock instances and the discovery server address.
 
 ### 9.2 Passwords
 
@@ -1504,8 +1624,8 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
    passwords are gone and the "Enter passwords" banner appears.
 6. Auto-login with a known password across three mock instances.
 7. Hardware columns and the drawer show the fixture values.
-8. Both addresses are shown after login (the mDNS name plus the IP from the fixture), and the
-   active address switches to the IP.
+8. After login via the mDNS name, the active address switches to the IP from the fixture, and the
+   `.local` name is not shown without the discovery server (§7.9.2).
 9. Profile: create, edit, rename, upload a file, delete, export or import a bundle, and data
    persists after reload.
 10. Load a profile (JSON, merge), edited in the Load dialog. The mock receives the edited PATCH
@@ -1517,13 +1637,20 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
     that no `status`, `issues` or `questions` request is made without a preceding event, reconnect
     or login (no polling).
 12. Open UI in a new tab uses `/login?token=…`.
-13. *(Later iteration, with §7.9.)* Discovery (mock with A3 enabled) lists new instances and adds
-    one. Not run in the first iteration.
+13. Discovery (§7.9) with the mock discovery server: its instances are added automatically with the
+    IP address active, also one found while the page is open; logging in keeps one row per
+    instance; listed instances cannot be removed (row menu and bulk) until the server loses them or
+    discovery is switched off with the masthead switch; Scan; the switch's status popover and the
+    server's status page opened from it; and the "not running" warning popover with the start
+    command, also for another port set in Settings.
 14. No request leaves the allowed hosts (request interception assertion). Over a tour of every page
     and dialog (Add wizard with login, drawer tabs, Load dialog with the editor, Install dialog,
     profile list and editor, Settings), every HTTP request, WebSocket and worker URL goes to the
-    dashboard origin, the mock instances (`localhost` and `127.0.0.1` on ports 9443–9449) or the
-    `agama*.local` names; `blob:` and `data:` URLs never leave the browser.
+    dashboard origin, the mock instances (`localhost` and `127.0.0.1` on ports 9443–9449), the
+    `agama*.local` names, or the discovery server (`http://localhost:9580`, where nothing listens,
+    and the mock's `http://localhost:9589`, HTTP and WebSocket); `blob:` and `data:` URLs never
+    leave the browser. The tour shows the Instances page without the discovery server, and at its
+    end, with it, the Settings card and the Instances page with an added instance.
 15. Mock in legacy mode (no A1, no A2): after login the instance shows `agamaTooOld` with its
     message, and no polling starts.
 16. The mock drops the WebSocket (and, separately, stops answering without closing it): the row
@@ -1561,6 +1688,24 @@ It implements the endpoints of §2.1 with fixtures recorded from the live instan
 WebSocket events, in realistic bursts. Tests can also drop sockets or stop responding. Several instances are run on
 different ports, or with different `Host` headers mapped via Playwright's `--host-resolver-rules`
 (Chromium) and a hosts entry (CI).
+
+### 13.3.1 Mock discovery server (`tests/mock-discovery/`)
+
+A small Node HTTP server with the REST API and the event stream of the discovery server (server
+spec §5, §6), filled like its `--fake` option (server spec §9.3), so the tests need no multicast:
+
+* listens on `127.0.0.1` and `::1`; the e2e tests use port 9589, not the default 9580, so a real
+  server the developer runs does not interfere, and the default address shows the "not running"
+  hint;
+* `--fake <file>` with the initial instances (`tests/e2e/discovery-instances.json`: the mock
+  instances on ports 9447 and 9448, announced as `agama-2.local` and `agama-3.local` with the
+  loopback address), `--scan-ms` for the scan duration, `--allow-origin`;
+* `POST /__control/instances` replaces the list and sends `instanceFound`, `instanceUpdated` and
+  `instanceLost`; an observation may carry `"state": "stale"`. `POST /__control/mdns` changes the
+  mDNS state; `POST /__control/reset` restores the initial state;
+* the CORS, `Host` and WebSocket origin checks of server spec §8.2–§8.3.
+
+`npm run mock-discovery -- --fake tests/e2e/discovery-instances.json` runs it for manual checks.
 
 ### 13.4 Manual and real-instance checks
 
@@ -1613,7 +1758,7 @@ Where each user-facing feature and constraint is specified.
 | Show list of connected Agama instances | §7.1, §8.2 |
 | Add instance by URL, suggest `agama.local` / `agama-2.local` … | §7.1.1, §7.1.3 |
 | Note about `inst.cors=<origin>` when adding | §7.1.2 |
-| mDNS name → read config, prefer IP, show both addresses | §2.6, §7.2.4 |
+| mDNS name → read config, prefer IP; show only the `.local` names discovered now | §2.6, §7.2.4, §7.9.2 |
 | Instances need `inst.cors` | §2.3, §7.1.2, §7.2.3 |
 | Log in, show status (not configured, error, ready, installing, installed …) | §7.3, §7.4 |
 | Basic hardware (model, CPU, RAM, disks + sizes, NIC count) | §2.1, §7.5 |
@@ -1630,7 +1775,7 @@ Where each user-facing feature and constraint is specified.
 | Tweak profile before loading (optional edit, no templating) | §7.8.4, §7.8.5 |
 | Passwords never logged or displayed | §9.2 |
 | No data sent outside dashboard and instances | §9.1 |
-| Automatic discovery after adding one instance | **Deferred to a later iteration** (§1.3): §2.6, §7.9, A3 |
+| Automatic discovery (discovery server on the operator's computer) | §2.6, §7.9, §7.10, §8.2, §9.1 |
 | Try known passwords automatically | §7.3.2 |
 | TypeScript + PatternFly | §5.2 |
 | Unit and e2e tests | §13 |
@@ -1649,10 +1794,10 @@ Where each user-facing feature and constraint is specified.
 | M4 | Load dialog (optional edit, Jsonnet, validate, merge/replace), drag & drop | E2E 10 | ✔ Done (2026-12-03). "Install now" after loading (§7.8.5, step 5) comes with M5. |
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | ✔ Done (2026-12-03). Also brings "Install now" in the Load dialog (§7.8.5). |
 | M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | ✔ Done (2026-12-03). Also brings the instance filter and the Configuration tab (§8.2). |
+| M7 | Discovery through the discovery server (§7.9): client, automatic adding, removal guard, masthead switch with its status popover and warning, Scan, settings, CSP, mock discovery server | E2E 13, 14 | Implemented (2026-12-04), waiting for CI. |
 
-Possible follow-ups (later iterations): automatic discovery (§7.9, needs A3, E2E 13); discovery via
-pre-scripts without Agama changes (§7.9.1); answering questions in the dashboard; per-instance log download in bulk;
-grouping or tagging instances.
+Possible follow-ups (later iterations): A3 as a second discovery source (§7.9.3); answering
+questions in the dashboard; per-instance log download in bulk; grouping or tagging instances.
 
 ---
 
@@ -1675,6 +1820,12 @@ Resolved on 2026-12-03, after A1 and A2 were done and verified (§13.4):
 |---|---|---|---|
 | 7 | Minimum Agama | Only builds that include A1 and A2 are supported. Older ones are detected by behaviour and shown as `agamaTooOld`. There is no reduced mode. | §1.2, §1.3, §3, §7.2.3, §7.4.1 |
 | 8 | Update mechanism | WebSocket only. Status polling and the polling fallback are removed, along with the poll interval settings. A 60 s `GET /api/ping` liveness check remains, because Agama sends no WebSocket pings. | §2.4, §6, §7.7.3, §7.10, §11 |
-| 9 | Automatic discovery | Out of the first iteration, together with the A3 Agama change. Instances are added manually. The §7.9 design is kept for later. | §1.3, §3, §7.9, §14, §15 |
+| 9 | Automatic discovery | Out of the first iteration, together with the A3 Agama change. Instances are added manually. Superseded by decision 12. | §1.3, §3, §7.9, §14, §15 |
 | 10 | Passwords in configurations | Passwords of the system being installed (in profiles, `GET /api/config`, the proposal) are configuration content. They may be displayed where needed, such as in the profile editor, and are stored and exported with the profile. Login passwords stay never displayed and never stored. | §1.2, §9.2, §9.2.1 |
 | 11 | Status updates | The status is maintained from event payloads, without refetching. Recorded data showed that the events reproduce `GET /api/status` exactly. Other data is still refetched on events. | §2.4, §7.7.3, §11 |
+
+Resolved on 2026-12-04:
+
+| # | Topic | Decision | Applied in |
+|---|---|---|---|
+| 12 | Discovery | A separate discovery server (`npx agama-discovery-server`, its own repository) browses mDNS on the operator's computer; the dashboard reads it over `http://localhost`. No Agama change (A3) is needed, and discovery works before any instance is added. Discovery is on by default; the hint how to start the server is shown when it is not running. Found instances are added automatically, and cannot be removed while the server lists them (§7.9.2). | §1.3, §2.6, §3, §7.9, §7.10, §8.2, §9.1, §13 |

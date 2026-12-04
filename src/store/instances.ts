@@ -15,8 +15,11 @@ export const INSTANCES_KEY = storageKey("instances");
 
 export interface InstancesState {
   instances: Instance[];
-  /** Adds an instance for an already normalised and checked URL. */
-  add: (url: string) => Instance;
+  /**
+   * Adds an instance for an already normalised and checked URL, or for the addresses of a
+   * discovered instance, the preferred one first (§7.9).
+   */
+  add: (urls: string | readonly [string, ...string[]]) => Instance;
   /** Sets or clears (empty or undefined) the user-defined label. */
   rename: (id: string, label: string | undefined) => void;
   remove: (ids: readonly string[]) => void;
@@ -66,8 +69,8 @@ export function createInstancesStore(
   return createStore<InstancesState>()((set) => ({
     instances: initial,
 
-    add: (url) => {
-      const instance = createInstance(url, newId(), now());
+    add: (urls) => {
+      const instance = createInstance(urls, newId(), now());
       set((state) => ({ instances: [...state.instances, instance] }));
       return instance;
     },

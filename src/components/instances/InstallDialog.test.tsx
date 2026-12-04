@@ -40,6 +40,7 @@ let fake: FakeAgama;
 
 async function renderApp(origins: string[], settings: { confirmBulkActions?: boolean } = {}) {
   services = createServices({
+    discovery: null,
     storage: null,
     sessionStorage: null,
     fetch: fake.fetch,

@@ -15,6 +15,7 @@ let fake: FakeAgama;
 
 async function renderApp(origins: string[]) {
   services = createServices({
+    discovery: null,
     storage: null,
     sessionStorage: null,
     fetch: fake.fetch,

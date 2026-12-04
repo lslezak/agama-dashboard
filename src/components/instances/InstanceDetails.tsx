@@ -32,7 +32,13 @@ import { instanceQueryKey } from "../../api/instanceManager";
 import { pendingQuestions } from "../../model/status";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, nicTypeLabel, type HardwareSummary } from "../../model/hardware";
-import { displayName, type Instance, type InstanceAddress } from "../../model/instance";
+import {
+  displayName,
+  shownAddresses,
+  type Instance,
+  type InstanceAddress,
+} from "../../model/instance";
+import { useInstanceNames } from "./Discovery";
 import { formatJson } from "../../model/profile";
 import { useConnection, useServices } from "../../services";
 import { errorMessage } from "../../utils/errors";
@@ -47,10 +53,8 @@ const DASH = "–";
 function addressNotes(address: InstanceAddress, active: boolean): string[] {
   const notes: string[] = [];
   if (active) notes.push(t("active"));
-  if (address.source === "system-info") {
-    notes.push(t("from the instance"));
-    if (address.kind === "mdns") notes.push(t("may differ if the name was taken on the network"));
-  }
+  if (address.source === "system-info") notes.push(t("from the instance"));
+  if (address.source === "discovery") notes.push(t("found by the discovery server"));
   if (address.stale) notes.push(t("no longer reported"));
   if (address.certTrusted === true) notes.push(t("certificate trusted"));
   if (address.certTrusted === false) notes.push(t("certificate not trusted"));
@@ -58,11 +62,15 @@ function addressNotes(address: InstanceAddress, active: boolean): string[] {
   return notes;
 }
 
-/** All addresses with their trust and last-seen state (§7.2.4). */
+/**
+ * The shown addresses with their trust and last-seen state (§7.2.4): `.local` names only while the
+ * discovery server announces them (§7.9.2).
+ */
 export function AddressList({ instance }: { instance: Instance }) {
+  const names = useInstanceNames(instance.id);
   return (
     <List isPlain>
-      {instance.addresses.map((address) => {
+      {shownAddresses(instance, names).map((address) => {
         const active = address.url === instance.activeAddress;
         const label = addressLabel(address.url);
         return (

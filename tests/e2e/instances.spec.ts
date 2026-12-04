@@ -16,13 +16,13 @@ test("1. the empty state shows the CORS note with this origin, and copy works", 
   // `*` is only mentioned in the collapsed troubleshooting note.
   await expect(page.getByText("inst.cors=*")).toBeHidden();
 
-  await page.getByRole("button", { name: "Copy" }).click();
+  await page.getByRole("button", { name: "Copy", exact: true }).click();
   expect(await recorded(page, "__clipboard")).toEqual([`inst.cors=${ORIGIN}`]);
 });
 
 test("2. suggests agama.local, then agama-2.local", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "Add instance" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   let wizard = page.getByRole("dialog", { name: "Add instance" });
   await expect(wizard.getByRole("textbox", { name: "Address" })).toHaveValue("https://agama.local");
   await wizard.getByRole("button", { name: "Next" }).click();
@@ -31,7 +31,7 @@ test("2. suggests agama.local, then agama-2.local", async ({ page }) => {
   await wizard.getByRole("button", { name: "Close", exact: true }).click();
 
   await expect(page.getByRole("row", { name: "agama.local" })).toBeVisible();
-  await page.getByRole("button", { name: "Add instance" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   wizard = page.getByRole("dialog", { name: "Add instance" });
   await expect(wizard.getByRole("textbox", { name: "Address" })).toHaveValue(
     "https://agama-2.local",

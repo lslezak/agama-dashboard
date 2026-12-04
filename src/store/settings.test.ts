@@ -18,6 +18,20 @@ describe("settings (§7.10)", () => {
     });
   });
 
+  it("keeps a valid discovery server address only (§7.9)", () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({
+      discovery: true,
+      discoveryAddress: "http://localhost:9580",
+    });
+    expect(loadSettings({ discovery: false, discoveryAddress: "127.0.0.1:9600" })).toMatchObject({
+      discovery: false,
+      discoveryAddress: "http://127.0.0.1:9600",
+    });
+    expect(loadSettings({ discoveryAddress: "http://evil.example:9580" }).discoveryAddress).toBe(
+      "http://localhost:9580",
+    );
+  });
+
   it("loads from storage and updates", () => {
     localStorage.clear();
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({ confirmBulkActions: false }));

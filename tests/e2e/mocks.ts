@@ -18,6 +18,9 @@ export const MOCKS = {
   otherPassword: "https://localhost:9449",
 } as const;
 
+/** The mock discovery server started by playwright.config.ts (tests/mock-discovery/) */
+export const DISCOVERY = "http://localhost:9589";
+
 /** Calls a mock's loopback-only control API (tests/mock-agama/mockAgama.ts). */
 export async function control(
   request: APIRequestContext,
@@ -48,4 +51,17 @@ export async function requestsOf(
 ): Promise<RequestLogEntry[]> {
   const response = await request.get(`${mock}/__control/requests`);
   return (await response.json()) as RequestLogEntry[];
+}
+
+/**
+ * Calls the mock discovery server's control API (tests/mock-discovery/mockDiscovery.ts): `reset`
+ * restores tests/e2e/discovery-instances.json, `instances` replaces the list and sends the events.
+ */
+export async function discoveryControl(
+  request: APIRequestContext,
+  path: "reset" | "instances" | "mdns",
+  data: unknown = {},
+): Promise<void> {
+  const response = await request.post(`${DISCOVERY}/__control/${path}`, { data });
+  if (!response.ok()) throw new Error(`discovery control ${path}: HTTP ${response.status()}`);
 }

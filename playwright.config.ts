@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * E2E tests (SPECIFICATION.md §13.2): Chromium and Firefox against the production build, served
- * from a sub-path like on GitHub Pages, and the mock Agama instances (§13.3).
+ * from a sub-path like on GitHub Pages, the mock Agama instances and the mock discovery server
+ * (§13.3).
  */
 const DASHBOARD_PORT = 4173;
 const isCI = Boolean(process.env["CI"]);
@@ -58,6 +59,14 @@ export default defineConfig({
       command: "node tests/mock-agama/cli.ts --instances tests/e2e/mock-instances.json",
       url: "https://localhost:9443/api/ping",
       ignoreHTTPSErrors: true,
+      reuseExistingServer: !isCI,
+    },
+    {
+      // A mock discovery server (§7.9), not on the default port: one the developer runs there for
+      // real use does not interfere, and the default address shows the "not running" hint.
+      command:
+        "node tests/mock-discovery/cli.ts --port 9589 --fake tests/e2e/discovery-instances.json --scan-ms 500",
+      url: "http://localhost:9589/api/v1/info",
       reuseExistingServer: !isCI,
     },
   ],

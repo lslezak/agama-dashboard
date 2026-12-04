@@ -63,15 +63,16 @@ test("7. the Hardware column and the details drawer show the fixture values", as
   await expect(page.getByRole("tab", { name: "Overview" })).toBeHidden();
 });
 
-test("8. the mDNS name and the IP address are both shown, and the IP becomes active", async ({
+test("8. the IP address becomes active, and the .local name is hidden without discovery", async ({
   page,
 }) => {
   await page.goto("./");
   await addAndLogIn(page, "https://agama.local:9443", PASSWORD);
-  const row = rowWith(page, "agama.local:9443");
+  const row = rowWith(page, "127.0.0.1:9443");
   const addresses = row.getByTestId("instance-addresses");
-  // The mock reports 127.0.0.1 as the IP of its NIC (advertiseIp).
-  await expect(addresses).toHaveText("agama.local:9443 · 127.0.0.1:9443");
+  // The mock reports 127.0.0.1 as the IP of its NIC (advertiseIp). The .local name the instance was
+  // added with is not shown: no discovery server announces it here (§7.9.2).
+  await expect(addresses).toHaveText("127.0.0.1:9443");
   await expect(addresses.locator("strong")).toHaveText("127.0.0.1:9443");
   await expect(row.getByText(/Not configured/)).toBeVisible();
 });

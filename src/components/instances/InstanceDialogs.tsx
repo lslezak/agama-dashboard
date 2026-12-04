@@ -163,9 +163,12 @@ export function EditAddressDialog({
  */
 export function RemoveDialog({
   targets,
+  kept = 0,
   onClose,
 }: {
   targets: readonly Instance[];
+  /** Selected instances left out because the discovery server lists them (§7.9.2) */
+  kept?: number;
   onClose: (removed: boolean) => void;
 }) {
   const { instances, notifications } = useServices();
@@ -204,6 +207,18 @@ export function RemoveDialog({
             </Content>
           ))}
         </Content>
+        {kept > 0 && (
+          <Content component="p">
+            {kept === 1
+              ? t(
+                  "1 selected instance is kept: the discovery server lists it and would add it again.",
+                )
+              : t(
+                  "%s selected instances are kept: the discovery server lists them and would add them again.",
+                  kept,
+                )}
+          </Content>
+        )}
       </ModalBody>
       <ModalFooter>
         <Button variant="danger" onClick={remove}>

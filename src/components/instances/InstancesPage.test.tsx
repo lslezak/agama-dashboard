@@ -14,6 +14,7 @@ let services: Services;
 
 function renderPage() {
   services = createServices({
+    discovery: null,
     storage: null,
     probe: (instance: Instance) =>
       Promise.resolve<ProbeResult>({
@@ -43,7 +44,7 @@ describe("Instances page", () => {
     const user = userEvent.setup();
     results["https://agama.local"] = "needsLogin";
     renderPage();
-    await user.click(screen.getByRole("button", { name: "Add instance" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     const wizard = screen.getByRole("dialog", { name: "Add instance" });
     const field = within(wizard).getByRole("textbox", { name: "Address" });
     expect(field).toHaveValue("https://agama.local");
@@ -75,7 +76,7 @@ describe("Instances page", () => {
     const user = userEvent.setup();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     renderPage();
-    await user.click(screen.getByRole("button", { name: "Add instance" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     const wizard = screen.getByRole("dialog", { name: "Add instance" });
     await user.click(within(wizard).getByRole("button", { name: "Next" }));
 
@@ -97,7 +98,7 @@ describe("Instances page", () => {
     const user = userEvent.setup();
     results["https://agama.local"] = "corsNotEnabled";
     renderPage();
-    await user.click(screen.getByRole("button", { name: "Add instance" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     const wizard = screen.getByRole("dialog", { name: "Add instance" });
     await user.click(within(wizard).getByRole("button", { name: "Next" }));
     expect(

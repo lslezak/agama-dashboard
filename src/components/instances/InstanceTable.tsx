@@ -74,6 +74,13 @@ import {
   useSettings,
 } from "../../services";
 import { t } from "../../utils/i18n";
+import {
+  DISCOVERED_REMOVE_BLOCKER,
+  ScanButton,
+  useCurrentNames,
+  useDiscoveredIds,
+  useInstanceNames,
+} from "./Discovery";
 import { FinishDialog, finishInstances } from "./FinishDialog";
 import { InstallDialog } from "./InstallDialog";
 import {
@@ -106,7 +113,7 @@ import {
 type Dialog =
   | { kind: "rename"; instance: Instance }
   | { kind: "editAddress"; instance: Instance }
-  | { kind: "remove"; targets: Instance[] }
+  | { kind: "remove"; targets: Instance[]; kept: number }
   | { kind: "resetConfig"; instance: Instance }
   | { kind: "login"; targets: Instance[] }
   | { kind: "load"; targets: Instance[]; profileId?: string; edit?: boolean }
@@ -194,6 +201,7 @@ function InstanceName({
   onOpenUi: () => void;
 }) {
   const name = displayName(instance);
+  const names = useInstanceNames(instance.id);
   return (
     <>
       <Button variant="link" isInline onClick={onDetails}>
@@ -217,7 +225,7 @@ function InstanceName({
         }
       >
         <Content component="small" tabIndex={0} data-testid="instance-addresses">
-          {rowAddresses(instance).map((address, index) => (
+          {rowAddresses(instance, names).map((address, index) => (
             <Fragment key={address.url}>
               {index > 0 && " · "}
               {address.url === instance.activeAddress ? (
@@ -251,6 +259,8 @@ interface RowProps {
   /** At the drop point, in viewport coordinates */
   onDropProfile: (profileId: string, x: number, y: number) => void;
   onFinish: (targets: Instance[], action: FinishAction) => void;
+  /** Listed by the discovery server: it cannot be removed (§7.9.2) */
+  isDiscovered: boolean;
 }
 
 const dropStyle = (active: boolean) => ({
@@ -260,7 +270,7 @@ const dropStyle = (active: boolean) => ({
 
 function InstanceRow(props: RowProps) {
   const { instance, rowIndex, selected, onSelect, onDialog, onDetails, isDetailsOpen } = props;
-  const { isDragging, isDropTarget, onDropTarget, onDropProfile, onFinish } = props;
+  const { isDragging, isDropTarget, onDropTarget, onDropProfile, onFinish, isDiscovered } = props;
   const { manager } = useServices();
   const { state } = useConnection(instance.id);
   const session = useSession(instance.id);
@@ -347,7 +357,9 @@ function InstanceRow(props: RowProps) {
     {
       title: t("Remove"),
       icon: <TrashIcon />,
-      onClick: () => onDialog({ kind: "remove", targets: [instance] }),
+      isAriaDisabled: isDiscovered,
+      ...(isDiscovered ? { tooltipProps: { content: DISCOVERED_REMOVE_BLOCKER() } } : {}),
+      onClick: () => onDialog({ kind: "remove", targets: [instance], kept: 0 }),
     },
   ];
 
@@ -418,7 +430,11 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
   const [dropTargetId, setDropTargetId] = useState<string>();
   const [moreOpen, setMoreOpen] = useState(false);
   const [filter, setFilter] = useState("");
-  const shown = instances.filter((instance) => matchesFilter(instance, filter));
+  // Shown `.local` names: only the ones the discovery server announces now (§7.9.2).
+  const names = useCurrentNames();
+  const shown = instances.filter((instance) =>
+    matchesFilter(instance, filter, names.get(instance.id)),
+  );
   const services = useServices();
   const confirmBulk = useSettings((state) => state.settings.confirmBulkActions);
   const situations = useInstanceSituations(instances);
@@ -426,14 +442,17 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
 
   // Bulk actions apply to the selected rows that are shown; removed instances drop out.
   const selection = useMemo(
-    () => instances.filter((i) => selected.has(i.id) && matchesFilter(i, filter)),
-    [instances, selected, filter],
+    () => instances.filter((i) => selected.has(i.id) && matchesFilter(i, filter, names.get(i.id))),
+    [instances, selected, filter, names],
   );
   // Bulk login skips the selected instances that are connected or cannot be reached (§7.3.1).
   const loginTargets = selection.filter((i) => {
     const state = situations[i.id]?.state;
     return state === "needsLogin" || state === "loginFailed";
   });
+  // Instances the discovery server lists cannot be removed: they would be added again (§7.9.2).
+  const discoveredIds = useDiscoveredIds();
+  const removable = selection.filter((i) => !discoveredIds.has(i.id));
   const allSelected = shown.length > 0 && shown.every((instance) => selected.has(instance.id));
   const details = instances.find((i) => i.id === detailsId);
 
@@ -488,8 +507,11 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
         <ToolbarContent>
           <ToolbarItem>
             <Button icon={<PlusCircleIcon />} onClick={onAdd}>
-              {t("Add instance")}
+              {t("Add")}
             </Button>
+          </ToolbarItem>
+          <ToolbarItem>
+            <ScanButton />
           </ToolbarItem>
           <ToolbarItem>
             <Button
@@ -522,14 +544,28 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
             </Button>
           </ToolbarItem>
           <ToolbarItem>
-            <Button
-              variant="secondary"
-              icon={<TrashIcon />}
-              isDisabled={selection.length === 0}
-              onClick={() => setDialog({ kind: "remove", targets: selection })}
-            >
-              {t("Remove")}
-            </Button>
+            {selection.length > 0 && removable.length === 0 ? (
+              <Tooltip content={DISCOVERED_REMOVE_BLOCKER()}>
+                <Button variant="secondary" icon={<TrashIcon />} isAriaDisabled>
+                  {t("Remove")}
+                </Button>
+              </Tooltip>
+            ) : (
+              <Button
+                variant="secondary"
+                icon={<TrashIcon />}
+                isDisabled={removable.length === 0}
+                onClick={() =>
+                  setDialog({
+                    kind: "remove",
+                    targets: removable,
+                    kept: selection.length - removable.length,
+                  })
+                }
+              >
+                {t("Remove")}
+              </Button>
+            )}
           </ToolbarItem>
           <ToolbarItem>
             <Dropdown
@@ -634,6 +670,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               onDialog={setDialog}
               onDetails={() => setDetailsId(instance.id)}
               isDetailsOpen={instance.id === detailsId}
+              isDiscovered={discoveredIds.has(instance.id)}
               isDragging={dragging}
               isDropTarget={instance.id === dropTargetId}
               onDropTarget={(on) =>
@@ -740,6 +777,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
       {dialog?.kind === "remove" && (
         <RemoveDialog
           targets={dialog.targets}
+          kept={dialog.kept}
           onClose={(removed) => {
             if (removed) setSelected(new Set());
             closeDialog();

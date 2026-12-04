@@ -3,7 +3,6 @@ import {
   addressLabel,
   hostKind,
   ipCandidates,
-  mdnsUrl,
   normalizeAddress,
   suggestNextUrl,
   type SuggestionInput,
@@ -103,11 +102,6 @@ describe("suggestNextUrl", () => {
 });
 
 describe("derived addresses (§7.2.4)", () => {
-  it("keeps the port of the added address", () => {
-    expect(mdnsUrl("Agama-Test", "https://agama.local")).toBe("https://agama-test.local");
-    expect(mdnsUrl("agama", "https://localhost:9443")).toBe("https://agama.local:9443");
-  });
-
   it("orders same-subnet IPv4, other IPv4, then IPv6, without link-local addresses", () => {
     const nics = [
       { addresses: ["10.0.0.5/8", "fe80::1/64", "169.254.3.4/16"] },

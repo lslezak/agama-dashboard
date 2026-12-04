@@ -36,6 +36,7 @@ function setup(options: { known?: string[]; autoLogin?: boolean; preferIp?: bool
   fake = new FakeAgama();
   fake.add(ADDRESS, { system: structuredClone(SYSTEM) });
   services = createServices({
+    discovery: null,
     storage: null,
     sessionStorage: null,
     fetch: fake.fetch,
@@ -397,7 +398,7 @@ describe("InstanceManager: addresses (§7.2.4)", () => {
     expect(addresses.map((a) => [a.url, a.stale ?? false])).toEqual([
       [ADDRESS, false], // added by the user: never stale
       [IP, true],
-      ["https://agama-test.local", false],
+      // No .local name derived from the new host name: it comes from the discovery server only.
       ["https://192.168.1.200", false],
     ]);
   });

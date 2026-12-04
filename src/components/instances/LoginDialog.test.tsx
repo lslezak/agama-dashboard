@@ -11,6 +11,7 @@ let services: Services;
 
 function renderApp(path: string, fake: FakeAgama) {
   services = createServices({
+    discovery: null,
     storage: null,
     sessionStorage: null,
     fetch: fake.fetch,

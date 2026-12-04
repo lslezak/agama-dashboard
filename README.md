@@ -40,17 +40,43 @@ self-signed certificate first (see [Certificates](#certificates)).
 
 ### Instances
 
-**Add instance** asks for the address (`agama.local` is suggested, then `agama-2.local`, …),
+**Add** asks for the address (`agama.local` is suggested, then `agama-2.local`, …),
 diagnoses the connection and guides you through the certificate and `inst.cors` problems, then
 asks for the root password of the installer. After login, the row shows the status, the product,
-the hardware and both addresses of the instance (its name and its IP address). The details drawer
-(click the name) has the Overview, Hardware and Configuration tabs. The Configuration tab shows
+the hardware and the addresses of the instance; the dashboard switches to its IP address. A
+`.local` name is shown only while the [discovery server](#finding-instances-automatically)
+announces it, because the name can change while the instance runs. The details drawer (click the
+name) has the Overview, Hardware and Configuration tabs. The Configuration tab shows
 the instance's current configuration, read-only, and can save it as a profile.
+
+When the [discovery server](#finding-instances-automatically) runs, the Agama instances it finds
+in your network are added to the list automatically. They cannot be removed while the server
+lists them, because they would be added again; switch **Discovery** off at the top to remove
+them. Instances it does not list can always be removed.
 
 Select rows with the checkboxes to act on several instances at once: **Log in…**, **Load
 profile…**, **Install…**, **Remove** and, under **More actions**, the finish actions. The filter
 above the table matches the name, the host name and the addresses; bulk actions apply only to the
 selected rows that are shown.
+
+### Finding instances automatically
+
+Browsers cannot search the network for Agama instances (mDNS) by themselves. The Agama discovery
+server does it for them: a small program you run on your own computer, next to the browser. It
+needs [Node.js](https://nodejs.org/):
+
+```sh
+npx agama-discovery-server@latest
+```
+
+npm asks before it installs the package (also when a newer version is released): answer `y`. The
+dashboard looks for it at `http://localhost:9580` while it is open, every 30 seconds and when you
+come back to its tab, and adds the instances it finds to the list. **Scan**, next to **Add**,
+searches again at once. The **Discovery** switch at the top turns discovery on and off; point at it
+to see the server's state. When the server is not available, a warning icon appears next to it; a
+click shows how to start the server. If you start the server on another port (`--port`),
+change the address in **Settings → Discovery server**. Without the server, the
+dashboard works as before: add instances by address.
 
 ### Profiles
 
@@ -96,6 +122,8 @@ an error. If an installation fails, **Download logs** saves the instance's logs 
 - **Login:** log in automatically with the known passwords (the passwords you entered in this
   session), and whether sessions are kept in this tab only (the default) or in this browser.
 - **Known passwords:** add, rename, reorder and delete them. They are never shown.
+- **Discovery server:** whether the dashboard looks for it, and its address (`localhost` or
+  `127.0.0.1` with a port).
 - **Confirm actions on several instances:** off sends Reboot, Power off and Halt to several
   instances without asking first. Starting an installation and removing instances always ask.
 - **Appearance:** the icon at the right of the top bar sets the color scheme (light or dark) and
@@ -106,8 +134,9 @@ an error. If an installation fails, **Download logs** saves the instance's logs 
 
 ## Privacy and security
 
-The dashboard has no backend. It sends requests only to its own origin (for its files) and to the
-instances you add. It loads nothing from other hosts: no fonts, CDNs, analytics or error
+The dashboard has no backend. It sends requests only to its own origin (for its files), to the
+instances you add, and to the discovery server at its address on your computer (`localhost` or
+`127.0.0.1` only). It loads nothing from other hosts: no fonts, CDNs, analytics or error
 reporting. The editor (Monaco) is bundled.
 
 What is stored where:
@@ -183,8 +212,9 @@ reported as too old; they are not supported at all.
 
 Known limitations of the first iteration:
 
-- **No automatic discovery** (A3): instances are added by address. Browsers cannot browse mDNS,
-  and discovery needs a new Agama endpoint.
+- **Discovery needs a helper:** browsers cannot browse mDNS, so automatic discovery needs the
+  discovery server on your computer ([Finding instances automatically](#finding-instances-automatically)).
+  Agama's A3 endpoint is not used.
 - **Port 443 is assumed** (A4): the Agama mDNS announcement currently advertises the wrong port.
 - **CPU count** (A5) is shown only if a future Agama reports it; otherwise only the CPU description.
 
@@ -192,8 +222,8 @@ Known limitations of the first iteration:
 
 When a public HTTPS site such as GitHub Pages talks to private IP addresses or `*.local` names,
 recent browsers ask for permission. Chrome shows a one-time prompt: "Allow access to devices on
-your local network". Requests to your instances fail until you allow it. Other browsers are
-introducing similar prompts.
+your local network". Requests to your instances, and to the discovery server on your computer,
+fail until you allow it. Other browsers are introducing similar prompts.
 
 If you denied it by mistake, allow local network access again in the browser's site settings for
 the dashboard origin (in Chrome, open them from the icon left of the address bar), then reload.
@@ -201,17 +231,18 @@ A locally hosted dashboard on a private address does not trigger the prompt.
 
 ## Development
 
-| Command                 | What it does                                                   |
-| ----------------------- | -------------------------------------------------------------- |
-| `npm run dev`           | Development server with hot reload                             |
-| `npm run build`         | Typecheck and production build into `dist/`                    |
-| `npm run preview`       | Serve the production build                                     |
-| `npm run typecheck`     | TypeScript checks only                                         |
-| `npm run lint`          | ESLint and Prettier checks (`npm run format` fixes formatting) |
-| `npm test`              | Unit tests and mock Agama tests (Vitest)                       |
-| `npm run test:coverage` | The same with coverage thresholds                              |
-| `npm run test:e2e`      | Playwright tests in Chromium and Firefox                       |
-| `npm run mock-agama`    | Start a mock Agama instance                                    |
+| Command                  | What it does                                                   |
+| ------------------------ | -------------------------------------------------------------- |
+| `npm run dev`            | Development server with hot reload                             |
+| `npm run build`          | Typecheck and production build into `dist/`                    |
+| `npm run preview`        | Serve the production build                                     |
+| `npm run typecheck`      | TypeScript checks only                                         |
+| `npm run lint`           | ESLint and Prettier checks (`npm run format` fixes formatting) |
+| `npm test`               | Unit tests and mock Agama tests (Vitest)                       |
+| `npm run test:coverage`  | The same with coverage thresholds                              |
+| `npm run test:e2e`       | Playwright tests in Chromium and Firefox                       |
+| `npm run mock-agama`     | Start a mock Agama instance                                    |
+| `npm run mock-discovery` | Start a mock discovery server                                  |
 
 ### Running tests
 
@@ -223,8 +254,8 @@ npm run test:e2e
 
 The e2e tests build the app, serve it from the `/agama-dashboard/` sub-path like GitHub Pages
 does, and start seven mock instances on ports 9443–9449
-([tests/e2e/mock-instances.json](tests/e2e/mock-instances.json)). Locally they reuse servers that
-are already running on those ports.
+([tests/e2e/mock-instances.json](tests/e2e/mock-instances.json)) and a mock discovery server on
+port 9589. Locally they reuse servers that are already running on those ports.
 
 Headless Chromium needs at least one system font. Without one, text in a font that failed to load
 is laid out at zero height and the visibility checks fail.
@@ -253,6 +284,23 @@ npm run mock-agama -- [options]
 Tests drive the mock through its control API under `/__control/`, which is reachable only from
 loopback: change the state, add or answer questions, drop WebSocket connections, simulate a hung
 or unreachable instance.
+
+### The mock discovery server
+
+[tests/mock-discovery/](tests/mock-discovery/) mimics the discovery server's API and event stream
+with a fixed list of instances, so neither the tests nor manual checks need multicast:
+
+```sh
+npm run mock-discovery -- [options]
+  --port <n>            listen port (default 9580; 0 = random)
+  --fake <file>         initial instances, as for the real server's --fake option
+  --scan-ms <n>         duration of a scan (default 3000)
+  --allow-origin <o>    allowed origin (default "*")
+```
+
+For example, with mock instances on ports 9447 and 9448:
+`npm run mock-discovery -- --fake tests/e2e/discovery-instances.json`. `POST /__control/instances`
+replaces the list and sends the matching events.
 
 ### CI and deployment
 

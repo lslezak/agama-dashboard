@@ -92,6 +92,7 @@ describe("Password non-disclosure (§9.2)", () => {
     fake.add(C, { password: BULK_SECRET });
     // Real browser storage, so that what the dashboard persists can be inspected.
     services = createServices({
+      discovery: null,
       storage: localStorage,
       sessionStorage,
       fetch: fake.fetch,
@@ -101,7 +102,7 @@ describe("Password non-disclosure (§9.2)", () => {
     render(<App router={router} services={services} storage={localStorage} />);
 
     // 1. The Add instance wizard: a wrong password, then the right one (§7.1.1).
-    await user.click(screen.getByRole("button", { name: "Add instance" }));
+    await user.click(screen.getByRole("button", { name: "Add" }));
     const wizard = screen.getByRole("dialog", { name: "Add instance" });
     const address = within(wizard).getByRole("textbox", { name: "Address" });
     await user.clear(address);
