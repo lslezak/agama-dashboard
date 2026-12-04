@@ -59,14 +59,30 @@ describe("Settings → Known passwords (§7.10)", () => {
   it("adds, relabels, reorders and deletes passwords without showing them", async () => {
     const user = userEvent.setup();
     renderApp("/settings#known-passwords", new FakeAgama());
-    const secret = screen.getByLabelText("Password", { selector: "input" });
-    await waitFor(() => expect(secret).toHaveFocus());
 
-    await user.type(screen.getByRole("textbox", { name: "Label" }), "First");
-    await user.type(secret, "s3cret-one{Enter}");
-    await user.type(secret, "s3cret-two");
-    await user.click(screen.getByRole("button", { name: "Add password" }));
+    // "Enter passwords" links here: the Add dialog is open, with the password field focused.
+    let dialog = screen.getByRole("dialog", { name: "Add password" });
+    let secret = within(dialog).getByLabelText(/^Password/, { selector: "input" });
+    await waitFor(() => expect(secret).toHaveFocus());
+    expect(within(dialog).getByRole("button", { name: "Add" })).toBeDisabled();
+    await user.type(secret, "s3cret-one");
+    await user.type(within(dialog).getByRole("textbox", { name: "Label" }), "First");
+    await user.click(within(dialog).getByRole("button", { name: "Add" }));
+    expect(dialog).not.toBeInTheDocument();
     expect(screen.getByText("First")).toBeInTheDocument();
+
+    // Cancel adds nothing; Enter in the password field adds it with the default label.
+    await user.click(screen.getByRole("button", { name: "Add password" }));
+    dialog = screen.getByRole("dialog", { name: "Add password" });
+    await user.type(within(dialog).getByLabelText(/^Password/, { selector: "input" }), "x");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(services.credentials.getState().knownPasswords).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Add password" }));
+    dialog = screen.getByRole("dialog", { name: "Add password" });
+    secret = within(dialog).getByLabelText(/^Password/, { selector: "input" });
+    await waitFor(() => expect(secret).toHaveFocus());
+    await user.type(secret, "s3cret-two{Enter}");
+    expect(dialog).not.toBeInTheDocument();
     expect(screen.getByText("Password 2")).toBeInTheDocument();
     expect(document.body.innerHTML).not.toMatch(/s3cret/);
 

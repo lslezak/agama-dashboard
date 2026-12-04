@@ -1,5 +1,4 @@
 import {
-  ActionGroup,
   Button,
   Content,
   DataList,
@@ -10,11 +9,19 @@ import {
   DataListItemRow,
   Form,
   FormGroup,
+  FormHelperText,
+  HelperText,
+  HelperTextItem,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
   TextInput,
 } from "@patternfly/react-core";
 import AngleDownIcon from "@patternfly/react-icons/dist/esm/icons/angle-down-icon";
 import AngleUpIcon from "@patternfly/react-icons/dist/esm/icons/angle-up-icon";
 import PencilAltIcon from "@patternfly/react-icons/dist/esm/icons/pencil-alt-icon";
+import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { KnownPassword } from "../../store/credentials";
@@ -111,25 +118,85 @@ function PasswordRow({
   );
 }
 
-/** Settings → Known passwords (§7.3.2): memory only, tried in this order by automatic login. */
-export function KnownPasswords() {
+/**
+ * "Add password" (§7.3.2): the secret first (required, focused), then an optional label. The
+ * password field is uncontrolled and disappears with the dialog, so the secret never stays in the
+ * DOM.
+ */
+function AddPasswordDialog({ onClose }: { onClose: () => void }) {
   const { credentials } = useServices();
-  const passwords = useCredentials((state) => state.knownPasswords);
+  const count = useCredentials((state) => state.knownPasswords.length);
   const inputRef = useRef<HTMLInputElement>(null);
   const [label, setLabel] = useState("");
   const [empty, setEmpty] = useState(true);
-  const [added, setAdded] = useState(0);
 
   const add = (event?: FormEvent) => {
     event?.preventDefault();
-    const input = inputRef.current;
-    if (!input || input.value === "") return;
-    credentials.getState().add(label || t("Password %s", passwords.length + 1), input.value);
-    input.value = "";
-    setEmpty(true);
-    setLabel("");
-    setAdded((n) => n + 1);
+    const secret = inputRef.current?.value ?? "";
+    if (secret === "") return;
+    credentials.getState().add(label.trim() || t("Password %s", count + 1), secret);
+    onClose();
   };
+
+  return (
+    <Modal
+      isOpen
+      variant="small"
+      onClose={onClose}
+      aria-labelledby="add-password-title"
+      aria-describedby="add-password-note"
+      // The modal's focus trap would otherwise start at its first control.
+      elementToFocus="#known-password-secret"
+    >
+      <ModalHeader title={t("Add password")} labelId="add-password-title" />
+      <ModalBody>
+        <Form id="add-password-form" onSubmit={add}>
+          <FormGroup label={t("Password")} fieldId="known-password-secret" isRequired>
+            <PasswordInput
+              id="known-password-secret"
+              inputRef={inputRef}
+              onEmptyChange={setEmpty}
+              onEnter={() => add()}
+              aria-describedby="add-password-note"
+            />
+            <FormHelperText>
+              <HelperText>
+                <HelperTextItem id="add-password-note">
+                  {t("Kept in memory only and never shown again once added.")}
+                </HelperTextItem>
+              </HelperText>
+            </FormHelperText>
+          </FormGroup>
+          <FormGroup label={t("Label")} fieldId="known-password-label">
+            <TextInput
+              id="known-password-label"
+              value={label}
+              placeholder={t("Password %s", count + 1)}
+              onChange={(_event, value) => setLabel(value)}
+              autoComplete="off"
+            />
+          </FormGroup>
+        </Form>
+      </ModalBody>
+      <ModalFooter>
+        <Button type="submit" form="add-password-form" isDisabled={empty}>
+          {t("Add")}
+        </Button>
+        <Button variant="link" onClick={onClose}>
+          {t("Cancel")}
+        </Button>
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+/**
+ * Settings → Known passwords (§7.3.2): memory only, tried in this order by automatic login.
+ * `startAdding` opens the Add dialog at once ("Enter passwords" on the Instances page).
+ */
+export function KnownPasswords({ startAdding = false }: { startAdding?: boolean }) {
+  const passwords = useCredentials((state) => state.knownPasswords);
+  const [adding, setAdding] = useState(startAdding);
 
   return (
     <>
@@ -145,31 +212,15 @@ export function KnownPasswords() {
           ))}
         </DataList>
       )}
-      <Form onSubmit={add} className="pf-v6-u-mt-md">
-        <FormGroup label={t("Label")} fieldId="known-password-label">
-          <TextInput
-            id="known-password-label"
-            value={label}
-            placeholder={t("Password %s", passwords.length + 1)}
-            onChange={(_event, value) => setLabel(value)}
-            autoComplete="off"
-          />
-        </FormGroup>
-        <FormGroup label={t("Password")} fieldId="known-password-secret">
-          <PasswordInput
-            id="known-password-secret"
-            inputRef={inputRef}
-            onEmptyChange={setEmpty}
-            onEnter={() => add()}
-            resetKey={added}
-          />
-        </FormGroup>
-        <ActionGroup>
-          <Button type="submit" isDisabled={empty}>
-            {t("Add password")}
-          </Button>
-        </ActionGroup>
-      </Form>
+      <Button
+        variant="secondary"
+        icon={<PlusCircleIcon />}
+        style={{ marginBlockStart: "var(--pf-t--global--spacer--md)" }}
+        onClick={() => setAdding(true)}
+      >
+        {t("Add password")}
+      </Button>
+      {adding && <AddPasswordDialog onClose={() => setAdding(false)} />}
     </>
   );
 }

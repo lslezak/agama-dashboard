@@ -150,12 +150,16 @@ describe("Password non-disclosure (§9.2)", () => {
 
     // 3. Settings → Known passwords: add one with the reveal toggle on (§7.10).
     await user.click(screen.getByRole("link", { name: "Settings" }));
-    const secret = await screen.findByLabelText("Password", { selector: "input" });
+    await user.click(await screen.findByRole("button", { name: "Add password" }));
+    const addDialog = screen.getByRole("dialog", { name: "Add password" });
+    const secret = within(addDialog).getByLabelText(/^Password/, { selector: "input" });
     await user.type(secret, SETTINGS_SECRET);
-    await user.click(screen.getByRole("button", { name: "Show password" }));
+    await user.click(within(addDialog).getByRole("button", { name: "Show password" }));
     expect(secret).toHaveAttribute("type", "text");
-    await user.click(screen.getByRole("button", { name: "Add password" }));
-    expect(secret).toHaveAttribute("type", "password");
+    await user.click(within(addDialog).getByRole("button", { name: "Add" }));
+    // The field, and with it the secret, is gone with the dialog.
+    expect(addDialog).not.toBeInTheDocument();
+    expect(secret).not.toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Known passwords" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(services.credentials.getState().knownPasswords).toHaveLength(3);

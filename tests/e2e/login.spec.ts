@@ -81,9 +81,13 @@ test("5. login: wrong password, then the right one; the password is never stored
   const banner = page.getByText("Enter the known passwords to log in to 1 instances automatically");
   await expect(banner).toBeVisible();
   await page.getByRole("button", { name: "Enter passwords" }).click();
+  // It opens the Add dialog in the settings, ready for typing.
+  const dialog = page.getByRole("dialog", { name: "Add password" });
+  await expect(dialog.getByRole("textbox", { name: "Password" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole("heading", { name: "Known passwords" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Known passwords" })).toBeHidden();
-  await expect(page.getByLabel("Password", { exact: true })).toBeFocused();
 });
 
 test("6. automatic login with a known password across three instances", async ({ page }) => {
@@ -94,9 +98,12 @@ test("6. automatic login with a known password across three instances", async ({
   await expect(page.getByText("Login required")).toHaveCount(3);
 
   await page.getByRole("link", { name: "Settings" }).click();
-  await page.getByLabel("Label").fill("Lab default");
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Add password" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add password" });
+  await dialog.getByRole("textbox", { name: "Password" }).fill(PASSWORD);
+  await dialog.getByRole("textbox", { name: "Label" }).fill("Lab default");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toBeHidden();
   await expect(page.getByText("Lab default")).toBeVisible();
   expect(await page.content()).not.toContain(`value="${PASSWORD}"`);
 

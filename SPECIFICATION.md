@@ -737,13 +737,15 @@ and prefers its IP address, showing both addresses.
 #### 7.3.2 Known passwords and automatic login
 
 * **Settings → Known passwords** manages an ordered list of `KnownPassword` entries. Each has a
-  label and a secret. Secrets are entered with a password field (with the same reveal toggle while
-  typing), and once saved they are never shown again. They can be relabelled, reordered or deleted,
-  but not viewed.
+  label and a secret. They can be relabelled, reordered or deleted, but not viewed.
+* **Add password** opens a dialog with the password field (focused, with the same reveal toggle
+  while typing) and an optional label (default "Password n"). **Add** (or Enter in the password
+  field) adds it and closes the dialog; **Cancel** adds nothing. The field goes away with the
+  dialog, and a saved secret is never shown again.
 * Known passwords are kept **in memory only** and are lost when the page is reloaded or closed
   (§9.2). If the list is empty and some instances need login, for example after a reload, a banner
   appears: "Enter the known passwords to log in to n instances automatically" → **Enter
-  passwords**.
+  passwords**, which opens the settings with the Add password dialog.
 * When an instance needs login and `autoLogin` is on, the dashboard tries the known passwords:
   1. first the one that last worked for this instance (in-memory `PasswordHints`), if any;
   2. then the rest in list order.

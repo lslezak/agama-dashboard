@@ -56,13 +56,11 @@ export function SettingsPage() {
   const [resetting, setResetting] = useState(false);
   const { hash } = useLocation();
 
-  // "Enter passwords" in the instances banner links here (§7.3.2).
+  // "Enter passwords" in the instances banner links here and opens the Add dialog (§7.3.2).
+  const enterPasswords = hash === "#known-passwords";
   useEffect(() => {
-    if (hash !== "#known-passwords") return;
-    const section = document.getElementById("known-passwords");
-    section?.scrollIntoView();
-    document.getElementById("known-password-secret")?.focus();
-  }, [hash]);
+    if (enterPasswords) document.getElementById("known-passwords")?.scrollIntoView();
+  }, [enterPasswords]);
 
   const exportAll = () => {
     const date = new Date().toISOString().slice(0, 10);
@@ -129,7 +127,7 @@ export function SettingsPage() {
                 </Title>
               </CardTitle>
               <CardBody>
-                <KnownPasswords />
+                <KnownPasswords startAdding={enterPasswords} />
               </CardBody>
             </Card>
           </StackItem>
