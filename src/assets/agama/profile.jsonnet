@@ -1,8 +1,6 @@
 // This is a Jsonnet file. Please, check https://jsonnet.org/ for more
 // information about the language.
-// For the schema, see
-// https://github.com/openSUSE/agama/blob/master/rust/schemas/
-
+//
 // The "hw.libsonnet" file contains hardware information from the "lshw" tool.
 // Agama generates this file at runtime by running (with root privileges):
 //
@@ -16,18 +14,23 @@ local agama = import 'hw.libsonnet';
 local findBiggestDisk(disks) =
   local sizedDisks = std.filter(function(d) std.objectHas(d, 'size'), disks);
   local sorted = std.sort(sizedDisks, function(x) -x.size);
-  sorted[0].logicalname;
+  sorted[0];
+
+// The disk to install the system on.
+local disk = findBiggestDisk(agama.selectByClass(agama.lshw, 'disk'));
 
 // Find how much physical memory system has.
 local memory = agama.findByID(agama.lshw, 'memory').size;
 
 {
   product: {
-    id: if memory < 8000000000 then 'MicroOS' else 'Tumbleweed',
+    // MicroOS only where the memory is too small for Tumbleweed (below 1 GB)
+    id: if memory < 1000000000 then 'MicroOS' else 'Tumbleweed',
   },
   software: {
+    // A desktop does not fit on a small disk (below 5 GB): only the base system there.
     patterns: [
-      'gnome',
+      if disk.size < 5000000000 then 'base' else 'gnome',
     ],
   },
   user: {
@@ -37,12 +40,6 @@ local memory = agama.findByID(agama.lshw, 'memory').size;
   },
   root: {
     password: 'nots3cr3t',
-    sshPublicKey: '...',
-  },
-  // look ma, there are comments!
-  localization: {
-    language: 'en_US.UTF-8',
-    keyboard: 'us',
   },
   storage: {
     boot: {
@@ -51,47 +48,8 @@ local memory = agama.findByID(agama.lshw, 'memory').size;
     },
     drives: [
       {
-        search: findBiggestDisk(agama.selectByClass(agama.lshw, 'disk')),
+        search: disk.logicalname,
         alias: 'boot',
-      },
-    ],
-  },
-  hostname: {
-    static: 'agama',
-  },
-  network: {
-    connections: [
-      {
-        id: 'AgamaNetwork',
-        wireless: {
-          password: 'agama.test',
-          security: 'wpa-psk',
-          ssid: 'AgamaNetwork',
-          mode: 'infrastructure',
-        },
-      },
-      {
-        id: 'Etherned device 1',
-        method4: 'manual',
-        gateway4: '192.168.122.1',
-        addresses: [
-          '192.168.122.100/24',
-        ],
-        nameservers: [
-          '1.2.3.4',
-        ],
-        match: {
-          path: ['pci-0000:00:19.0'],
-        },
-      },
-      {
-        id: 'bond0',
-        bond: {
-          ports: ['eth0', 'eth1'],
-          mode: 'active-backup',
-          options: 'primary=eth1',
-
-        },
       },
     ],
   },

@@ -144,7 +144,7 @@ export function SettingsPage() {
                 <Form>
                   <Switch
                     id="setting-prefer-ip"
-                    label={t("Prefer the IP address after login")}
+                    label={t("After login use IP address instead of the mDNS *.local name")}
                     isChecked={settings.preferIpAddress}
                     onChange={(_event, on) => update({ preferIpAddress: on })}
                   />
