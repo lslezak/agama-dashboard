@@ -23,6 +23,9 @@ import ClockIcon from "@patternfly/react-icons/dist/esm/icons/clock-icon";
 import ExclamationCircleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-circle-icon";
 import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon";
 import InProgressIcon from "@patternfly/react-icons/dist/esm/icons/in-progress-icon";
+import PowerOffIcon from "@patternfly/react-icons/dist/esm/icons/power-off-icon";
+import RebootingIcon from "@patternfly/react-icons/dist/esm/icons/rebooting-icon";
+import StopCircleIcon from "@patternfly/react-icons/dist/esm/icons/stop-circle-icon";
 import OutlinedCheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/outlined-check-circle-icon";
 import QuestionCircleIcon from "@patternfly/react-icons/dist/esm/icons/question-circle-icon";
 import { useState, type CSSProperties, type ReactNode } from "react";
@@ -38,6 +41,13 @@ import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
 import { useNow } from "../../utils/useNow";
 import { ConnectionStatusCell } from "./ConnectionStatus";
+
+/** The icons of the finish actions, in every menu that offers them (§7.7.2). */
+export const FINISH_ICON: Record<FinishAction, ReactNode> = {
+  reboot: <RebootingIcon />,
+  poweroff: <PowerOffIcon />,
+  halt: <StopCircleIcon />,
+};
 import { connectionStateInfo } from "./connectionStates";
 import { useInstanceView } from "./useInstanceData";
 
@@ -193,7 +203,7 @@ function InstalledLabel({ onFinish }: { onFinish: (action: FinishAction) => void
       >
         <DropdownList>
           {FINISH_ACTIONS.map((action) => (
-            <DropdownItem key={action} onClick={() => onFinish(action)}>
+            <DropdownItem key={action} icon={FINISH_ICON[action]} onClick={() => onFinish(action)}>
               {FINISH_LABEL[action]()}…
             </DropdownItem>
           ))}

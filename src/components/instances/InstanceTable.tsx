@@ -29,13 +29,20 @@ import {
   type IAction,
 } from "@patternfly/react-table";
 import DesktopIcon from "@patternfly/react-icons/dist/esm/icons/desktop-icon";
+import DownloadIcon from "@patternfly/react-icons/dist/esm/icons/download-icon";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
 import FileCodeIcon from "@patternfly/react-icons/dist/esm/icons/file-code-icon";
 import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-icon";
-import MinusCircleIcon from "@patternfly/react-icons/dist/esm/icons/minus-circle-icon";
+import LinkIcon from "@patternfly/react-icons/dist/esm/icons/link-icon";
+import PencilAltIcon from "@patternfly/react-icons/dist/esm/icons/pencil-alt-icon";
 import PlayIcon from "@patternfly/react-icons/dist/esm/icons/play-icon";
+import PlugIcon from "@patternfly/react-icons/dist/esm/icons/plug-icon";
 import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import SignInAltIcon from "@patternfly/react-icons/dist/esm/icons/sign-in-alt-icon";
+import SignOutAltIcon from "@patternfly/react-icons/dist/esm/icons/sign-out-alt-icon";
+import SyncAltIcon from "@patternfly/react-icons/dist/esm/icons/sync-alt-icon";
+import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
+import UndoIcon from "@patternfly/react-icons/dist/esm/icons/undo-icon";
 import {
   Fragment,
   useMemo,
@@ -76,7 +83,13 @@ import {
   ResetConfigDialog,
 } from "./InstanceDialogs";
 import { AddressList, InstanceDetails, IpHint } from "./InstanceDetails";
-import { InstanceStatusCell, STALE_STYLE, useDownloadLogs, useOpenUi } from "./InstanceStatusCell";
+import {
+  FINISH_ICON,
+  InstanceStatusCell,
+  STALE_STYLE,
+  useDownloadLogs,
+  useOpenUi,
+} from "./InstanceStatusCell";
 import { LoadProfileDialog, loadInto } from "../profiles/LoadProfileDialog";
 import { failureText } from "../profiles/ValidateOnInstanceDialog";
 import { DropLoadMenu } from "./DropLoadMenu";
@@ -264,17 +277,27 @@ function InstanceRow(props: RowProps) {
   const hardwareStyle = view.live ? undefined : STALE_STYLE;
 
   const actions: IAction[] = [
-    { title: t("Open UI"), onClick: () => openUi(instance.id) },
+    { title: t("Open UI"), icon: <DesktopIcon />, onClick: () => openUi(instance.id) },
     session
-      ? { title: t("Log out"), onClick: () => void manager.logout(instance.id) }
-      : { title: t("Log in"), onClick: () => onDialog({ kind: "login", targets: [instance] }) },
+      ? {
+          title: t("Log out"),
+          icon: <SignOutAltIcon />,
+          onClick: () => void manager.logout(instance.id),
+        }
+      : {
+          title: t("Log in"),
+          icon: <SignInAltIcon />,
+          onClick: () => onDialog({ kind: "login", targets: [instance] }),
+        },
     {
       title: t("Refresh"),
+      icon: <SyncAltIcon />,
       isDisabled: state !== "connected",
       onClick: () => void manager.refresh(instance.id),
     },
     {
       title: t("Load profile…"),
+      icon: <FileCodeIcon />,
       isAriaDisabled: blocker !== undefined,
       ...(blocker === undefined ? {} : { tooltipProps: { content: blocker } }),
       onClick: () => onDialog({ kind: "load", targets: [instance] }),
@@ -282,12 +305,14 @@ function InstanceRow(props: RowProps) {
     {
       // The same guard as loading: it loads an empty profile (§7.8.6).
       title: t("Reset configuration…"),
+      icon: <UndoIcon />,
       isAriaDisabled: blocker !== undefined,
       ...(blocker === undefined ? {} : { tooltipProps: { content: blocker } }),
       onClick: () => onDialog({ kind: "resetConfig", instance }),
     },
     {
       title: t("Install…"),
+      icon: <PlayIcon />,
       isAriaDisabled: cannotInstall !== undefined,
       ...(cannotInstall === undefined ? {} : { tooltipProps: { content: cannotInstall } }),
       onClick: () => onDialog({ kind: "install", targets: [instance] }),
@@ -295,21 +320,35 @@ function InstanceRow(props: RowProps) {
     ...(finishing
       ? FINISH_ACTIONS.map((action) => ({
           title: `${FINISH_LABEL[action]()}…`,
+          icon: FINISH_ICON[action],
           onClick: () => onFinish([instance], action),
         }))
       : []),
     {
       title: t("Download logs"),
+      icon: <DownloadIcon />,
       isDisabled: state !== "connected",
       onClick: () => void downloadLogs(instance),
     },
-    { title: t("Details"), onClick: onDetails },
-    { title: t("Retry"), onClick: () => void manager.retry(instance.id) },
+    { title: t("Details"), icon: <InfoCircleIcon />, onClick: onDetails },
+    { title: t("Retry"), icon: <PlugIcon />, onClick: () => void manager.retry(instance.id) },
     { isSeparator: true },
-    { title: t("Rename"), onClick: () => onDialog({ kind: "rename", instance }) },
-    { title: t("Edit address"), onClick: () => onDialog({ kind: "editAddress", instance }) },
+    {
+      title: t("Rename"),
+      icon: <PencilAltIcon />,
+      onClick: () => onDialog({ kind: "rename", instance }),
+    },
+    {
+      title: t("Edit address"),
+      icon: <LinkIcon />,
+      onClick: () => onDialog({ kind: "editAddress", instance }),
+    },
     { isSeparator: true },
-    { title: t("Remove"), onClick: () => onDialog({ kind: "remove", targets: [instance] }) },
+    {
+      title: t("Remove"),
+      icon: <TrashIcon />,
+      onClick: () => onDialog({ kind: "remove", targets: [instance] }),
+    },
   ];
 
   return (
@@ -485,7 +524,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           <ToolbarItem>
             <Button
               variant="secondary"
-              icon={<MinusCircleIcon />}
+              icon={<TrashIcon />}
               isDisabled={selection.length === 0}
               onClick={() => setDialog({ kind: "remove", targets: selection })}
             >
@@ -512,7 +551,11 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
             >
               <DropdownList>
                 {FINISH_ACTIONS.map((action) => (
-                  <DropdownItem key={action} onClick={() => requestFinish(selection, action)}>
+                  <DropdownItem
+                    key={action}
+                    icon={FINISH_ICON[action]}
+                    onClick={() => requestFinish(selection, action)}
+                  >
                     {FINISH_LABEL[action]()}…
                   </DropdownItem>
                 ))}

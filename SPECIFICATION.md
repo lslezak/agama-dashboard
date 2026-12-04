@@ -804,10 +804,11 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
 * **Instance table:** one **Hardware** column lists, one per line with the term on the left:
   Model · CPU (cut with an ellipsis, at least 8rem wide, the full name on hover) · RAM (binary
   units, `4 GiB`) · Disks (`1 × 32 GiB`, or `3 disks: 2 × 512 GiB, 1 × 1 TiB`) · Network (the
-  interfaces by type, in order of appearance: `1 × ethernet`, `2 × ethernet, 1 × wireless`).
+  interfaces by type, in order of appearance, the type with a capital first letter:
+  `1 × Ethernet`, `2 × Ethernet, 1 × Wireless`).
   Without any hardware data (never connected) the cell shows "–".
-* **Details drawer:** per disk name, size, vendor/model and bus; per NIC name, type, MAC, IP
-  addresses and state; plus the full CPU string.
+* **Details drawer:** per disk name, size, vendor/model and bus; per NIC name, type (capitalised,
+  `Ethernet`), MAC, IP addresses and state; plus the full CPU string.
 * Missing fields show "–". The last summary is cached in `lastKnown` and shown greyed out when the
   instance is offline.
 * **Disks before a product is selected:** Agama probes storage only after product selection, so
@@ -1233,7 +1234,7 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 │  │ agama.local · 192.168.1.113                   │ CPU      AMD Ryzen 9 7950X3D…          │   │
 │  │                          │                    │ RAM      4 GiB                         │   │
 │  │                          │                    │ Disks    1 × 32 GiB                    │   │
-│  │                          │                    │ Network  1 × ethernet                  │   │
+│  │                          │                    │ Network  1 × Ethernet                  │   │
 │☐ │ lab-node-2 🖥             │ ▓▓▓▓▓░░ 63 % Installing software │ Model    …                │ ⋮ │
 │☐ │ agama-3.local 🖥          │ ⚠ Certificate not trusted or offline  [Open to accept] [Retry] │
 └──┴──────────────────────────┴────────────────────┴────────────────────────────────────────┴───┘
@@ -1242,6 +1243,9 @@ a menu, so the groups are reachable with Tab; Escape closes it.
                         Rename | Remove
 ```
 
+* The toolbar buttons and the items of the row menu have icons. An action has the same icon
+  everywhere (Load profile…, Install…, Remove, and Reboot…, Power off…, Halt… in the row menu, the
+  toolbar's bulk menu and the Installed menu of the Status column).
 * Selecting a row opens the **details drawer** with these tabs: Overview (addresses, status, issues,
   questions), Hardware, and Configuration (read-only `GET /api/config` viewer and "Save as
   profile"). The installation progress is shown only in the Status column (§7.7.2).

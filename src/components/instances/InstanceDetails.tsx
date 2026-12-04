@@ -31,7 +31,7 @@ import { useState } from "react";
 import { instanceQueryKey } from "../../api/instanceManager";
 import { pendingQuestions } from "../../model/status";
 import { addressLabel } from "../../model/addresses";
-import { formatBytes, type HardwareSummary } from "../../model/hardware";
+import { formatBytes, nicTypeLabel, type HardwareSummary } from "../../model/hardware";
 import { displayName, type Instance, type InstanceAddress } from "../../model/instance";
 import { formatJson } from "../../model/profile";
 import { useConnection, useServices } from "../../services";
@@ -231,7 +231,7 @@ function Hardware({ hardware, live }: { hardware: HardwareSummary | undefined; l
           {hardware.nics.map((nic) => (
             <Tr key={nic.name}>
               <Td dataLabel={t("Name")}>{nic.name}</Td>
-              <Td dataLabel={t("Type")}>{nic.type}</Td>
+              <Td dataLabel={t("Type")}>{nicTypeLabel(nic.type)}</Td>
               <Td dataLabel={t("MAC")}>{nic.mac ?? DASH}</Td>
               <Td dataLabel={t("IP addresses")}>
                 {nic.addresses.length > 0 ? nic.addresses.join(", ") : DASH}

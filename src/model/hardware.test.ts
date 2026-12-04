@@ -49,9 +49,9 @@ describe("formatting", () => {
   it("groups network interfaces by type", () => {
     const nic = (type: string) => ({ name: "n", type, addresses: [] });
     expect(formatNics([])).toBe("–");
-    expect(formatNics([nic("ethernet")])).toBe("1 × ethernet");
+    expect(formatNics([nic("ethernet")])).toBe("1 × Ethernet");
     expect(formatNics([nic("ethernet"), nic("wireless"), nic("ethernet")])).toBe(
-      "2 × ethernet, 1 × wireless",
+      "2 × Ethernet, 1 × Wireless",
     );
   });
 

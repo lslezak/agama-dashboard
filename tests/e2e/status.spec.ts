@@ -38,7 +38,7 @@ test("7. the Hardware column and the details drawer show the fixture values", as
   await expect(page.getByRole("tooltip")).toHaveText(
     "Disks are detected after a product is selected",
   );
-  await expect(hardware(initial, "Network")).toHaveText("1 × ethernet");
+  await expect(hardware(initial, "Network")).toHaveText("1 × Ethernet");
 
   const product = rowWith(page, "9447");
   await expect(hardware(product, "Disks")).toHaveText("1 × 64 GiB");
@@ -55,7 +55,7 @@ test("7. the Hardware column and the details drawer show the fixture values", as
     .getByRole("grid", { name: "Network interfaces" })
     .or(page.getByRole("table", { name: "Network interfaces" }));
   await expect(nics.getByRole("row", { name: /enp0s3/ })).toContainText("08:00:27:94:AE:70");
-  await expect(nics.getByRole("row", { name: /enp0s3/ })).toContainText("ethernet");
+  await expect(nics.getByRole("row", { name: /enp0s3/ })).toContainText("Ethernet");
 
   await page.getByRole("tab", { name: "Overview" }).click();
   await expect(page.getByText("Pending questions")).toBeVisible();

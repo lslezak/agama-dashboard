@@ -104,11 +104,17 @@ export function formatBytes(bytes: number): string {
   return `${round(value, unit)} ${UNITS[unit]}`;
 }
 
-/** The network interfaces by type, in order of appearance: `2 × ethernet, 1 × wireless` (§7.5). */
+/** The device type as Agama reports it, starting with a capital letter: `Ethernet`. */
+export const nicTypeLabel = (type: string): string => type.charAt(0).toUpperCase() + type.slice(1);
+
+/** The network interfaces by type, in order of appearance: `2 × Ethernet, 1 × Wireless` (§7.5). */
 export function formatNics(nics: readonly NicSummary[]): string {
   if (nics.length === 0) return "–";
   const groups = new Map<string, number>();
-  for (const nic of nics) groups.set(nic.type, (groups.get(nic.type) ?? 0) + 1);
+  for (const { type } of nics) {
+    const label = nicTypeLabel(type);
+    groups.set(label, (groups.get(label) ?? 0) + 1);
+  }
   return [...groups].map(([type, count]) => `${count} × ${type}`).join(", ");
 }
 
