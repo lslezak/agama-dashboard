@@ -125,6 +125,12 @@ row then shows "Rebooted (installer no longer running)" (or "Powered off", "Halt
 an error. If an installation fails, **Download logs** saves the instance's logs as
 `agama-logs-<host>.tar.gz`.
 
+### About
+
+The **About** page in the navigation describes the dashboard and the steps to use it, with the
+`inst.cors` boot parameter and the discovery server command ready to copy. Its footer shows when
+the dashboard was built and from which commit, with a link to the sources of that commit.
+
 ### Settings
 
 - **Login:** log in automatically with the known passwords (the passwords you entered in this

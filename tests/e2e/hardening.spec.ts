@@ -117,6 +117,15 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
 
   await page
     .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "About" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "About Agama Dashboard" }),
+  ).toBeVisible();
+  await visit("about");
+
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "Settings" })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: "Dashboard settings" })).toBeVisible();

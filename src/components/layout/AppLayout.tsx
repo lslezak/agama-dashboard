@@ -19,6 +19,7 @@ import {
 } from "@patternfly/react-core";
 import CogIcon from "@patternfly/react-icons/dist/esm/icons/cog-icon";
 import FileCodeIcon from "@patternfly/react-icons/dist/esm/icons/file-code-icon";
+import InfoCircleIcon from "@patternfly/react-icons/dist/esm/icons/info-circle-icon";
 import ServerIcon from "@patternfly/react-icons/dist/esm/icons/server-icon";
 import { Link, Outlet, useLocation } from "react-router";
 import { t } from "../../utils/i18n";
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { to: "/instances", label: () => t("Instances"), icon: <ServerIcon /> },
   { to: "/profiles", label: () => t("Profiles"), icon: <FileCodeIcon /> },
   { to: "/settings", label: () => t("Settings"), icon: <CogIcon /> },
+  { to: "/about", label: () => t("About"), icon: <InfoCircleIcon /> },
 ];
 
 /**

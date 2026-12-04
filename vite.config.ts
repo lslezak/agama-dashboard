@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -40,6 +41,48 @@ function cspPlugin(): Plugin {
   };
 }
 
+/** `git <args>`, or undefined without git or a checkout */
+function git(...args: string[]): string | undefined {
+  try {
+    return execFileSync("git", args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/** `git@github.com:owner/repo.git` or `https://github.com/owner/repo.git` → `https://github.com/owner/repo` */
+function repositoryUrl(remote: string | undefined): string | undefined {
+  if (!remote) return undefined;
+  const ssh = /^git@([^:]+):(.+?)(\.git)?$/.exec(remote);
+  if (ssh) return `https://${ssh[1]}/${ssh[2]}`;
+  const https = /^https:\/\/(?:[^@/]+@)?(.+?)(\.git)?$/.exec(remote);
+  return https ? `https://${https[1]}` : undefined;
+}
+
+/**
+ * What the About page shows about the build (SPECIFICATION.md §8.5): the date, and the commit
+ * with a link to its sources. In GitHub Actions from its variables, otherwise from git; a build
+ * from uncommitted changes is marked as such.
+ */
+function buildInfo() {
+  const env = process.env;
+  const commit = env["GITHUB_SHA"] ?? git("rev-parse", "HEAD");
+  const repository =
+    env["GITHUB_SERVER_URL"] && env["GITHUB_REPOSITORY"]
+      ? `${env["GITHUB_SERVER_URL"]}/${env["GITHUB_REPOSITORY"]}`
+      : repositoryUrl(git("remote", "get-url", "origin"));
+  return {
+    date: new Date().toISOString(),
+    ...(commit ? { commit: commit.slice(0, 7) } : {}),
+    ...(commit && repository ? { sourceUrl: `${repository}/tree/${commit}` } : {}),
+    modified:
+      !env["GITHUB_SHA"] && (git("status", "--porcelain", "--untracked-files=no") ?? "") !== "",
+  };
+}
+
 /**
  * Monaco's main entry registers every language service. Only JSON is used (§7.8.3); the others
  * are replaced by an empty module, so their workers are not bundled.
@@ -56,6 +99,7 @@ export default defineConfig({
   // Relative asset paths: the app is served from a sub-path on GitHub Pages (§4.1).
   base: "./",
   plugins: [react(), cspPlugin()],
+  define: { __BUILD_INFO__: JSON.stringify(buildInfo()) },
   resolve: { alias: monacoAliases },
   // The dev server's dependency scan crawls every HTML file under the root by default. A local
   // agama/ reference checkout (see .gitignore) has its own HTML files and node_modules: the

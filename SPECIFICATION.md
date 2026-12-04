@@ -422,11 +422,13 @@ src/
                          ProfileCodeEditor; MarkerList; monacoUnused.ts: stub for the aliased
                          services))
     settings/  (SettingsPage, KnownPasswords, DiscoverySettings)
+    about/     (AboutPage, §8.5)
     common/    (CorsNote, PasswordInput, ProblemDetailsAlert, ConfirmDialog, EmptyStates)
     layout/    (AppLayout, AppearanceSettings, DiscoverySwitch: the masthead)
   utils/ (redact.ts, errors.ts, jwt.ts, limiter.ts, logger.ts, i18n.ts)
   assets/agama/           # bundled copies of Agama's config.schema.json and example profiles,
                           # with their provenance in README.md
+  buildInfo.ts            # the build date and commit set by vite.config.ts (§8.5)
   services.tsx            # creates the stores, the query client, the instance manager, the
                           # scheduler and the discovery client, provided via React context
   test/                   # test setup and an in-memory fake Agama (fetch + WebSocket)
@@ -1380,8 +1382,8 @@ too intrusive, and popup blockers get in its way.)
 
 PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin, the **mDNS discovery**
 switch with the discovery server's state (§7.9.2), and the Appearance settings) and a
-vertical nav with **Instances**, **Profiles** and **Settings**, each with an icon (server, code
-file, cog; decorative, the text is the link name). A hamburger button at the start of the masthead
+vertical nav with **Instances**, **Profiles**, **Settings** and **About**, each with an icon
+(server, code file, cog, info; decorative, the text is the link name). A hamburger button at the start of the masthead
 (PatternFly `PageToggleButton`, accessible name "Main navigation", `aria-expanded`) hides and shows
 the nav. PatternFly manages the state: open from its xl breakpoint (1200 px) on, closed and shown
 over the page below it; not remembered across reloads.
@@ -1457,6 +1459,28 @@ A table as in §7.8.1, an upload drop zone, and the editor route `#/profiles/:id
 * Checked by an automated audit (axe, §13.2) and a keyboard-only E2E flow.
 * Locale: send `Accept-Language` with the browser language, so Agama translates step and issue
   texts.
+
+### 8.5 About page
+
+`#/about`, last in the nav: what the dashboard is and how to use it, as static text in two
+sections.
+
+* **What it is:** monitoring and controlling several Agama installers at once; a static page
+  without a backend, talking directly to the instances; instances, profiles and settings stored in
+  the browser only, passwords never stored.
+* **How to use it**, as numbered steps: boot the installers with `inst.cors` (the dashboard's own
+  boot parameter, with the copy button of §7.1.2); add the instances, or run the discovery server
+  (its command for the configured address, with a copy button, §7.9.1); log in (known passwords,
+  with a link to Settings); prepare a profile (link to Profiles); load it and install. A closing
+  sentence names the other row actions (Open UI, terminal, details, logs).
+* **Footer:** "Built on `<date>` from commit `<short commit>`.", the date in English and 24-hour
+  UTC, with the time zone ("December 4, 2026 at 18:14 UTC", the same for everyone), and the commit
+  linking to its sources (`<repository>/tree/<commit>`, new tab), plus "The build
+  includes uncommitted changes." for a build from a modified working tree. `vite.config.ts` sets
+  them at build time (`__BUILD_INFO__`, read by `src/buildInfo.ts`): in GitHub Actions from
+  `GITHUB_SHA`, `GITHUB_SERVER_URL` and `GITHUB_REPOSITORY`, otherwise from `git` (`HEAD`, the
+  `origin` remote as an HTTPS URL, `git status`). Without git only the date is shown, and without a
+  known repository the commit is not a link.
 
 ---
 
@@ -1707,7 +1731,7 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
     command, also for another port set in Settings.
 14. No request leaves the allowed hosts (request interception assertion). Over a tour of every page
     and dialog (Add wizard with login, drawer tabs, Load dialog with the editor, Install dialog,
-    terminal dialog, profile list and editor, Settings), every HTTP request, WebSocket and worker
+    terminal dialog, profile list and editor, About, Settings), every HTTP request, WebSocket and worker
     URL goes to the
     dashboard origin, the mock instances (`localhost` and `127.0.0.1` on ports 9443–9449), the
     `agama*.local` names, or the discovery server (`http://localhost:9580`, where nothing listens,

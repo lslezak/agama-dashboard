@@ -1,4 +1,5 @@
 import { createHashRouter, Navigate, type RouteObject } from "react-router";
+import { AboutPage } from "./components/about/AboutPage";
 import { AppLayout } from "./components/layout/AppLayout";
 import { InstancesPage } from "./components/instances/InstancesPage";
 import { ProfilesPage } from "./components/profiles/ProfilesPage";
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
         }),
       },
       { path: "settings", element: <SettingsPage /> },
+      { path: "about", element: <AboutPage /> },
       { path: "*", element: <Navigate to="/instances" replace /> },
     ],
   },
