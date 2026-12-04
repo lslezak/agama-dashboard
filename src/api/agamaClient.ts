@@ -233,6 +233,15 @@ export class AgamaClient {
   }
 
   /**
+   * Whether the instance offers the terminal (§7.11): `GET /api/terminal/ws` without the WebSocket
+   * upgrade answers 400 where it exists, 404 in older Agama versions. Network errors are thrown.
+   */
+  async hasTerminal(): Promise<boolean> {
+    const response = await this.request("GET", "/api/terminal/ws");
+    return response.status !== 404;
+  }
+
+  /**
    * Loads a configuration (SPECIFICATION.md §7.8.5, step 4.5): `PATCH /api/config {"update": …}`
    * merges it, like `agama config load`; `PUT /api/config` replaces the whole configuration.
    */

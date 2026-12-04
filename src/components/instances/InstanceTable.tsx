@@ -28,6 +28,7 @@ import {
   Tr,
   type IAction,
 } from "@patternfly/react-table";
+import TerminalIcon from "@patternfly/react-icons/dist/esm/icons/terminal-icon";
 import DesktopIcon from "@patternfly/react-icons/dist/esm/icons/desktop-icon";
 import DownloadIcon from "@patternfly/react-icons/dist/esm/icons/download-icon";
 import EllipsisVIcon from "@patternfly/react-icons/dist/esm/icons/ellipsis-v-icon";
@@ -45,6 +46,8 @@ import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
 import UndoIcon from "@patternfly/react-icons/dist/esm/icons/undo-icon";
 import {
   Fragment,
+  lazy,
+  Suspense,
   useMemo,
   useState,
   type CSSProperties,
@@ -110,11 +113,15 @@ import {
   useInstanceView,
 } from "./useInstanceData";
 
+/** The terminal (§7.11), with xterm.js, is loaded when it is opened. */
+const TerminalDialog = lazy(() => import("./TerminalDialog"));
+
 type Dialog =
   | { kind: "rename"; instance: Instance }
   | { kind: "editAddress"; instance: Instance }
   | { kind: "remove"; targets: Instance[]; kept: number }
   | { kind: "resetConfig"; instance: Instance }
+  | { kind: "terminal"; instance: Instance }
   | { kind: "login"; targets: Instance[] }
   | { kind: "load"; targets: Instance[]; profileId?: string; edit?: boolean }
   /** A profile dropped onto a row that is not selected, at the drop point (§7.8.5) */
@@ -288,6 +295,13 @@ function InstanceRow(props: RowProps) {
 
   const actions: IAction[] = [
     { title: t("Open UI"), icon: <DesktopIcon />, onClick: () => openUi(instance.id) },
+    {
+      // A shell as root on the instance, in a dialog (§7.11)
+      title: t("Open terminal…"),
+      icon: <TerminalIcon />,
+      isDisabled: state !== "connected",
+      onClick: () => onDialog({ kind: "terminal", instance }),
+    },
     session
       ? {
           title: t("Log out"),
@@ -770,6 +784,11 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           }}
           onClose={closeDialog}
         />
+      )}
+      {dialog?.kind === "terminal" && (
+        <Suspense fallback={null}>
+          <TerminalDialog instance={dialog.instance} onClose={closeDialog} />
+        </Suspense>
       )}
       {dialog?.kind === "resetConfig" && (
         <ResetConfigDialog instance={dialog.instance} onClose={closeDialog} />

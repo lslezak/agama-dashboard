@@ -324,6 +324,62 @@ describe("event WebSocket", () => {
   });
 });
 
+describe("terminal WebSocket (agama-server terminal/web.rs)", () => {
+  /** Opens the terminal; resolves with the socket, the output so far and the control messages */
+  function openTerminal(token: string) {
+    const url = `${mock.url.replace("https", "wss")}/api/terminal/ws?token=${token}`;
+    const socket = new WebSocket(url, { rejectUnauthorized: false });
+    const state = { output: "", control: [] as unknown[], closed: false };
+    socket.on("message", (data: Buffer, isBinary: boolean) => {
+      if (isBinary) state.output += data.toString("utf8");
+      else state.control.push(JSON.parse(data.toString("utf8")));
+    });
+    socket.on("close", () => (state.closed = true));
+    const opened = new Promise<void>((resolve, reject) => {
+      socket.once("open", () => resolve());
+      socket.once("unexpected-response", (_req, res) =>
+        reject(new Error(`HTTP ${res.statusCode}`)),
+      );
+      socket.once("error", reject);
+    });
+    const type = (text: string) => socket.send(Buffer.from(text), { binary: true });
+    return { socket, state, opened, type };
+  }
+
+  it("runs the fake shell: resize, commands, exit", async () => {
+    await startMock();
+    const token = await login();
+    const terminal = openTerminal(token);
+    await terminal.opened;
+    await waitFor(() => terminal.state.output.endsWith("mock:~ # "));
+    terminal.socket.send(JSON.stringify({ type: "resize", cols: 132, rows: 43 }));
+    terminal.type("stty size\r");
+    await waitFor(() => terminal.state.output.includes("43 132\r\n"));
+    terminal.type("exit 3\r");
+    await waitFor(() => terminal.state.closed);
+    expect(terminal.state.control).toEqual([{ type: "exit", code: 3 }]);
+  });
+
+  it("reports a kill, and needs a token", async () => {
+    await startMock();
+    await expect(openTerminal("").opened).rejects.toThrow("HTTP 401");
+    const terminal = openTerminal(await login());
+    await terminal.opened;
+    terminal.type("kill\r");
+    await waitFor(() => terminal.state.closed);
+    expect(terminal.state.control).toEqual([{ type: "killed", signal: 9 }]);
+  });
+
+  it("answers a plain GET with 400 like axum, and 404 in an older Agama", async () => {
+    await startMock();
+    expect((await api("/api/terminal/ws", await login())).status).toBe(400);
+    await mock.stop();
+    await startMock({ legacy: true });
+    expect((await api("/api/terminal/ws", await login())).status).toBe(404);
+    await expect(openTerminal(await login()).opened).rejects.toThrow();
+  });
+});
+
 describe("recorded flows", () => {
   it("replays the configuration burst and reaches the ready state", async () => {
     await startMock();

@@ -12,6 +12,17 @@ function client(response: () => Promise<Response>, token?: string) {
 const headerNames = (init: RequestInit | undefined) => [...new Headers(init?.headers).keys()];
 
 describe("AgamaClient", () => {
+  it.each([
+    [400, true],
+    [401, true],
+    [404, false],
+  ])("tells whether the instance has the terminal: %s → %s", async (status, expected) => {
+    const { client: c, fetch } = client(() => Promise.resolve(new Response(null, { status })), "t");
+    expect(await c.hasTerminal()).toBe(expected);
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://agama.local/api/terminal/ws");
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer t");
+  });
+
   it("sends only headers on A1's allow-list (§5.4)", async () => {
     const { fetch, client: c } = client(() => Promise.resolve(Response.json({})), "jwt");
     await c.request("POST", "/api/config", { body: { update: {} } });

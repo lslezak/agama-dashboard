@@ -99,6 +99,15 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await install.getByRole("button", { name: "Cancel" }).click();
   await expect(install).toBeHidden();
 
+  await row.getByRole("button", { name: "Kebab toggle" }).click();
+  await page.getByRole("menuitem", { name: "Open terminal…" }).click();
+  const terminal = page.getByRole("dialog", { name: /^Terminal: / });
+  await expect(terminal.getByRole("status")).toHaveText("Connected");
+  await expect(page.locator(".xterm-rows")).toContainText("mock:~ #");
+  await visit("terminal dialog");
+  await terminal.getByRole("contentinfo").getByRole("button", { name: "Close" }).click();
+  await expect(terminal).toBeHidden();
+
   await page.getByRole("link", { name: "Profiles" }).click();
   await expect(page.getByRole("grid", { name: "Profiles" })).toBeVisible();
   await visit("profiles");

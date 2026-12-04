@@ -54,6 +54,11 @@ in your network are added to the list automatically. They cannot be removed whil
 lists them, because they would be added again; switch **Discovery** off at the top to remove
 them. Instances it does not list can always be removed.
 
+**Open terminal…** in the row menu opens a root shell on a logged-in instance in a dialog,
+through Agama's own terminal endpoint. Each time it is a new shell; `exit` closes the dialog, and
+closing the dialog ends the shell. The terminal takes almost every key, Tab and Escape included:
+**Ctrl+Shift+L** moves the focus to the dialog's buttons.
+
 Select rows with the checkboxes to act on several instances at once: **Log in…**, **Load
 profile…**, **Install…**, **Remove** and, under **More actions**, the finish actions. The filter
 above the table matches the name, the host name and the addresses; bulk actions apply only to the
@@ -151,7 +156,7 @@ What is stored where:
   After a reload the dashboard asks you to enter them again. The only exception is the eye button
   of a password field, which shows what you are typing until you hide it again or submit.
 - **Session tokens** give root access to the installer until they expire. They are never shown or
-  exported. Keep the default "In this tab only" on shared computers.
+  exported. The terminal uses the token of the instance's session, like the live status updates. Keep the default "In this tab only" on shared computers.
 - **Browser password managers:** the password fields ask browsers not to save them
   (`autocomplete="off"`, no username field), but a password manager may still offer to save the
   password on its own. Decline if you do not want it stored there.
@@ -264,7 +269,8 @@ is laid out at zero height and the visibility checks fail.
 
 [tests/mock-agama/](tests/mock-agama/) is a mock Agama instance used by the tests and for manual
 testing. It mimics the real API, the CORS behaviour of builds with and without A1 and A2, the
-WebSocket event stream, and the timing of a real installation, which was recorded from a live
+WebSocket event stream, the terminal endpoint (with a fake shell that knows `stty size`, `echo`,
+`exit`, `kill` and `drop`), and the timing of a real installation, which was recorded from a live
 instance ([fixtures/README.md](tests/mock-agama/fixtures/README.md)).
 
 ```sh

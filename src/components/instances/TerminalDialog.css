@@ -1,0 +1,16 @@
+/* The terminal dialog (§7.11): a black terminal surface, whatever the dashboard's theme */
+.terminal-dialog__screen {
+  height: min(70vh, 640px);
+  padding: 4px 0 4px 8px;
+  background: #000;
+  border-radius: var(--pf-t--global--border--radius--small);
+}
+
+.terminal-dialog__screen .xterm {
+  height: 100%;
+}
+
+.terminal-dialog__hint {
+  color: var(--pf-t--global--text--color--subtle);
+  font-size: var(--pf-t--global--font--size--sm);
+}

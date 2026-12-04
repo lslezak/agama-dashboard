@@ -6,6 +6,7 @@ import type { Duplex } from "node:stream";
 import { gzipSync } from "node:zlib";
 import { generate } from "selfsigned";
 import { WebSocketServer, type WebSocket } from "ws";
+import { startFakeShell } from "./terminal.ts";
 import { corsHeaders } from "./cors.ts";
 import { loadPreset, loadRecording, PRESET_NAMES, RECORDING_NAMES } from "./fixtures.ts";
 import { createToken, verifyToken, type VerifyResult } from "./jwt.ts";
@@ -622,6 +623,13 @@ export class MockAgama {
         return this.handleValidate(req, res);
       case "POST /api/private/profile/evaluate":
         return this.handleEvaluate(req, res);
+      case "GET /api/terminal/ws":
+        // Like axum without the upgrade headers; a build without the terminal answers 404.
+        return this.legacy
+          ? this.send(res, 404)
+          : this.send(res, 400, "Connection header did not include 'upgrade'", {
+              "content-type": "text/plain; charset=utf-8",
+            });
       case "GET /api/private/download_logs":
         return this.send(res, 200, gzipSync(`mock-agama ${this.name} logs\n`), {
           "content-type": "application/gzip",
@@ -789,7 +797,9 @@ export class MockAgama {
 
   private handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void {
     const url = new URL(req.url ?? "/", "https://mock");
-    if (this.mode === "down" || url.pathname !== "/api/ws") {
+    // The terminal (agama-server terminal/web.rs) is newer than A1 and A2: not in a legacy build.
+    const terminal = url.pathname === "/api/terminal/ws" && !this.legacy;
+    if (this.mode === "down" || (url.pathname !== "/api/ws" && !terminal)) {
       socket.destroy();
       return;
     }
@@ -810,6 +820,7 @@ export class MockAgama {
       return;
     }
     this.wss.handleUpgrade(req, socket, head, (client) => {
+      if (terminal) return startFakeShell(client, this.name);
       this.clients.add(client);
       client.on("close", () => this.clients.delete(client));
       client.on("message", () => {

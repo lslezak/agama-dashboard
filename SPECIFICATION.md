@@ -98,6 +98,7 @@ authentication. Errors use RFC 9457 Problem Details (`application/problem+json`,
 | `POST /api/private/profile/evaluate` `{"profile":"<jsonnet text>"}` | yes | Evaluate Jsonnet **on the target**, with `hw.libsonnet` (from `lshw -json`) available | Returns the JSON text. `400` with the Jsonnet error. ✔ |
 | `GET /login?token=<jwt>` | – | Sets the `agamaToken` cookie on the instance origin and redirects to `/` | Used to open the Agama UI already logged in ✔ |
 | `GET /api/ws?token=<jwt>` (WebSocket) | yes (A2) | Event stream (`StageChanged`, `ProgressChanged`, `IssuesChanged`, …). The only source of live updates. | See §2.4 ✔ |
+| `GET /api/terminal/ws?token=<jwt>` (WebSocket) | yes | A root shell on the instance (§7.11) | Each connection starts a new `bash` on a pty. The token query parameter is accepted on every WebSocket handshake, as for `/api/ws`. A plain `GET` answers `400`; an Agama without the terminal answers `404` (`agama-server/src/terminal/web.rs`) ✔ |
 
 Status model (`agama/rust/agama-utils/src/api/status.rs`, `progress.rs`):
 
@@ -391,6 +392,7 @@ src/
     probeScheduler.ts     # when probes run (§7.2.1), at most 6 at a time, fast re-probe (§7.2.2)
     localNetwork.ts       # the local-network permission (§4.1)
     eventStream.ts        # one event WebSocket: open with timeout, parse and validate messages (§2.4)
+    terminal.ts           # one terminal session: the terminal WebSocket and its frames (§7.11)
     instanceManager.ts    # per instance: logins, event stream, initial sync, status from events,
                           # coalesced refetches, reconnect, liveness, token expiry, addresses (§7.2–§7.7)
     profileCheck.ts       # evaluate Jsonnet, parse, validate, load into an instance (§7.8.5, step 4)
@@ -411,7 +413,8 @@ src/
   components/
     instances/ (InstanceTable, AddInstanceWizard, InstanceDetails (drawer), InstanceStatusCell,
                 ConnectionStatus, LoginDialog, InstallDialog, FinishDialog, ProfilesQuickList,
-                Discovery (Scan, the discovery server hints), …)
+                Discovery (Scan, the discovery server hints), TerminalDialog (§7.11; loaded
+                with xterm.js on first use), …)
     profiles/  (ProfilesPage, ProfileDialogs (new, import conflicts, delete), ProfileEditorPage,
                 ValidateOnInstanceDialog, useProfileFiles (upload and bundle import),
                 LoadProfileDialog (§7.8.5; the editor is loaded lazily),
@@ -854,6 +857,7 @@ pure function `toHardwareSummary(system)` follows the mapping in §2.1.
   Instance column (tooltip "Open UI in a new tab", accessible name "Open UI of <name> in a new
   tab").
 * Embedding the Agama UI in an iframe is out of scope (§2.7).
+* A shell on the instance opens in the dashboard's own terminal window instead (§7.11).
 
 ### 7.7 Installation
 
@@ -1311,6 +1315,55 @@ The page also offers **Export all data** (instances and profiles as JSON, **neve
 passwords or tokens**; profiles are exported verbatim, including any passwords in their content,
 §9.2.1) and **Reset dashboard** (clears all `agama-dashboard:*` storage after confirmation).
 
+### 7.11 Terminal
+
+A root shell on an instance, through Agama's own terminal endpoint (the one behind the terminal of
+Agama's web UI), in a modal dialog of the dashboard. (A popup window was tried first and dropped as
+too intrusive, and popup blockers get in its way.)
+
+* **Entry point:** **Open terminal…** in the row menu, after Open UI. It is enabled while the
+  instance is `connected` (logged in).
+* **Endpoint** (`agama-server/src/terminal/web.rs`, §2.1): `wss://<activeAddress>/api/terminal/ws?token=<token>`,
+  the active address and the session's token, like the event stream (§2.4). ✔ Verified against
+  a real instance (2026-12-04, Node and Chromium).
+  * Binary frames carry the keystrokes (UTF-8) and the shell's output.
+  * Text frames carry JSON control messages. The client sends `{"type": "resize", "cols", "rows"}`
+    when it opens and whenever the terminal's size changes (the pty starts at 24×80). The server
+    sends `{"type": "exit", "code"}` when the shell ended on its own (`exit`, `exit n`, Ctrl-D), or
+    `{"type": "killed", "signal"}`, right before it closes the socket.
+  * Every connection starts a new shell; closing it ends the shell. There is no session to
+    resume, so a dropped connection is **not reconnected silently**.
+* **Dialog:** a large modal, titled `Terminal: <name> (<address>)` (the name alone when it is the
+  address).
+  * Under the title: the state ("Connecting…", "Connected", …, a `status` live region, also the
+    dialog's description) and the hint "Ctrl+Shift+L leaves the terminal".
+  * The body is the terminal: xterm.js with the fit add-on, black whatever the dashboard's theme,
+    `min(70vh, 640px)` high. It follows its size (a `ResizeObserver`), and has the focus once
+    it is connected.
+  * The footer: **New session** (only after a session ended) and **Close**.
+  * Closing the dialog (Close, the ✕ button, Escape outside the terminal) ends the shell. One
+    terminal is open at a time; the dashboard behind it is inert, as for every dialog.
+* **How a session ends:**
+  * `exit`: the dialog closes, like a terminal window (and Agama's terminal panel).
+  * `killed`: "[terminated by signal n]" in the terminal; the state "The shell was terminated by
+    signal n."; New session.
+  * The connection closes without a message: "[connection lost]"; "The connection was lost.";
+    New session.
+  * The connection does not open: "Cannot connect to the terminal."; New session. Then
+    `GET /api/terminal/ws` tells an Agama without the terminal (`404`): "This Agama version has
+    no terminal.", without New session.
+  * New session without a current token: "Not logged in. Log in to the instance in the dashboard,
+    then try again."
+* **Keyboard (WCAG 2.1.2):** the terminal takes almost every key, Tab included. **Ctrl+Shift+L**
+  moves the focus to New session or Close; xterm.js sends nothing to the shell for it. This is the
+  same key as in Agama. **Escape** goes to the shell (vi, less) while the terminal has the focus,
+  and closes the dialog elsewhere in it.
+* **Fonts:** the terminal uses Red Hat Mono, bundled with PatternFly. It is loaded before the
+  terminal opens, because xterm.js measures the cell size then, so the terminal does not depend on a
+  monospace font of the operator's system.
+* The dialog and xterm.js (`@xterm/xterm`, `@xterm/addon-fit`, its CSS) are loaded on first use,
+  as a separate chunk (`React.lazy`).
+
 ---
 
 ## 8. User interface
@@ -1353,9 +1406,9 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 │☐ │ lab-node-2 🖥             │ ▓▓▓▓▓░░ 63 % Installing software │ Model    …                │ ⋮ │
 │☐ │ agama-3.local 🖥          │ ⚠ Certificate not trusted or offline  [Open to accept] [Retry] │
 └──┴──────────────────────────┴────────────────────┴────────────────────────────────────────┴───┘
-   Row actions (kebab): Open UI ▸ new tab | Log in / Log out | Load profile… |
-                        Reset configuration… | Install | Reboot/Power off | Refresh | Details |
-                        Rename | Remove
+   Row actions (kebab): Open UI ▸ new tab | Open terminal… ▸ dialog | Log in / Log out |
+                        Load profile… | Reset configuration… | Install | Reboot/Power off |
+                        Refresh | Details | Rename | Remove
 ```
 
 * The toolbar buttons and the items of the row menu have icons. An action has the same icon
@@ -1484,9 +1537,10 @@ returns them as configured, and `GET /api/proposal` echoes the root password in 
   `exp`. Expired tokens are deleted on start.
 * Tokens are never displayed or exported. They appear in a URL only in two places:
   * the deliberate `/login?token=` handoff (§7.6);
-  * the WebSocket URL `wss://<host>/api/ws?token=` (§2.4). This URL is never shown, logged
+  * the WebSocket URLs `wss://<host>/api/ws?token=` (§2.4) and
+    `wss://<host>/api/terminal/ws?token=` (§7.11). These URLs are never shown, logged
     (`redact()` strips the `token` query parameter from URLs) or put in error messages. Agama
-    does not write it to its request logs (A2).
+    does not write them to its request logs (A2).
 
 ### 9.4 Other
 
@@ -1645,7 +1699,8 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
     command, also for another port set in Settings.
 14. No request leaves the allowed hosts (request interception assertion). Over a tour of every page
     and dialog (Add wizard with login, drawer tabs, Load dialog with the editor, Install dialog,
-    profile list and editor, Settings), every HTTP request, WebSocket and worker URL goes to the
+    terminal dialog, profile list and editor, Settings), every HTTP request, WebSocket and worker
+    URL goes to the
     dashboard origin, the mock instances (`localhost` and `127.0.0.1` on ports 9443–9449), the
     `agama*.local` names, or the discovery server (`http://localhost:9580`, where nothing listens,
     and the mock's `http://localhost:9589`, HTTP and WebSocket); `blob:` and `data:` URLs never
@@ -1656,6 +1711,13 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
 16. The mock drops the WebSocket (and, separately, stops answering without closing it): the row
     shows `reconnecting` with greyed data, then reconnects. Status changes made while the socket
     was down are visible after the resync.
+17. Terminal (§7.11) with the mock's fake shell: Open terminal… opens the dialog with the title,
+    the state "Connected" and the shell's greeting, with the focus in the terminal; typed keys reach
+    the shell, and `stty size` shows the size of the dialog, not 24×80; Escape in the terminal
+    keeps the dialog open; a killed shell keeps the dialog with New session, which connects again;
+    Ctrl+Shift+L moves the focus to Close, where Escape closes the dialog; `exit` closes the
+    dialog. A dropped connection shows "[connection lost]" and New session, and Close closes the
+    dialog.
 
 Accessibility (§8.4, [tests/e2e/hardening.spec.ts](tests/e2e/hardening.spec.ts)): the same tour
 runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`) on each screen
@@ -1681,7 +1743,12 @@ A small Node (TypeScript) HTTPS server:
   its target state, including the configuration;
 * A1 and A2 behaviour by default, as in the real Agama: the explicit `Allow-Headers` list, and
   `/api/ws?token=` with `401` for bad tokens. A `legacy` flag switches both off (`Allow-Headers: *`,
-  `/api/ws` accepts only the Bearer header) to test `agamaTooOld`.
+  `/api/ws` accepts only the Bearer header) to test `agamaTooOld`;
+* the terminal endpoint `/api/terminal/ws` (§7.11) with a fake shell
+  (`tests/mock-agama/terminal.ts`), not a real one: it echoes the typed line and knows
+  `stty size` (the size of the last resize), `echo`, `exit [n]` and Ctrl-D, `kill` (ends with
+  `killed`, signal 9) and `drop` (closes the connection without a message). In `legacy` mode the
+  endpoint does not exist (`404`).
 
 It implements the endpoints of §2.1 with fixtures recorded from the live instance. It also exposes
 `/__control` (localhost only) so tests can push state changes. Every state change emits the matching
@@ -1764,6 +1831,7 @@ Where each user-facing feature and constraint is specified.
 | Basic hardware (model, CPU, RAM, disks + sizes, NIC count) | §2.1, §7.5 |
 | Handle self-signed certificates | §2.5, §7.2.2 |
 | Display the Agama web UI (iframe or tab): new tab only | §2.7, §7.6 |
+| Open a terminal on an instance (dialog) | §2.1, §7.11, §8.2 |
 | Start installation, show progress | §7.7 |
 | Upload or create profiles | §7.8.2 |
 | Edit profiles | §7.8.3 |
@@ -1795,6 +1863,7 @@ Where each user-facing feature and constraint is specified.
 | M5 | Installation start, progress, finish actions, bulk actions | E2E 11 | ✔ Done (2026-12-03). Also brings "Install now" in the Load dialog (§7.8.5). |
 | M6 | Hardening: a11y audit, privacy tests, docs | E2E 14. Checklist in §9 passed. | ✔ Done (2026-12-03). Also brings the instance filter and the Configuration tab (§8.2). |
 | M7 | Discovery through the discovery server (§7.9): client, automatic adding, removal guard, masthead switch with its status popover and warning, Scan, settings, CSP, mock discovery server | E2E 13, 14 | Implemented (2026-12-04), waiting for CI. |
+| M8 | Terminal (§7.11): Open terminal… in the row menu, the terminal dialog with xterm.js, the mock's fake shell | E2E 17 | Implemented (2026-12-04), waiting for CI. |
 
 Possible follow-ups (later iterations): A3 as a second discovery source (§7.9.3); answering
 questions in the dashboard; per-instance log download in bulk; grouping or tagging instances.

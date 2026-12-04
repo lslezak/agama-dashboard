@@ -27,6 +27,7 @@ import { AgamaClient, ApiError } from "./agamaClient";
 import { EventStream, type WebSocketFactory } from "./eventStream";
 import type { LocalNetworkPermission } from "./localNetwork";
 import { probe as runProbe, type ProbeResult } from "./probe";
+import { terminalUrl } from "./terminal";
 import type {
   AgamaEvent,
   FinishAction,
@@ -482,6 +483,13 @@ export class InstanceManager {
     return token
       ? `${instance.activeAddress}/login?token=${encodeURIComponent(token)}`
       : `${instance.activeAddress}/`;
+  }
+
+  /** The terminal's WebSocket URL at the active address, with the session's token (§7.11). */
+  terminalUrl(id: string): string | undefined {
+    const instance = this.instance(id);
+    const token = this.token(id);
+    return instance && token ? terminalUrl(instance.activeAddress, token) : undefined;
   }
 
   /** Token expiry (§7.3.2): silent re-login 5 min before, disconnect when reached. */
