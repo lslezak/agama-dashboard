@@ -37,6 +37,8 @@ export function installBlocker(
       return undefined;
     case "busy":
       return t("The installer is busy");
+    case "productNotSelected":
+      return t("No product is selected");
     case "notConfigured":
       return t("The configuration has %s issues", status.issues.length);
     case "waitingForInput":

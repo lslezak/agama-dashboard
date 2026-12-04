@@ -158,7 +158,7 @@ test("validate a profile on an instance (§7.8.3)", async ({ page, request }) =>
   await control(request, MOCKS.current, "reset", { preset: "initial" });
   await page.goto("./");
   await addAndLogIn(page, MOCKS.current, PASSWORD);
-  await expect(page.getByText(/Not configured/)).toBeVisible();
+  await expect(page.getByText("Product not selected")).toBeVisible();
 
   await page.getByRole("link", { name: "Profiles" }).click();
   await page.getByRole("button", { name: "New profile" }).click();

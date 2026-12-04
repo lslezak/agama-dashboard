@@ -137,12 +137,12 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await expect(page.getByRole("grid", { name: "Instances" }).getByRole("row")).toHaveCount(3);
   await visit("instances, discovered");
   // The status popover of the masthead switch, shown when the switch has the focus
-  await page.getByRole("switch", { name: "Discovery", exact: true }).focus();
+  await page.getByRole("switch", { name: "mDNS discovery", exact: true }).focus();
   discovery = page.getByRole("dialog", { name: /discovery server/i });
   await expect(discovery.getByText(/2 instances found in the network/)).toBeVisible();
   await expect(discovery).toHaveCSS("opacity", "1");
   await visit("discovery status popover");
-  await page.getByRole("switch", { name: "Discovery", exact: true }).blur();
+  await page.getByRole("switch", { name: "mDNS discovery", exact: true }).blur();
   await expect(discovery).toBeHidden();
 
   await page.getByRole("button", { name: "Appearance" }).click();

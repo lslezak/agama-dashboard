@@ -40,6 +40,14 @@ describe("instances store", () => {
     expect(loadInstances(JSON.parse(JSON.stringify([added])))).toEqual([added]);
   });
 
+  it("adds with a label, e.g. the mDNS name of a discovered instance", () => {
+    const s = store();
+    s.getState().add(["https://192.168.1.120", "https://agama-2.local"], " agama-2 ");
+    s.getState().add("https://192.168.1.121", " ");
+    expect(s.getState().instances.map((i) => i.label)).toEqual(["agama-2", undefined]);
+    expect(s.getState().instances[1]).not.toHaveProperty("label");
+  });
+
   it("renames and clears the label", () => {
     const s = store();
     const { id } = s.getState().add("https://192.168.1.10");

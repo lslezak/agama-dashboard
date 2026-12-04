@@ -17,9 +17,9 @@ export interface InstancesState {
   instances: Instance[];
   /**
    * Adds an instance for an already normalised and checked URL, or for the addresses of a
-   * discovered instance, the preferred one first (§7.9).
+   * discovered instance, the preferred one first (§7.9), optionally with a label.
    */
-  add: (urls: string | readonly [string, ...string[]]) => Instance;
+  add: (urls: string | readonly [string, ...string[]], label?: string) => Instance;
   /** Sets or clears (empty or undefined) the user-defined label. */
   rename: (id: string, label: string | undefined) => void;
   remove: (ids: readonly string[]) => void;
@@ -69,8 +69,10 @@ export function createInstancesStore(
   return createStore<InstancesState>()((set) => ({
     instances: initial,
 
-    add: (urls) => {
+    add: (urls, label) => {
       const instance = createInstance(urls, newId(), now());
+      const trimmed = label?.trim();
+      if (trimmed) instance.label = trimmed;
       set((state) => ({ instances: [...state.instances, instance] }));
       return instance;
     },

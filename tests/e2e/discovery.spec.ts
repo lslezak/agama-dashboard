@@ -61,9 +61,18 @@ test("13. adds discovered instances automatically and keeps them while they are 
     await expect(rowWith(page, `127.0.0.1:${port}`)).toContainText("Login required");
   }
   await expect(rowWith(page, "127.0.0.1:9447")).toContainText("agama-2.local:9447");
+  // Named after their mDNS names, though both mocks report the host name "agama"
+  for (const [port, name] of [
+    ["9447", "agama-2"],
+    ["9448", "agama-3"],
+  ]) {
+    await expect(
+      rowWith(page, `127.0.0.1:${port}`).getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
   // The status is in the popover of the masthead switch, shown on hover; no icon while connected.
   await expect(page.getByRole("button", { name: "Discovery server problem" })).toBeHidden();
-  await page.getByText("Discovery", { exact: true }).hover();
+  await page.getByText("mDNS discovery", { exact: true }).hover();
   const status = page.getByRole("dialog", { name: /discovery server/i });
   await expect(status.getByRole("heading", { name: "Discovery server 1.0.0-mock" })).toBeVisible();
   await expect(status).toContainText(
@@ -133,8 +142,8 @@ test("13. removes discovered instances once discovery is switched off at the top
   );
 
   // The switch's input is covered by its toggle: click the label, like a user.
-  const discovery = page.getByRole("switch", { name: "Discovery", exact: true });
-  await page.getByText("Discovery", { exact: true }).click();
+  const discovery = page.getByRole("switch", { name: "mDNS discovery", exact: true });
+  await page.getByText("mDNS discovery", { exact: true }).click();
   await expect(discovery).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Scan", exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: /^Discovery server/ })).toBeHidden();

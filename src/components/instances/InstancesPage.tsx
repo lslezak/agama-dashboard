@@ -30,6 +30,7 @@ function LocalNetworkBanner() {
     <Alert
       isInline
       variant="danger"
+      className="pf-v6-u-mb-md"
       title={t("The browser blocks this site from accessing devices on your local network")}
       actionLinks={
         <AlertActionLink onClick={() => scheduler.probeAll()}>{t("Retry")}</AlertActionLink>
@@ -63,7 +64,12 @@ function KnownPasswordsBanner() {
     <Alert
       isInline
       variant="info"
-      title={t("Enter the known passwords to log in to %s instances automatically", waiting)}
+      className="pf-v6-u-mb-md"
+      title={
+        waiting === 1
+          ? t("Enter the known passwords to log in to 1 instance automatically")
+          : t("Enter the known passwords to log in to %s instances automatically", waiting)
+      }
       actionLinks={
         <AlertActionLink onClick={() => void navigate("/settings#known-passwords")}>
           {t("Enter passwords")}

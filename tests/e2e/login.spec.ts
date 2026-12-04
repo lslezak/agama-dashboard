@@ -62,7 +62,7 @@ test("5. login: wrong password, then the right one; the password is never stored
   await wizard.locator("form").getByRole("button", { name: "Log in", exact: true }).click();
   await expect(wizard.getByRole("button", { name: "Finish" })).toBeVisible();
   await wizard.getByRole("button", { name: "Finish" }).click();
-  await expect(rowWith(page, "9449").getByText(/Not configured/)).toBeVisible();
+  await expect(rowWith(page, "9449").getByText("Product not selected")).toBeVisible();
 
   // A second instance with another password: the known password does not work there.
   const second = await addInstance(page, MOCKS.current);
@@ -77,8 +77,8 @@ test("5. login: wrong password, then the right one; the password is never stored
 
   // Known passwords live in memory only: after a reload they are gone, the tab session is not.
   await page.reload();
-  await expect(rowWith(page, "9449").getByText(/Not configured/)).toBeVisible();
-  const banner = page.getByText("Enter the known passwords to log in to 1 instances automatically");
+  await expect(rowWith(page, "9449").getByText("Product not selected")).toBeVisible();
+  const banner = page.getByText("Enter the known passwords to log in to 1 instance automatically");
   await expect(banner).toBeVisible();
   await page.getByRole("button", { name: "Enter passwords" }).click();
   // It opens the Add dialog in the settings, ready for typing.
@@ -108,7 +108,7 @@ test("6. automatic login with a known password across three instances", async ({
   expect(await page.content()).not.toContain(`value="${PASSWORD}"`);
 
   await page.getByRole("link", { name: "Instances", exact: true }).click();
-  await expect(rowWith(page, "9443").getByText("Not configured (2 issues)")).toBeVisible();
+  await expect(rowWith(page, "9443").getByText("Product not selected")).toBeVisible();
   await expect(rowWith(page, "9447").getByText("Not configured (1 issues)")).toBeVisible();
   await expect(rowWith(page, "9448").getByText("Ready to install")).toBeVisible();
   await expect(page.getByText("Login required")).toHaveCount(0);
@@ -120,7 +120,7 @@ test("12. Open UI (menu and monitor icon) opens the instance logged in, through 
   await page.goto("./");
   await addAndLogIn(page, MOCKS.current, PASSWORD);
   const row = rowWith(page, "9443");
-  await expect(row.getByText(/Not configured/)).toBeVisible();
+  await expect(row.getByText("Product not selected")).toBeVisible();
   await row.getByRole("button", { name: "Kebab toggle" }).click();
   await page.getByRole("menuitem", { name: "Open UI" }).click();
 

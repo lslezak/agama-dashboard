@@ -106,7 +106,7 @@ export function DiscoverySwitch() {
       <div ref={switchRef} onFocus={showStatus} onBlur={hideStatus}>
         <Switch
           id="masthead-discovery"
-          label={t("Discovery")}
+          label={t("mDNS discovery")}
           isChecked={enabled}
           aria-describedby={statusId}
           onChange={(_event, on) => settings.getState().update({ discovery: on })}

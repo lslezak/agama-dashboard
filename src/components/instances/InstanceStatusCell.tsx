@@ -307,6 +307,8 @@ export function InstanceStatusBadge({
           {[t("Busy"), status.tasks[0]?.description].filter(Boolean).join(" – ")}
         </Label>
       );
+    case "productNotSelected":
+      return <Label status="info">{t("Product not selected")}</Label>;
     case "notConfigured": {
       // "Not configured (%s)", with the issue count as the link that shows them.
       const [before = "", after = ""] = t("Not configured (%s)").split("%s");

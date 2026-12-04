@@ -24,35 +24,41 @@ function renderApp(path: string, fake: FakeAgama) {
 afterEach(() => localStorage.clear());
 
 describe("Login (§7.3)", () => {
-  it("logs in to several instances at once and reports the failures", async () => {
+  it("logs in to an instance; the password then logs in the others that use it (§7.3.2)", async () => {
     const user = userEvent.setup();
     const fake = new FakeAgama();
     fake.add("https://a.local");
-    fake.add("https://b.local", { password: "other" });
+    fake.add("https://b.local");
+    fake.add("https://c.local", { password: "other" });
     renderApp("/instances", fake);
-    services.instances.getState().add("https://a.local");
-    services.instances.getState().add("https://b.local");
-    await waitFor(() => expect(screen.getAllByText("Login required")).toHaveLength(2));
+    for (const url of ["https://a.local", "https://b.local", "https://c.local"]) {
+      services.instances.getState().add(url);
+    }
+    await waitFor(() => expect(screen.getAllByText("Login required")).toHaveLength(3));
+    // No bulk login: the toolbar has no Log in button.
+    expect(screen.queryByRole("button", { name: "Log in…" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("checkbox", { name: /Select all/ }));
-    await user.click(screen.getByRole("button", { name: "Log in…" }));
-    const dialog = screen.getByRole("dialog", { name: "Log in to 2 instances" });
+    const row = screen.getByRole("row", { name: /a\.local/ });
+    await user.click(within(row).getByRole("button", { name: "Log in" }));
+    const dialog = screen.getByRole("dialog", { name: "Log in to a.local" });
     const field = within(dialog).getByLabelText(/Root password/);
-    await user.type(field, "agama");
+    await user.type(field, "wrong");
     await user.click(within(dialog).getByRole("button", { name: "Show password" }));
     expect(field).toHaveAttribute("type", "text");
-    expect(document.body.innerHTML).not.toContain('value="agama"');
+    expect(document.body.innerHTML).not.toContain('value="wrong"');
     await user.click(within(dialog).getByRole("button", { name: "Log in" }));
-
-    expect(await within(dialog).findByText("Login failed on 1 instances")).toBeInTheDocument();
-    expect(within(dialog).getByText(/b\.local: Wrong password/)).toBeInTheDocument();
+    expect(await within(dialog).findByText("Wrong password")).toBeInTheDocument();
     expect(field).toHaveAttribute("type", "password");
-    expect(services.credentials.getState().knownPasswords).toHaveLength(1);
+    expect(field).toHaveValue("");
 
-    await user.type(field, "other{Enter}");
+    await user.type(field, "agama{Enter}");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.queryByText("Login required")).not.toBeInTheDocument();
-    expect(services.credentials.getState().knownPasswords).toHaveLength(2);
+    expect(services.credentials.getState().knownPasswords).toHaveLength(1);
+    // The new known password is tried on the others: b logs in, c needs another one.
+    await waitFor(() => expect(screen.getAllByText("Login failed")).toHaveLength(1));
+    const states = () =>
+      Object.values(services.connections.getState().connections).map((c) => c.state);
+    expect(states().sort()).toEqual(["connected", "connected", "loginFailed"]);
   });
 });
 

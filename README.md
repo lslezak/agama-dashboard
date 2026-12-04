@@ -51,7 +51,7 @@ the instance's current configuration, read-only, and can save it as a profile.
 
 When the [discovery server](#finding-instances-automatically) runs, the Agama instances it finds
 in your network are added to the list automatically. They cannot be removed while the server
-lists them, because they would be added again; switch **Discovery** off at the top to remove
+lists them, because they would be added again; switch **mDNS discovery** off at the top to remove
 them. Instances it does not list can always be removed.
 
 **Open terminal…** in the row menu opens a root shell on a logged-in instance in a dialog,
@@ -59,8 +59,10 @@ through Agama's own terminal endpoint. Each time it is a new shell; `exit` close
 closing the dialog ends the shell. The terminal takes almost every key, Tab and Escape included:
 **Ctrl+Shift+L** moves the focus to the dialog's buttons.
 
-Select rows with the checkboxes to act on several instances at once: **Log in…**, **Load
-profile…**, **Install…**, **Remove** and, under **More actions**, the finish actions. The filter
+Select rows with the checkboxes to act on several instances at once: **Load profile…**,
+**Install…**, **Remove** and, under **More actions**, the finish actions. There is no bulk login:
+a password you enter for one instance is added to the known passwords (unless you uncheck that)
+and logs in the other instances that use it automatically. The filter
 above the table matches the name, the host name and the addresses; bulk actions apply only to the
 selected rows that are shown.
 
@@ -76,8 +78,9 @@ npx agama-discovery-server@latest
 
 npm asks before it installs the package (also when a newer version is released): answer `y`. The
 dashboard looks for it at `http://localhost:9580` while it is open, every 30 seconds and when you
-come back to its tab, and adds the instances it finds to the list. **Scan**, next to **Add**,
-searches again at once. The **Discovery** switch at the top turns discovery on and off; point at it
+come back to its tab, and adds the instances it finds to the list, named after their mDNS names
+(`agama-2`, `agama-3`, …). **Scan**, next to **Add**,
+searches again at once. The **mDNS discovery** switch at the top turns discovery on and off; point at it
 to see the server's state. When the server is not available, a warning icon appears next to it; a
 click shows how to start the server. If you start the server on another port (`--port`),
 change the address in **Settings → Discovery server**. Without the server, the

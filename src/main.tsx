@@ -1,4 +1,6 @@
 import "@patternfly/react-core/dist/styles/base.css";
+// The spacing utilities (pf-v6-u-mt-md, …): not part of base.css
+import "@patternfly/react-styles/css/utilities/Spacing/spacing.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";

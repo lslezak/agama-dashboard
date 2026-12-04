@@ -1,6 +1,8 @@
 /**
  * Adds the instances the discovery server finds to the instance list (SPECIFICATION.md §7.9.2):
  * every active one that is not registered yet, as soon as it appears, with all its addresses.
+ * It is named after its mDNS host name ("agama-2"): every Agama reports the host name "agama", but
+ * mDNS gives each its own name in the network.
  */
 import type { StoreApi } from "zustand/vanilla";
 import { discoveredUrls, unregisteredDiscovered } from "../model/discovery";
@@ -37,7 +39,7 @@ export function autoAddDiscovered(o: DiscoveryAutoAddOptions): () => void {
         }
         const [first, ...more] = discoveredUrls(discovered, preferIp);
         if (first === undefined) continue;
-        o.instances.getState().add([first, ...more]);
+        o.instances.getState().add([first, ...more], discovered.hostname);
         added.push(discovered.hostname);
       }
       if (added.length > 0) {

@@ -15,7 +15,7 @@ test.beforeEach(async ({ request, page }) => {
 
 async function openTerminal(page: Page) {
   const row = rowWith(page, "127.0.0.1:9443");
-  await expect(row).toContainText("Not configured");
+  await expect(row).toContainText("Product not selected");
   await row.getByRole("button", { name: "Kebab toggle" }).click();
   await page.getByRole("menuitem", { name: "Open terminal…" }).click();
   const dialog = page.getByRole("dialog", { name: /^Terminal: .*127\.0\.0\.1:9443/ });

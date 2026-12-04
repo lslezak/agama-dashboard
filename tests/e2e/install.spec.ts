@@ -23,7 +23,7 @@ test("11. busy → not configured → ready → install → progress → finishe
   await addAndLogIn(page, MOCKS.current, PASSWORD);
   const row = rowWith(page, "9443");
   const status = row.getByTestId("instance-status");
-  await expect(status).toContainText("Not configured (2 issues)");
+  await expect(status).toContainText("Product not selected");
 
   // Configuration changes made on the instance arrive as events.
   await control(request, MOCKS.current, "replay", {

@@ -74,7 +74,7 @@ test("8. the IP address becomes active, and the .local name is hidden without di
   // added with is not shown: no discovery server announces it here (§7.9.2).
   await expect(addresses).toHaveText("127.0.0.1:9443");
   await expect(addresses.locator("strong")).toHaveText("127.0.0.1:9443");
-  await expect(row.getByText(/Not configured/)).toBeVisible();
+  await expect(row.getByText("Product not selected")).toBeVisible();
 });
 
 test.describe("16. a lost connection shows reconnecting, then resyncs", () => {
@@ -82,12 +82,12 @@ test.describe("16. a lost connection shows reconnecting, then resyncs", () => {
     await page.goto("./");
     await addAndLogIn(page, MOCKS.current, PASSWORD);
     const row = rowWith(page, "9443");
-    await expect(row.getByText("Not configured (2 issues)")).toBeVisible();
+    await expect(row.getByText("Product not selected")).toBeVisible();
 
     await control(request, MOCKS.current, "mode", { mode: "down" });
     await expect(row.getByText("Reconnecting…")).toBeVisible();
     await expect(row.getByTestId("instance-status")).toHaveAttribute("data-stale", "true");
-    await expect(row.getByText("Not configured (2 issues)")).toBeVisible();
+    await expect(row.getByText("Product not selected")).toBeVisible();
 
     // Changed while the dashboard cannot see it
     await control(request, MOCKS.current, "state", { preset: "ready" });
@@ -102,7 +102,7 @@ test.describe("16. a lost connection shows reconnecting, then resyncs", () => {
     await page.goto("./");
     await addAndLogIn(page, MOCKS.current, PASSWORD);
     const row = rowWith(page, "9443");
-    await expect(row.getByText("Not configured (2 issues)")).toBeVisible();
+    await expect(row.getByText("Product not selected")).toBeVisible();
 
     await control(request, MOCKS.current, "mode", { mode: "hang" });
     // The liveness ping runs every 60 s and gives up after 5 s.

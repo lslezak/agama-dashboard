@@ -32,6 +32,14 @@ describe("deriveInstanceStatus (§7.4)", () => {
     expect(deriveInstanceStatus({ ...configuring, tasks: [task] }, [issue], [])).toMatchObject({
       kind: "busy",
     });
+    // No product: before the other issues, whatever its (translated) description
+    const noProduct: Issue = { scope: "manager", class: "noProduct", description: "Ingen produkt" };
+    expect(deriveInstanceStatus(configuring, [issue, noProduct], [])).toEqual({
+      kind: "productNotSelected",
+    });
+    expect(deriveInstanceStatus({ ...configuring, tasks: [task] }, [noProduct], [])).toMatchObject({
+      kind: "busy",
+    });
     expect(deriveInstanceStatus(configuring, [issue], [])).toEqual({
       kind: "notConfigured",
       issues: [issue],

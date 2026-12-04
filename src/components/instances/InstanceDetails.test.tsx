@@ -96,7 +96,7 @@ describe("Instances page (§8.2)", () => {
     fake.add(A, {
       issues: [
         { scope: "users", class: "noAuth", description: "No root password" },
-        { scope: "manager", class: "noProduct", description: "No product selected" },
+        { scope: "storage", class: "noRoot", description: "No root file system" },
       ],
     });
     await renderApp([A]);
@@ -106,7 +106,20 @@ describe("Instances page (§8.2)", () => {
     await user.click(within(status).getByRole("button", { name: "Show 2 issues" }));
     const popover = await screen.findByRole("dialog", { name: "Issues" });
     expect(within(popover).getByText("No root password")).toBeInTheDocument();
-    expect(within(popover).getByText("No product selected")).toBeInTheDocument();
+    expect(within(popover).getByText("No root file system")).toBeInTheDocument();
+  });
+
+  it("shows Product not selected instead of the issues without a product (§7.4)", async () => {
+    fake.add(A, {
+      issues: [
+        { scope: "users", class: "noAuth", description: "No root password" },
+        { scope: "manager", class: "noProduct", description: "No product selected" },
+      ],
+    });
+    await renderApp([A]);
+    const status = screen.getByTestId("instance-status");
+    await waitFor(() => expect(status).toHaveTextContent("Product not selected"));
+    expect(within(status).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("resets the configuration after a confirmation (§7.8.6)", async () => {

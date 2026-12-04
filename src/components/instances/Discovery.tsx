@@ -221,5 +221,5 @@ export function useDiscoveredIds(): Set<string> {
 /** Why an instance cannot be removed now */
 export const DISCOVERED_REMOVE_BLOCKER = () =>
   t(
-    "Found by the discovery server, which would add it again. Switch Discovery off at the top to remove it.",
+    "Found by the discovery server, which would add it again. Switch mDNS discovery off at the top to remove it.",
   );

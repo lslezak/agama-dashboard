@@ -122,7 +122,7 @@ type Dialog =
   | { kind: "remove"; targets: Instance[]; kept: number }
   | { kind: "resetConfig"; instance: Instance }
   | { kind: "terminal"; instance: Instance }
-  | { kind: "login"; targets: Instance[] }
+  | { kind: "login"; instance: Instance }
   | { kind: "load"; targets: Instance[]; profileId?: string; edit?: boolean }
   /** A profile dropped onto a row that is not selected, at the drop point (§7.8.5) */
   | { kind: "dropMenu"; instance: Instance; profile: Profile; x: number; y: number }
@@ -311,7 +311,7 @@ function InstanceRow(props: RowProps) {
       : {
           title: t("Log in"),
           icon: <SignInAltIcon />,
-          onClick: () => onDialog({ kind: "login", targets: [instance] }),
+          onClick: () => onDialog({ kind: "login", instance }),
         },
     {
       title: t("Refresh"),
@@ -417,7 +417,7 @@ function InstanceRow(props: RowProps) {
         <InstanceStatusCell
           instance={instance}
           onEditAddress={(target) => onDialog({ kind: "editAddress", instance: target })}
-          onLogin={(target) => onDialog({ kind: "login", targets: [target] })}
+          onLogin={(target) => onDialog({ kind: "login", instance: target })}
           onInstall={(target) => onDialog({ kind: "install", targets: [target] })}
           onFinish={(target, action) => onFinish([target], action)}
         />
@@ -459,11 +459,6 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
     () => instances.filter((i) => selected.has(i.id) && matchesFilter(i, filter, names.get(i.id))),
     [instances, selected, filter, names],
   );
-  // Bulk login skips the selected instances that are connected or cannot be reached (§7.3.1).
-  const loginTargets = selection.filter((i) => {
-    const state = situations[i.id]?.state;
-    return state === "needsLogin" || state === "loginFailed";
-  });
   // Instances the discovery server lists cannot be removed: they would be added again (§7.9.2).
   const discoveredIds = useDiscoveredIds();
   const removable = selection.filter((i) => !discoveredIds.has(i.id));
@@ -526,16 +521,6 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           </ToolbarItem>
           <ToolbarItem>
             <ScanButton />
-          </ToolbarItem>
-          <ToolbarItem>
-            <Button
-              variant="secondary"
-              icon={<SignInAltIcon />}
-              isDisabled={loginTargets.length === 0}
-              onClick={() => setDialog({ kind: "login", targets: loginTargets })}
-            >
-              {t("Log in…")}
-            </Button>
           </ToolbarItem>
           <ToolbarItem>
             <Button
@@ -752,7 +737,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
       {dialog?.kind === "editAddress" && (
         <EditAddressDialog instance={dialog.instance} onClose={closeDialog} />
       )}
-      {dialog?.kind === "login" && <LoginDialog targets={dialog.targets} onClose={closeDialog} />}
+      {dialog?.kind === "login" && <LoginDialog instance={dialog.instance} onClose={closeDialog} />}
       {dialog?.kind === "install" && (
         <InstallDialog targets={dialog.targets} onClose={closeDialog} />
       )}

@@ -44,7 +44,7 @@ test("10. load a profile: edited JSON merged, Jsonnet error shown", async ({ pag
   await page.reload();
   await addAndLogIn(page, MOCKS.current, PASSWORD);
   const row = rowWith(page, "9443");
-  await expect(row.getByText(/Not configured/)).toBeVisible();
+  await expect(row.getByText("Product not selected")).toBeVisible();
 
   // "Load profile…" on the row: the instance is pre-selected.
   await row.getByRole("button", { name: "Kebab toggle" }).click();

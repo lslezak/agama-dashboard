@@ -124,13 +124,14 @@ describe("Password non-disclosure (§9.2)", () => {
     await waitFor(() => expect(services.connections.getState().connections).not.toEqual({}));
     expectNothingDisclosed();
 
-    // 2. Bulk login with "Add to known passwords" (§7.3): the known wizard password fails on both.
+    // 2. The Login dialog with "Add to known passwords" (§7.3): the known wizard password fails
+    // on both; the one entered for B then logs in C automatically (§7.3.2).
     services.instances.getState().add(B);
     services.instances.getState().add(C);
     expect(await screen.findAllByText("Login failed")).toHaveLength(2);
-    await user.click(screen.getByRole("checkbox", { name: "Select all rows" }));
-    await user.click(screen.getByRole("button", { name: "Log in…" }));
-    const dialog = screen.getByRole("dialog", { name: "Log in to 2 instances" });
+    const rowB = screen.getByRole("row", { name: /agama-2\.local/ });
+    await user.click(within(rowB).getByRole("button", { name: "Log in" }));
+    const dialog = screen.getByRole("dialog", { name: "Log in to agama-2.local" });
     const bulk = within(dialog).getByLabelText(/Root password/);
     await user.type(bulk, BULK_SECRET);
     await user.click(within(dialog).getByRole("button", { name: "Show password" }));

@@ -25,6 +25,7 @@ export interface OverallProgress {
 
 export type InstanceStatus =
   | { kind: "busy"; tasks: Task[] }
+  | { kind: "productNotSelected" }
   | { kind: "notConfigured"; issues: Issue[] }
   | { kind: "readyToInstall" }
   | { kind: "waitingForInput"; questions: number }
@@ -57,6 +58,12 @@ export function overallProgress(status: Status): OverallProgress {
 export const pendingQuestions = (questions: readonly Question[]) =>
   questions.filter((q) => q.answer === undefined || q.answer === null);
 
+/**
+ * The issue Agama reports while no product is selected (agama-manager `update_issues`): matched by
+ * its class, because the description is translated.
+ */
+export const NO_PRODUCT_ISSUE = "noProduct";
+
 /** Rows 2–9 of the §7.4 table; row 1 (connection state) is handled by the caller. */
 export function deriveInstanceStatus(
   status: Status,
@@ -74,6 +81,10 @@ export function deriveInstanceStatus(
       return { kind: "failed" };
     case "configuring":
       if (status.tasks.length > 0) return { kind: "busy", tasks: status.tasks };
+      // The first thing to configure, and most other issues follow from it
+      if (issues.some((issue) => issue.class === NO_PRODUCT_ISSUE)) {
+        return { kind: "productNotSelected" };
+      }
       if (issues.length > 0) return { kind: "notConfigured", issues: [...issues] };
       return { kind: "readyToInstall" };
     default:

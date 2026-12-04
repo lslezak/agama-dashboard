@@ -76,7 +76,7 @@ async function openDiscoveryPopover(user: ReturnType<typeof userEvent.setup>, na
   return screen.findByRole("dialog", { name: /discovery server/i });
 }
 
-const discoverySwitch = () => screen.getByRole("switch", { name: "Discovery" });
+const discoverySwitch = () => screen.getByRole("switch", { name: "mDNS discovery" });
 
 /** Shows the status popover of the masthead switch, by hovering it. */
 async function hoverStatus(user: ReturnType<typeof userEvent.setup>) {
@@ -176,12 +176,17 @@ describe("Discovery status and automatic adding (§7.9)", () => {
         { url: "https://agama-2.local", kind: "mdns", source: "discovery" },
       ],
     ]);
+    // Named after its mDNS name: every Agama reports the host name "agama".
+    expect(services.instances.getState().instances.map((i) => i.label)).toEqual([
+      undefined,
+      "agama-2",
+    ]);
     expect(discoverySwitch()).toHaveAccessibleDescription(
       "Discovery server 1.2.0. 2 instances found in the network, added to the list.",
     );
 
     // Listed instances cannot be removed, whoever added them.
-    const row = await screen.findByRole("row", { name: "192.168.1.120" });
+    const row = await screen.findByRole("row", { name: "agama-2" });
     // The .local name is shown while it is announced, and the new one when the instance gets one.
     const addresses = within(row).getByTestId("instance-addresses");
     expect(addresses).toHaveTextContent("192.168.1.120 · agama-2.local");
@@ -326,7 +331,7 @@ describe("Discovery status and automatic adding (§7.9)", () => {
     const router = createMemoryRouter(routes, { initialEntries: ["/instances"] });
     render(<App router={router} services={services} storage={localStorage} />);
     expect(await screen.findByRole("heading", { name: "No instances yet" })).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: "Discovery" })).not.toBeChecked();
+    expect(screen.getByRole("switch", { name: "mDNS discovery" })).not.toBeChecked();
     expect(screen.queryByRole("button", { name: "Scan" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Discovery server/ })).not.toBeInTheDocument();
     expect(fetched).toEqual([]);

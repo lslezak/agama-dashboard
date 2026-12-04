@@ -626,7 +626,7 @@ as *X*. Merge?" Merging keeps the older entry and appends the new address.
   because the token simply expires.
 * An instance the discovery server lists as active cannot be removed while discovery is on: it
   would be added again at once (§7.9.2). In the row menu, Remove is disabled with the reason in its
-  tooltip (switch Discovery off at the top to remove it). A bulk Remove removes the other selected instances, and its confirmation says how many
+  tooltip (switch mDNS discovery off at the top to remove it). A bulk Remove removes the other selected instances, and its confirmation says how many
   are kept; it is disabled when all selected instances are listed.
 
 ### 7.2 Connectivity, certificates and addresses
@@ -755,10 +755,10 @@ the ones the discovery server announces now (§7.9.2) and does not derive one it
 * Option: "Add to known passwords for this session" (§7.3.2), checked by default.
 * `POST /api/auth`. `200` stores the token (§9.3); `401` shows "Wrong password". Other errors are
   shown as Problem Details.
-* **Bulk login:** select several instances, choose **Log in**, enter the password once. It is tried
-  on each selected instance that needs a login (`needsLogin`, `loginFailed`; max 4 in parallel).
-  Connected and unreachable instances are skipped, so a working session is never put through a
-  login with another password. **Log in…** is disabled when no selected instance needs a login.
+* The dialog is opened for one instance: **Log in** in its Status cell or its row menu.
+* **No bulk login:** a password added to the known passwords is tried automatically on the other
+  instances that need a login (§7.3.2), so one login logs in every instance with the same
+  password. (A toolbar **Log in…** for the selected instances was removed as redundant.)
 * Logout (`DELETE /api/auth`, best effort) discards the session locally.
 
 #### 7.3.2 Known passwords and automatic login
@@ -799,6 +799,7 @@ this order:
 | 4 | `stage == "finished"` | Installed | green. In the instance list the text is a link to a menu of the finish actions (Reboot…, Power off…, Halt…), each with the confirmation of §7.7.2, like the row actions; not while reconnecting. |
 | 5 | `stage == "failed"` | Installation failed | red |
 | 6 | `stage == "configuring"` and `tasks.length > 0` | Busy – `tasks[0].description` (for example "Probing storage") | blue spinner |
+| 6a | `stage == "configuring"` and an issue with `class == "noProduct"` (scope `manager`, reported by Agama while no product is selected; matched by the class, the description is translated) | Product not selected | info status (PatternFly `status="info"`). The other issues are not listed: most of them follow from the missing product. Install… is disabled with "No product is selected". |
 | 7 | `stage == "configuring"` and `issues.length > 0` | Not configured (n issues) | orange. "n issues" is a link to a popover that lists the issue descriptions grouped by scope. |
 | 8 | `stage == "configuring"`, no issues, no tasks | Ready to install | green outline. In the instance list the text is a link (like "n issues" in row 7; tooltip "Install…") that opens the Install confirmation for that instance (§7.7.1), like the row action; not while reconnecting. |
 | 9 | anything else | Unknown stage "x" | grey |
@@ -1212,6 +1213,11 @@ spec" below). The dashboard works without it: manual adding stays.
   resolve `.local` names; otherwise the name comes first. The instance is registered with all of
   them (source `discovery`, the first one active). The table then shows what it needs (certificate,
   login), and known passwords log in automatically (§7.3.2).
+* **Name:** the instance's label is its mDNS host name without `.local` (the server's `hostname`,
+  e.g. `agama-2`). Every Agama reports the host name `agama`, which would be the name of all of
+  them (§6), while mDNS gives each one its own name in the network. The label is set once, when
+  the instance is added; it does not follow later changes of the `.local` name, and can be renamed
+  like any other (§7.1.5).
 * **Registered** means that one of its IP addresses is a known address of a registered instance,
   or, for an instance whose IP addresses are not known yet (not logged in), its name. A `.local`
   name may have moved to another machine (§7.2.4), so a name never decides against the IP
@@ -1226,7 +1232,7 @@ spec" below). The dashboard works without it: manual adding stays.
   once the server no longer lists it as active (goodbye, stale, expired), or when discovery is
   switched off (the list is then empty). Instances that the server does not list can always be
   removed.
-* **Masthead** (§8.1): a **Discovery** switch turns discovery on and off (the `discovery`
+* **Masthead** (§8.1): an **mDNS discovery** switch turns discovery on and off (the `discovery`
   setting). Hovering or focusing it shows a popover with the state and a **Settings** link
   (`#/settings#discovery`); it stays while the pointer moves into it. The same text is the
   switch's accessible description. The popover says:
@@ -1302,8 +1308,8 @@ The settings are:
 * session persistence (`tab` / `browser`);
 * prefer IP address;
 * confirm bulk actions (`confirmBulkActions`). When it is off, the bulk finish actions (Reboot,
-  Power off, Halt) skip their confirmation. Bulk login and bulk load have no separate confirmation
-  to skip: entering the password, and the Load dialog itself, are the confirmation. **Install and
+  Power off, Halt) skip their confirmation. Bulk load has no separate confirmation to skip: the
+  Load dialog itself is the confirmation. **Install and
   Remove always ask for confirmation** (§7.7.1, §7.1.5), whatever this setting says;
 * the discovery server (§7.9.1): on/off, and its address. An invalid address keeps the stored one
   and shows why. The card also shows the connection: "Connected to the discovery server 1.0.0. It
@@ -1370,7 +1376,7 @@ too intrusive, and popup blockers get in its way.)
 
 ### 8.1 Layout
 
-PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin, the **Discovery**
+PatternFly `Page` with a masthead ("Agama Dashboard", the dashboard origin, the **mDNS discovery**
 switch with the discovery server's state (§7.9.2), and the Appearance settings) and a
 vertical nav with **Instances**, **Profiles** and **Settings**, each with an icon (server, code
 file, cog; decorative, the text is the link name). A hamburger button at the start of the masthead
@@ -1394,7 +1400,7 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 
 ```
 ┌ Instances ─────────────────────────────────────────────────────────────────────────────┐
-│ [Add] [Scan] [Log in…] [Load profile…] [Install] [⋮]                 🔎 filter  │ 2 installing │
+│ [Add] [Scan] [Load profile…] [Install] [⋮]                           🔎 filter  │ 2 installing │
 ├──┬──────────────────────────┬────────────────────┬──────────────┬──────────┬─────┬──────┬───┤
 │☐ │ Instance                 │ Status             │ Hardware                               │   │
 ├──┼──────────────────────────┼────────────────────┼────────────────────────────────────────┼───┤
@@ -1653,7 +1659,7 @@ Pure logic (required, table-driven):
   errors.
 * JWT `exp` decoding and the token refresh scheduling.
 * `redact()`, plus the password non-disclosure test (§9.2, `src/test/privacy.test.tsx`): sentinel
-  passwords through the Add wizard (wrong, then right, revealed), bulk login and Settings → Known
+  passwords through the Add wizard (wrong, then right, revealed), the Login dialog and Settings → Known
   passwords; none appears in the DOM, input values, Web Storage, console output or the "Export all
   data" file, and no session token is shown or exported, even when stored in `localStorage`.
 
@@ -1686,8 +1692,8 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
     body. A Jsonnet profile dropped onto the row and merged from the drop menu shows the
     evaluation error in a toast. "Edit before loading…" from the drop menu opens the Load dialog
     at the review step.
-11. Status transitions driven by the mock **through WebSocket events only**: busy → not configured
-    → ready → install (confirmation) → progress updates → finished → reboot. The test also asserts
+11. Status transitions driven by the mock **through WebSocket events only**: product not
+    selected → busy → not configured → ready → install (confirmation) → progress updates → finished → reboot. The test also asserts
     that no `status`, `issues` or `questions` request is made without a preceding event, reconnect
     or login (no polling).
 12. Open UI in a new tab uses `/login?token=…`.
