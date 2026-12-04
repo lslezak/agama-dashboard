@@ -37,7 +37,7 @@ import { formatJson } from "../../model/profile";
 import { useConnection, useServices } from "../../services";
 import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
-import { openCertificatePage } from "./ConnectionStatus";
+import { openCertificatePage, whenBack } from "./ConnectionStatus";
 import { connectionStateInfo } from "./connectionStates";
 import { InstanceStatusBadge, STALE_STYLE } from "./InstanceStatusCell";
 import { useInstanceView } from "./useInstanceData";
@@ -78,9 +78,11 @@ export function AddressList({ instance }: { instance: Instance }) {
 
 /**
  * "Trust IP address X" (§7.2.4), with the reason "… to keep working if the name changes" as the
- * tooltip and accessible description.
+ * tooltip and accessible description. It opens the certificate page; back in the dashboard, the IP
+ * is tested again and becomes the active address if it answers.
  */
 export function IpHint({ instance }: { instance: Instance }) {
+  const { manager } = useServices();
   const { ipHint } = useConnection(instance.id);
   if (!ipHint) return null;
   const address = addressLabel(ipHint);
@@ -89,7 +91,16 @@ export function IpHint({ instance }: { instance: Instance }) {
       position="bottom"
       content={t("Trust IP address %s to keep working if the name changes", address)}
     >
-      <Button variant="link" isInline size="sm" onClick={() => openCertificatePage(ipHint)}>
+      <Button
+        variant="link"
+        isInline
+        size="sm"
+        onClick={() => {
+          openCertificatePage(ipHint);
+          // Back from accepting the certificate: test the IP again and switch to it (§7.2.4).
+          whenBack(() => void manager.recheckAddresses(instance.id));
+        }}
+      >
         {t("Trust IP address %s", address)}
       </Button>
     </Tooltip>

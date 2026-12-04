@@ -23,6 +23,22 @@ export function openCertificatePage(address: string): void {
   window.open(`${address}/api/ping`, "_blank", "noopener");
 }
 
+/**
+ * Calls `callback` once, when the user comes back to this tab or window (it is visible and has the
+ * focus again), e.g. after accepting a certificate in the tab `openCertificatePage` opened.
+ */
+export function whenBack(callback: () => void): void {
+  const onBack = () => {
+    if (document.visibilityState !== "visible" || !document.hasFocus()) return;
+    document.removeEventListener("visibilitychange", onBack);
+    window.removeEventListener("focus", onBack);
+    callback();
+  };
+  // The certificate page may open in a tab (visibility) or in a window (focus).
+  document.addEventListener("visibilitychange", onBack);
+  window.addEventListener("focus", onBack);
+}
+
 interface ActionsProps {
   instance: Instance;
   onEditAddress?: (instance: Instance) => void;

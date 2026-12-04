@@ -32,11 +32,12 @@ import {
 } from "@patternfly/react-core";
 import CheckCircleIcon from "@patternfly/react-icons/dist/esm/icons/check-circle-icon";
 import ExclamationCircleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-circle-icon";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import type { InstanceManager } from "../../api/instanceManager";
 import { loadProfile, type LoadResult } from "../../api/profileCheck";
 import type { LoadMode } from "../../api/types";
 import { displayName, type Instance } from "../../model/instance";
-import { sizeError, type Profile } from "../../model/profile";
+import { sizeError, type Profile, type ProfileFormat } from "../../model/profile";
 import { useInstances, useProfiles, useServices } from "../../services";
 import { createLimiter } from "../../utils/limiter";
 import { t } from "../../utils/i18n";
@@ -53,6 +54,20 @@ const ProfileCodeEditor = lazy(async () => ({
 /** At most this many targets are processed at a time (§7.8.5, step 4). */
 export const LOAD_CONCURRENCY = 4;
 
+/** Loads the content into one instance (§7.8.5, step 4); not connected is a failed load. */
+export async function loadInto(
+  manager: InstanceManager,
+  id: string,
+  format: ProfileFormat,
+  content: string,
+  mode: LoadMode,
+): Promise<LoadResult> {
+  const api = manager.api(id);
+  return api
+    ? await loadProfile(api, format, content, mode)
+    : { ok: false, stage: "load", message: t("Not connected"), errors: [] };
+}
+
 type TargetResult =
   { state: "waiting" } | { state: "running" } | { state: "done"; result: LoadResult };
 
@@ -61,6 +76,8 @@ export interface LoadProfileDialogProps {
   profileId?: string | undefined;
   /** Pre-selected instances ("Load profile…", drag & drop); blocked ones are not checked */
   targetIds?: readonly string[] | undefined;
+  /** Start at the review step with "Edit before loading" on (the drop menu, §7.8.5) */
+  edit?: boolean | undefined;
   onClose: () => void;
 }
 
@@ -121,6 +138,15 @@ function TargetsStep({
   );
 }
 
+/**
+ * The review step fills the wizard's body (§7.8.5): the editor takes the height the other parts
+ * leave, so the step fits without a scroll bar; a long problem list scrolls on its own.
+ */
+const FILL: CSSProperties = { height: "100%" };
+// A zero basis: the editor keeps the size Monaco last laid out, which must not count as content.
+const EDITOR_AREA: CSSProperties = { flex: "1 1 0", minHeight: "10rem", overflow: "hidden" };
+const PROBLEMS_AREA: CSSProperties = { maxHeight: "6rem", overflowY: "auto" };
+
 function ReviewStep({
   profile,
   editing,
@@ -141,7 +167,7 @@ function ReviewStep({
   const [markers, setMarkers] = useState<EditorMarker[]>([]);
   const tooLarge = editing ? sizeError(draft) : undefined;
   return (
-    <Stack hasGutter>
+    <Stack hasGutter style={FILL}>
       <StackItem>
         <Switch
           id="load-edit"
@@ -157,7 +183,7 @@ function ReviewStep({
           </HelperTextItem>
         </HelperText>
       </StackItem>
-      <StackItem>
+      <StackItem isFilled style={EDITOR_AREA}>
         <Suspense fallback={<Spinner size="lg" aria-label={t("Loading the editor")} />}>
           <ProfileCodeEditor
             value={editing ? draft : profile.content}
@@ -165,11 +191,16 @@ function ReviewStep({
             onChange={onDraft}
             onMarkers={setMarkers}
             isReadOnly={!editing}
-            height="300px"
+            height="100%"
           />
         </Suspense>
-        {editing && <MarkerList markers={markers} />}
       </StackItem>
+      {editing && markers.length > 0 && (
+        // Scrolls when long: focusable, so that it can be scrolled with the keyboard.
+        <StackItem style={PROBLEMS_AREA} tabIndex={0} role="region" aria-label={t("Problems")}>
+          <MarkerList markers={markers} />
+        </StackItem>
+      )}
       {tooLarge && (
         <StackItem>
           <Alert isInline variant="danger" title={tooLarge} />
@@ -310,7 +341,12 @@ function ResultsStep({
   );
 }
 
-export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadProfileDialogProps) {
+export function LoadProfileDialog({
+  profileId,
+  targetIds = [],
+  edit = false,
+  onClose,
+}: LoadProfileDialogProps) {
   const { manager, profiles: store, notifications } = useServices();
   const profiles = useProfiles((state) => state.profiles);
   const instances = useInstances((state) => state.instances);
@@ -323,7 +359,9 @@ export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadPr
   const [checked, setChecked] = useState<ReadonlySet<string>>(
     () => new Set(targetIds.filter((id) => blockers[id] === undefined)),
   );
-  const [editing, setEditing] = useState(false);
+  // Only with a profile to edit; the wizard reads its start step once.
+  const [startEditing] = useState(edit && chosenId !== "");
+  const [editing, setEditing] = useState(startEditing);
   const [draft, setDraft] = useState<string>();
   const [saveBack, setSaveBack] = useState(false);
   const [mode, setMode] = useState<LoadMode>("merge");
@@ -366,10 +404,7 @@ export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadPr
       ids.map((id) =>
         limit(async () => {
           set(id, { state: "running" });
-          const api = manager.api(id);
-          const result: LoadResult = api
-            ? await loadProfile(api, format, content, mode)
-            : { ok: false, stage: "load", message: t("Not connected"), errors: [] };
+          const result = await loadInto(manager, id, format, content, mode);
           set(id, { state: "done", result });
           return result;
         }),
@@ -433,6 +468,7 @@ export function LoadProfileDialog({ profileId, targetIds = [], onClose }: LoadPr
       <Wizard
         height={640}
         isVisitRequired
+        startIndex={startEditing ? 2 : 1}
         onClose={onClose}
         footer={footer}
         header={

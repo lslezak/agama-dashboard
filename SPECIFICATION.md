@@ -693,7 +693,9 @@ and prefers its IP address, showing both addresses.
   dashboard keeps using the mDNS address. It shows a non-blocking hint, the link "Trust IP
   address 192.168.1.113" with the same "open to accept" action. Its tooltip (and accessible
   description) gives the reason: "Trust IP address 192.168.1.113 to keep working if the name
-  changes".
+  changes". When the user comes back to the dashboard (its tab is visible and focused again), the
+  system information is read again, which tests the IPs again: the first that answers becomes
+  `activeAddress` and the hint disappears. Otherwise **Refresh** does the same later.
 * On every `SystemChanged` event or `system` refresh, the dashboard re-reads the hostname and IPs:
   * new IPs are appended and old ones that disappeared are marked stale;
   * if the hostname changed, the displayed mDNS name is updated. Renaming happens in practice:
@@ -1066,8 +1068,19 @@ Entry points:
 * **Load into…** on a profile (choose instances);
 * **Load profile…** on an instance or a selection (choose a profile);
 * **drag & drop**: drag a profile row or card onto an instance row (or onto the selected rows).
-  Drop targets are highlighted while dragging. Keyboard alternative: the menu actions above. All of
-  them open the same **Load dialog**.
+  Drop targets are highlighted while dragging. Keyboard alternative: the menu actions above.
+
+The menu actions, and a drop onto a selected row (for the whole selection), open the **Load
+dialog**. A drop onto a row that is not selected opens a small menu at the drop point instead,
+titled "Load <profile> into <instance>":
+
+* **Merge** and **Replace** load the stored profile into that instance at once (step 4, with the
+  mode of step 3). A toast reports the outcome: "Loaded … into …", or "Loading … into … failed"
+  with the failed stage and the Problem Details.
+* **Edit before loading…** opens the Load dialog with that profile and instance, at step 2 with
+  **Edit before loading** on. Back leads to step 1 as usual.
+* Escape or a click elsewhere closes the menu without loading. The first item has the focus, so
+  the arrow keys and Enter work in it.
 
 The Load dialog has these steps:
 
@@ -1078,6 +1091,8 @@ The Load dialog has these steps:
    * "Save changes back to the profile" is offered but off by default, and the original stays
      untouched.
    * The user may skip this step entirely and load the profile as stored.
+   * The step fits the dialog without a scroll bar: the editor takes the height the switch, the
+     problem list and the checkbox leave (at least 10rem). A long problem list scrolls on its own.
 3. **Mode**: **Merge** (`PATCH /api/config {"update": …}`, default, same as `agama config load`) or
    **Replace** (`PUT /api/config`, removes everything not in the profile).
 4. **Apply**: for each target in parallel (max 4), the dashboard:
@@ -1219,7 +1234,8 @@ a menu, so the groups are reachable with Tab; Escape closes it.
   profile"). The installation progress is shown only in the Status column (§7.7.2).
 * Profile rows dragged from the side panel ("Profiles" quick list on the right of the Instances
   page, shown when profiles exist, hidden and shown with "Hide profiles" / "Show profiles") can be
-  dropped onto instance rows. When the table and the panel do not fit side by side, the panel
+  dropped onto instance rows (a row that is not selected offers Merge, Replace and Edit before
+  loading in a menu, §7.8.5). When the table and the panel do not fit side by side, the panel
   moves below the table instead of making the page scroll sideways. Hovering an entry shows the
   profile's description in a tooltip on its left (hidden when the drag starts). Without a mouse,
   "Load profile…" in the toolbar (for the selected instances) or in the row menu does the same.
@@ -1474,7 +1490,9 @@ Run against the mock Agama (§13.3), for Chromium and Firefox. Contexts use
 9. Profile: create, edit, rename, upload a file, delete, export or import a bundle, and data
    persists after reload.
 10. Load a profile (JSON, merge), edited in the Load dialog. The mock receives the edited PATCH
-    body. A Jsonnet evaluation error is displayed.
+    body. A Jsonnet profile dropped onto the row and merged from the drop menu shows the
+    evaluation error in a toast. "Edit before loading…" from the drop menu opens the Load dialog
+    at the review step.
 11. Status transitions driven by the mock **through WebSocket events only**: busy → not configured
     → ready → install (confirmation) → progress updates → finished → reboot. The test also asserts
     that no `status`, `issues` or `questions` request is made without a preceding event, reconnect

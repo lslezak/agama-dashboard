@@ -44,7 +44,7 @@ import {
   type DragEvent,
   type ReactNode,
 } from "react";
-import type { FinishAction, Status } from "../../api/types";
+import type { FinishAction, LoadMode, Status } from "../../api/types";
 import { addressLabel } from "../../model/addresses";
 import { formatBytes, formatDisks, formatNics, type HardwareSummary } from "../../model/hardware";
 import {
@@ -56,6 +56,7 @@ import {
   statusSummaryText,
 } from "../../model/installation";
 import { displayName, matchesFilter, rowAddresses, type Instance } from "../../model/instance";
+import type { Profile } from "../../model/profile";
 import { loadBlocker } from "../../model/status";
 import {
   useConnection,
@@ -71,7 +72,9 @@ import { InstallDialog } from "./InstallDialog";
 import { EditAddressDialog, RemoveDialog, RenameDialog } from "./InstanceDialogs";
 import { AddressList, InstanceDetails, IpHint } from "./InstanceDetails";
 import { InstanceStatusCell, STALE_STYLE, useDownloadLogs, useOpenUi } from "./InstanceStatusCell";
-import { LoadProfileDialog } from "../profiles/LoadProfileDialog";
+import { LoadProfileDialog, loadInto } from "../profiles/LoadProfileDialog";
+import { failureText } from "../profiles/ValidateOnInstanceDialog";
+import { DropLoadMenu } from "./DropLoadMenu";
 import { LoginDialog } from "./LoginDialog";
 import { PROFILE_DRAG_TYPE, ProfilesQuickList } from "./ProfilesQuickList";
 import "./InstanceTable.css";
@@ -87,7 +90,9 @@ type Dialog =
   | { kind: "editAddress"; instance: Instance }
   | { kind: "remove"; targets: Instance[] }
   | { kind: "login"; targets: Instance[] }
-  | { kind: "load"; targets: Instance[]; profileId?: string }
+  | { kind: "load"; targets: Instance[]; profileId?: string; edit?: boolean }
+  /** A profile dropped onto a row that is not selected, at the drop point (§7.8.5) */
+  | { kind: "dropMenu"; instance: Instance; profile: Profile; x: number; y: number }
   | { kind: "install"; targets: Instance[] }
   | { kind: "finish"; targets: Instance[]; action: FinishAction };
 
@@ -224,7 +229,8 @@ interface RowProps {
   isDragging: boolean;
   isDropTarget: boolean;
   onDropTarget: (on: boolean) => void;
-  onDropProfile: (profileId: string) => void;
+  /** At the drop point, in viewport coordinates */
+  onDropProfile: (profileId: string, x: number, y: number) => void;
   onFinish: (targets: Instance[], action: FinishAction) => void;
 }
 
@@ -317,7 +323,7 @@ function InstanceRow(props: RowProps) {
           event.preventDefault();
           onDropTarget(false);
           const profileId = event.dataTransfer.getData(PROFILE_DRAG_TYPE);
-          if (profileId) onDropProfile(profileId);
+          if (profileId) onDropProfile(profileId, event.clientX, event.clientY);
         },
       })}
     >
@@ -388,6 +394,23 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
     });
 
   const closeDialog = () => setDialog(undefined);
+
+  /** Merge or Replace from the drop menu: loads at once, a toast reports the outcome (§7.8.5). */
+  const quickLoad = (instance: Instance, profile: Profile, mode: LoadMode) => {
+    const name = displayName(instance);
+    const { manager, notifications } = services;
+    void loadInto(manager, instance.id, profile.format, profile.content, mode).then((result) =>
+      notifications.getState().notify(
+        result.ok
+          ? { variant: "success", title: t("Loaded %s into %s", profile.name, name) }
+          : {
+              variant: "danger",
+              title: t("Loading %s into %s failed", profile.name, name),
+              detail: failureText(result),
+            },
+      ),
+    );
+  };
 
   /** Bulk finish actions skip the confirmation when "Confirm bulk actions" is off (§7.10). */
   const requestFinish = (targets: Instance[], action: FinishAction) => {
@@ -562,11 +585,19 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
                   on ? instance.id : current === instance.id ? undefined : current,
                 )
               }
-              onDropProfile={(profileId) => {
+              onDropProfile={(profileId, x, y) => {
                 setDragging(false);
-                // Dropped onto a selected row: load into the whole selection (§7.8.5).
-                const targets = selected.has(instance.id) ? selection : [instance];
-                setDialog({ kind: "load", targets, profileId });
+                // Dropped onto a selected row: the Load dialog for the whole selection; onto
+                // another row: the drop menu for that instance (§7.8.5).
+                const profile = services.profiles
+                  .getState()
+                  .profiles.find((p) => p.id === profileId);
+                if (profile && !selected.has(instance.id))
+                  setDialog({ kind: "dropMenu", instance, profile, x, y });
+                else {
+                  const targets = selected.has(instance.id) ? selection : [instance];
+                  setDialog({ kind: "load", targets, profileId });
+                }
               }}
               onFinish={requestFinish}
             />
@@ -625,6 +656,25 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
         <LoadProfileDialog
           profileId={dialog.profileId}
           targetIds={dialog.targets.map((i) => i.id)}
+          edit={dialog.edit}
+          onClose={closeDialog}
+        />
+      )}
+      {dialog?.kind === "dropMenu" && (
+        <DropLoadMenu
+          profile={dialog.profile}
+          instanceName={displayName(dialog.instance)}
+          x={dialog.x}
+          y={dialog.y}
+          onChoose={(choice) => {
+            const { instance, profile } = dialog;
+            if (choice === "edit") {
+              setDialog({ kind: "load", targets: [instance], profileId: profile.id, edit: true });
+            } else {
+              closeDialog();
+              quickLoad(instance, profile, choice);
+            }
+          }}
           onClose={closeDialog}
         />
       )}

@@ -6,6 +6,7 @@ import { App } from "../../App";
 import { routes } from "../../router";
 import { createServices, type Services } from "../../services";
 import { FakeAgama } from "../../test/fakeAgama";
+import { PROFILE_DRAG_TYPE } from "../instances/ProfilesQuickList";
 
 // Monaco cannot run in jsdom: a textarea stands in for the code editor.
 vi.mock("./editor/ProfileCodeEditor", () => ({
@@ -177,25 +178,16 @@ describe("Load dialog (§7.8.5)", () => {
     expect(screen.queryByRole("list", { name: "Profiles to load" })).not.toBeInTheDocument();
   });
 
-  it("opens when a profile is dropped onto an instance row", async () => {
+  it("offers Merge, Replace and Edit when a profile is dropped onto a row (§7.8.5)", async () => {
     const user = userEvent.setup();
     await renderApp("/instances");
     const { id } = services.profiles.getState().create({
       name: "Base",
       format: "json",
-      content: "{}",
+      content: '{"product": {"id": "Tumbleweed"}}',
       description: "The lab setup",
     });
-    const data = new Map<string, string>();
-    const dataTransfer = {
-      setData: (type: string, value: string) => data.set(type, value),
-      getData: (type: string) => data.get(type) ?? "",
-      get types() {
-        return [...data.keys()];
-      },
-      effectAllowed: "",
-      dropEffect: "",
-    };
+    fake.get(LAB).config = { root: { password: "old" } };
     const row = screen.getByRole("row", { name: /^agama\.local/ });
     const busyRow = screen.getByRole("row", { name: /agama-2\.local/ });
 
@@ -204,17 +196,95 @@ describe("Load dialog (§7.8.5)", () => {
     await user.hover(entry);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("The lab setup");
     expect(entry).toHaveAccessibleDescription("The lab setup");
+    const dataTransfer = dragData();
     fireEvent.dragStart(entry, { dataTransfer });
     await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
     expect(row).toHaveAttribute("data-drop-target", "candidate");
     expect(busyRow).not.toHaveAttribute("data-drop-target");
     fireEvent.dragOver(row, { dataTransfer });
     expect(row).toHaveAttribute("data-drop-target", "active");
-    fireEvent.drop(row, { dataTransfer });
+    fireEvent.drop(row, { dataTransfer, clientX: 300, clientY: 200 });
+    expect(row).not.toHaveAttribute("data-drop-target");
+
+    // Not selected: a menu instead of the dialog. Escape closes it without loading.
+    let menu = await screen.findByRole("menu", { name: "Load Base into agama.local" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      "MergeMerges it into the current configuration",
+      "ReplaceReplaces the whole configuration",
+      "Edit before loading…",
+    ]);
+    expect(screen.queryByRole("dialog", { name: "Load profile" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    expect(fake.get(LAB).requests).not.toContain("PUT /api/config");
+
+    // Replace loads at once; a toast reports it.
+    dropOn(row, id);
+    menu = await screen.findByRole("menu", { name: "Load Base into agama.local" });
+    await user.click(within(menu).getByRole("menuitem", { name: /^Replace/ }));
+    expect(await screen.findByText("Loaded Base into agama.local")).toBeInTheDocument();
+    expect(fake.get(LAB).config).toEqual({ product: { id: "Tumbleweed" } });
+    expect(fake.get(LAB).requests).toContain("PUT /api/config");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Load profile" })).not.toBeInTheDocument();
+
+    // Edit before loading: the dialog at the review step, editing a copy.
+    dropOn(row, id);
+    menu = await screen.findByRole("menu", { name: "Load Base into agama.local" });
+    await user.click(within(menu).getByRole("menuitem", { name: "Edit before loading…" }));
+    const dialog = screen.getByRole("dialog", { name: "Load profile" });
+    expect(within(dialog).getByRole("switch", { name: "Edit before loading" })).toBeChecked();
+    expect(
+      await within(dialog).findByRole("textbox", { name: "Profile content" }),
+    ).not.toHaveAttribute("readonly");
+    await user.click(within(dialog).getByRole("button", { name: "Back" }));
+    expect(within(dialog).getByRole("combobox", { name: /Profile/ })).toHaveValue(id);
+    expect(within(dialog).getByRole("checkbox", { name: /^agama\.local/ })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  });
+
+  it("opens the Load dialog for the selection when dropped onto a selected row", async () => {
+    const user = userEvent.setup();
+    await renderApp("/instances");
+    const { id } = services.profiles.getState().create({
+      name: "Base",
+      format: "json",
+      content: "{}",
+    });
+    const row = screen.getByRole("row", { name: /^agama\.local/ });
+    await user.click(within(row).getByRole("checkbox"));
+    dropOn(row, id);
 
     const dialog = screen.getByRole("dialog", { name: "Load profile" });
     expect(within(dialog).getByRole("combobox", { name: /Profile/ })).toHaveValue(id);
     expect(within(dialog).getByRole("checkbox", { name: /^agama\.local/ })).toBeChecked();
-    expect(row).not.toHaveAttribute("data-drop-target");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 });
+
+/** A DataTransfer stand-in: jsdom has none. */
+function dragData(profileId?: string) {
+  const data = new Map<string, string>();
+  const transfer = {
+    setData: (type: string, value: string) => data.set(type, value),
+    getData: (type: string) => data.get(type) ?? "",
+    get types() {
+      return [...data.keys()];
+    },
+    effectAllowed: "",
+    dropEffect: "",
+  };
+  if (profileId) transfer.setData(PROFILE_DRAG_TYPE, profileId);
+  return transfer;
+}
+
+/** Drops the profile onto the row, as a finished drag from the quick list. */
+function dropOn(row: HTMLElement, profileId: string) {
+  const dataTransfer = dragData(profileId);
+  fireEvent.dragOver(row, { dataTransfer });
+  fireEvent.drop(row, { dataTransfer, clientX: 300, clientY: 200 });
+}

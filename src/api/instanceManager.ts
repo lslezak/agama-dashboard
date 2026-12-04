@@ -659,6 +659,14 @@ export class InstanceManager {
     }
   }
 
+  /**
+   * Reads the system information again, which tests the IP addresses again and switches to one that
+   * answers (§7.2.4): after the user accepted its certificate from the "Trust IP address" hint.
+   */
+  async recheckAddresses(id: string): Promise<void> {
+    await this.refetch(id, "system");
+  }
+
   /** Refetches everything now (the Refresh action). */
   async refresh(id: string): Promise<void> {
     await Promise.all(

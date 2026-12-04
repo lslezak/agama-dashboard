@@ -63,11 +63,13 @@ between browsers.
 
 ### Loading a profile
 
-Drag a profile from the **Profiles** list next to the instance table onto an instance row (or onto
-one of the selected rows, to load it into all of them), or use **Load…** next to the profile, or
-**Load profile…** in a row's menu. The Load dialog shows the profile, lets you edit a temporary
-copy before loading, and asks whether to **merge** it into the current configuration (the
-default) or **replace** the configuration. Loading is refused while an installation is running or
+Drag a profile from the **Profiles** list next to the instance table onto an instance row. A small
+menu opens there: **Merge** or **Replace** loads the profile at once (a notification reports the
+result), **Edit before loading…** opens the Load dialog at its editing step. Dropped onto one of
+the selected rows, the profile goes to all of them through the Load dialog. You can also use
+**Load into…** on the Profiles page, or **Load profile…** in the toolbar or in a row's menu. The
+Load dialog shows the profile, lets you edit a temporary copy before loading, and asks whether to
+**merge** it into the current configuration (the default) or **replace** the configuration. Loading is refused while an installation is running or
 after it has finished.
 
 ### Installing

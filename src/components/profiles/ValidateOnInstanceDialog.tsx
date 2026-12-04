@@ -30,6 +30,16 @@ const STAGE_TITLE = {
   load: () => t("Loading the configuration failed"),
 };
 
+/** A failed check or load as one line of text, for a toast. */
+export function failureText(failure: CheckFailure): string {
+  const title = STAGE_TITLE[failure.stage]();
+  // Agama's Jsonnet errors already start with "Jsonnet evaluation failed".
+  const message = failure.message.startsWith(title)
+    ? failure.message
+    : `${title}: ${failure.message}`;
+  return [message, ...failure.errors].join(" · ");
+}
+
 /** A failed check or load, with the Problem Details (§10): Jsonnet errors are monospace. */
 export function CheckFailureAlert({ failure }: { failure: CheckFailure }) {
   return (

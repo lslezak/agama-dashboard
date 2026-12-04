@@ -81,19 +81,33 @@ test("10. load a profile: edited JSON merged, Jsonnet error shown", async ({ pag
   };
   expect(state.config).toMatchObject(JSON.parse(EDITED) as Record<string, unknown>);
 
-  // Drag the Jsonnet profile from the quick list onto the row: the evaluation error is shown.
+  // Drag the Jsonnet profile from the quick list onto the row (not selected): a menu at the drop
+  // point; Merge loads at once, and the toast shows the evaluation error.
   const quickList = page.getByRole("list", { name: "Profiles to load" });
-  // Grabbed at the grip
-  await quickList
-    .getByRole("listitem", { name: "Broken" })
-    .getByTestId("draggable-profile")
-    .dragTo(row, { sourcePosition: { x: 5, y: 5 } });
-  await expect(dialog.getByLabel("Profile")).toHaveValue("p2");
+  const dragOnto = (name: string) =>
+    quickList
+      .getByRole("listitem", { name })
+      .getByTestId("draggable-profile")
+      // Grabbed at the grip
+      .dragTo(row, { sourcePosition: { x: 5, y: 5 } });
+  await dragOnto("Broken");
+  const menu = page.getByRole("menu", { name: /^Load Broken into / });
+  await expect(menu.getByRole("menuitem", { name: /^Merge/ })).toBeFocused();
+  await menu.getByRole("menuitem", { name: /^Merge/ }).click();
+  await expect(menu).toBeHidden();
+  const toast = page.getByRole("heading", { name: /Loading Broken into .* failed/ }).locator("..");
+  await expect(toast).toContainText(/Jsonnet evaluation failed:\s+RUNTIME ERROR: no disk found/);
+  await expect(dialog).toBeHidden();
+
+  // "Edit before loading…" opens the dialog at the review step, editing a copy.
+  await dragOnto("Base");
+  await page
+    .getByRole("menu", { name: /^Load Base into / })
+    .getByRole("menuitem", { name: "Edit before loading…" })
+    .click();
+  await expect(dialog.getByRole("switch", { name: "Edit before loading" })).toBeChecked();
+  await expect(page.locator(".monaco-editor .view-lines")).toContainText("Tumbleweed");
+  await dialog.getByRole("button", { name: "Back" }).click();
+  await expect(dialog.getByLabel("Profile")).toHaveValue("p1");
   await expect(dialog.getByRole("checkbox")).toBeChecked();
-  await dialog.getByRole("button", { name: "Next" }).click();
-  await dialog.getByRole("button", { name: "Next" }).click();
-  await dialog.getByRole("button", { name: "Load" }).click();
-  await expect(results.getByRole("listitem")).toContainText("Failed");
-  await expect(dialog.getByRole("heading", { name: /Jsonnet evaluation failed/ })).toBeVisible();
-  await expect(dialog.getByText(/RUNTIME ERROR: no disk found/)).toBeVisible();
 });

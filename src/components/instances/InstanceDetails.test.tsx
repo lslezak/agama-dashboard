@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App";
 import { routes } from "../../router";
 import { createServices, type Services } from "../../services";
@@ -35,8 +35,34 @@ beforeEach(() => {
   localStorage.clear();
   fake = new FakeAgama();
 });
+afterEach(() => vi.restoreAllMocks());
 
 describe("Instances page (§8.2)", () => {
+  it("switches to the IP address when the user comes back from trusting it (§7.2.4)", async () => {
+    const user = userEvent.setup();
+    const system = {
+      hostname: { hostname: "agama" },
+      network: {
+        devices: [{ name: "eth0", type: "ethernet", ipConfig: { addresses: ["192.168.1.50/24"] } }],
+      },
+    };
+    // The IP does not answer yet: its certificate is not trusted.
+    const named = fake.add(A, { system });
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    await renderApp([A]);
+
+    await user.click(await screen.findByRole("button", { name: "Trust IP address 192.168.1.50" }));
+    expect(open).toHaveBeenCalledWith(`${B}/api/ping`, "_blank", "noopener");
+    expect(services.instances.getState().instances[0]?.activeAddress).toBe(A);
+
+    // Accepted in the other tab; back in the dashboard, the IP is tested again and used.
+    fake.add(B, { validTokens: named.validTokens, system });
+    vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    window.dispatchEvent(new Event("focus"));
+    await waitFor(() => expect(services.instances.getState().instances[0]?.activeAddress).toBe(B));
+    expect(screen.queryByRole("button", { name: /^Trust IP address/ })).not.toBeInTheDocument();
+  });
+
   it("filters the rows; select all and bulk actions apply to the rows shown", async () => {
     const user = userEvent.setup();
     fake.add(A);
