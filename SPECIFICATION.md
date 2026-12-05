@@ -1172,7 +1172,7 @@ instance usually becomes Not configured.
 
 * It has the same guard as loading (§7.8.5), with the reason as the tooltip of the disabled action.
 * A confirmation comes first: "Reset the configuration of <instance>?", with what is lost and a
-  hint to keep it with "Save as profile" (Configuration tab of the details). **Reset** (danger)
+  hint to keep it with "Save as profile…" (Configuration tab of the details). **Reset** (danger)
   and **Cancel**.
 * A toast reports the outcome: "The configuration of … was reset", or the error.
 
@@ -1437,7 +1437,13 @@ a menu, so the groups are reachable with Tab; Escape closes it.
   toolbar's bulk menu and the Installed menu of the Status column).
 * Selecting a row opens the **details drawer** with these tabs: Overview (addresses, status, issues,
   questions), Hardware, and Configuration (read-only `GET /api/config` viewer and "Save as
-  profile"). The installation progress is shown only in the Status column (§7.7.2).
+  profile…"). The installation progress is shown only in the Status column (§7.7.2).
+* **Save as profile…** opens the "Save configuration as profile" dialog: a **Name** (required,
+  focused) and an optional **Description**. The suggested name, "<instance> configuration", is
+  already free ("… (2)" when taken). A name used by another profile (case-insensitive, §6) is an
+  error under the field and disables **Save**, so an existing profile is never overwritten. Save
+  stores the configuration shown when the dialog was opened as a JSON profile and confirms it with
+  a toast; Cancel stores nothing.
 * Profile rows dragged from the side panel ("Profiles" quick list on the right of the Instances
   page, shown when profiles exist, hidden and shown with "Hide profiles" / "Show profiles") can be
   dropped onto instance rows (a row that is not selected offers Merge, Replace and Edit before

@@ -198,15 +198,59 @@ describe("Instances page (§8.2)", () => {
     for (const socket of fake.openSockets(A)) socket.emit({ type: "ConfigChanged" });
     expect(await screen.findByText(/"MicroOS"/)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Save as profile" }));
-    expect(screen.getByText("Saved as profile agama.local configuration")).toBeInTheDocument();
+    // Save as profile asks for the name, suggesting a free one, and a description.
+    services.profiles
+      .getState()
+      .create({ name: "agama.local configuration", format: "json", content: "{}" });
+    await user.click(screen.getByRole("button", { name: "Save as profile…" }));
+    const dialog = screen.getByRole("dialog", { name: "Save configuration as profile" });
+    const name = within(dialog).getByRole("textbox", { name: "Name" });
+    expect(name).toHaveValue("agama.local configuration (2)");
+    await waitFor(() => expect(name).toHaveFocus());
+    const save = within(dialog).getByRole("button", { name: "Save" });
+    expect(save).toBeEnabled();
+
+    // An existing profile is not overwritten: a taken name (in any case) is refused.
+    await user.clear(name);
+    await user.type(name, "AGAMA.local configuration");
+    expect(name).toHaveAccessibleDescription(
+      /^A profile named AGAMA\.local configuration already exists\./,
+    );
+    expect(save).toBeDisabled();
+    await user.keyboard("{Enter}");
+    expect(services.profiles.getState().profiles).toHaveLength(1);
+    await user.clear(name);
+    expect(within(dialog).getByText("The name is required.")).toBeInTheDocument();
+    expect(save).toBeDisabled();
+
+    await user.type(name, "Lab MicroOS");
+    await user.type(
+      within(dialog).getByRole("textbox", { name: "Description" }),
+      "Saved from the lab machine",
+    );
+    await user.click(save);
+    expect(dialog).not.toBeInTheDocument();
+    expect(screen.getByText("Saved as profile Lab MicroOS")).toBeInTheDocument();
     expect(services.profiles.getState().profiles).toMatchObject([
+      { name: "agama.local configuration", content: "{}" },
       {
-        name: "agama.local configuration",
+        name: "Lab MicroOS",
+        description: "Saved from the lab machine",
         format: "json",
         content: '{\n  "product": {\n    "id": "MicroOS"\n  }\n}\n',
       },
     ]);
+
+    // Cancel saves nothing.
+    await user.click(screen.getByRole("button", { name: "Save as profile…" }));
+    await user.click(
+      within(screen.getByRole("dialog", { name: "Save configuration as profile" })).getByRole(
+        "button",
+        { name: "Cancel" },
+      ),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(services.profiles.getState().profiles).toHaveLength(2);
     // The installation progress is in the Status column, not in the drawer.
     expect(screen.queryByRole("tab", { name: "Progress" })).not.toBeInTheDocument();
   });

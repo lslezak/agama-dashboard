@@ -280,7 +280,7 @@ export function ResetConfigDialog({
       <ModalBody id="reset-config-body">
         <Content component="p">
           {t(
-            "An empty profile replaces the configuration: every setting made so far is removed, including the selected product. To keep it, use “Save as profile” on the Configuration tab of the details first.",
+            "An empty profile replaces the configuration: every setting made so far is removed, including the selected product. To keep it, use “Save as profile…” on the Configuration tab of the details first.",
           )}
         </Content>
       </ModalBody>

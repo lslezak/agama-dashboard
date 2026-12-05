@@ -40,6 +40,7 @@ import {
 } from "../../model/instance";
 import { useInstanceNames } from "./Discovery";
 import { formatJson } from "../../model/profile";
+import { SaveAsProfileDialog } from "../profiles/ProfileDialogs";
 import { useConnection, useServices } from "../../services";
 import { errorMessage } from "../../utils/errors";
 import { t } from "../../utils/i18n";
@@ -258,7 +259,9 @@ function Hardware({ hardware, live }: { hardware: HardwareSummary | undefined; l
  * profile". It contains configured passwords as entered, which is configuration content (§9.2.1).
  */
 function InstanceConfiguration({ instance }: { instance: Instance }) {
-  const { manager, profiles, notifications } = useServices();
+  const { manager } = useServices();
+  // The configuration shown when "Save as profile" was clicked
+  const [saving, setSaving] = useState<string>();
   const { state } = useConnection(instance.id);
   const connected = state === "connected";
   const config = useQuery({
@@ -279,22 +282,19 @@ function InstanceConfiguration({ instance }: { instance: Instance }) {
     );
   }
   const json = formatJson(JSON.stringify(config.data));
-  const save = () => {
-    const profile = profiles.getState().create({
-      name: t("%s configuration", displayName(instance)),
-      format: "json",
-      content: json,
-    });
-    notifications
-      .getState()
-      .notify({ variant: "success", title: t("Saved as profile %s", profile.name) });
-  };
   return (
     <Stack hasGutter>
       <StackItem>
-        <Button variant="secondary" onClick={save}>
-          {t("Save as profile")}
+        <Button variant="secondary" onClick={() => setSaving(json)}>
+          {t("Save as profile…")}
         </Button>
+        {saving !== undefined && (
+          <SaveAsProfileDialog
+            instance={instance}
+            content={saving}
+            onClose={() => setSaving(undefined)}
+          />
+        )}
       </StackItem>
       <StackItem>
         <CodeBlock aria-label={t("Configuration")}>

@@ -73,10 +73,15 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   for (const tab of ["Overview", "Hardware", "Configuration"]) {
     await page.getByRole("tab", { name: tab }).click();
     await expect(page.getByRole("tabpanel", { name: tab })).toBeVisible();
-    if (tab === "Configuration") {
-      await expect(page.getByRole("button", { name: "Save as profile" })).toBeVisible();
-    }
     await visit(`details drawer, ${tab} tab`);
+    if (tab === "Configuration") {
+      await page.getByRole("button", { name: "Save as profile…" }).click();
+      const save = page.getByRole("dialog", { name: "Save configuration as profile" });
+      await expect(save.getByRole("textbox", { name: "Name" })).toBeFocused();
+      await visit("Save as profile dialog");
+      await save.getByRole("button", { name: "Cancel" }).click();
+      await expect(save).toBeHidden();
+    }
   }
   await page.getByRole("button", { name: "Close details" }).click();
 

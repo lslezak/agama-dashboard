@@ -27,11 +27,12 @@ import { useNavigate } from "react-router";
 import { useStore } from "zustand";
 import jsonnetExample from "../../assets/agama/profile.jsonnet?raw";
 import minimalExample from "../../assets/agama/profile_tw_minimal.json?raw";
-import { displayName } from "../../model/instance";
+import { displayName, type Instance } from "../../model/instance";
 import {
   EMPTY_JSON,
   JSONNET_SKELETON,
   nameError,
+  uniqueName,
   type Profile,
   type ProfileFormat,
 } from "../../model/profile";
@@ -359,6 +360,96 @@ export function DeleteProfilesDialog({
           {t("Delete")}
         </Button>
         <Button variant="link" onClick={() => onClose(false)}>
+          {t("Cancel")}
+        </Button>
+      </ModalFooter>
+    </Modal>
+  );
+}
+
+/**
+ * "Save as profile" on the Configuration tab of the details (§8.2): asks for the name, which must
+ * not be taken (an existing profile is never overwritten), and an optional description. The name
+ * suggested is free already.
+ */
+export function SaveAsProfileDialog({
+  instance,
+  content,
+  onClose,
+}: {
+  instance: Instance;
+  /** The configuration as shown when the dialog was opened */
+  content: string;
+  onClose: () => void;
+}) {
+  const { profiles, notifications } = useServices();
+  const existing = useProfiles((state) => state.profiles);
+  const [name, setName] = useState(() =>
+    uniqueName(t("%s configuration", displayName(instance)), profiles.getState().profiles),
+  );
+  const [description, setDescription] = useState("");
+  const nameProblem = nameError(name, existing);
+
+  const submit = (event?: FormEvent) => {
+    event?.preventDefault();
+    if (nameProblem) return;
+    const profile = profiles.getState().create({ name, format: "json", content, description });
+    notifications
+      .getState()
+      .notify({ variant: "success", title: t("Saved as profile %s", profile.name) });
+    onClose();
+  };
+
+  return (
+    <Modal
+      isOpen
+      variant="small"
+      onClose={onClose}
+      aria-labelledby="save-profile-title"
+      elementToFocus="#save-profile-name"
+    >
+      <ModalHeader
+        title={t("Save configuration as profile")}
+        labelId="save-profile-title"
+        description={t(
+          "The current configuration of %s is saved as a JSON profile.",
+          displayName(instance),
+        )}
+      />
+      <ModalBody>
+        <Form id="save-profile-form" onSubmit={submit}>
+          <FormGroup label={t("Name")} isRequired fieldId="save-profile-name">
+            <TextInput
+              id="save-profile-name"
+              value={name}
+              onChange={(_event, value) => setName(value)}
+              validated={nameProblem ? "error" : "default"}
+              aria-describedby="save-profile-name-helper"
+            />
+            {nameProblem && (
+              <FormHelperText>
+                <HelperText id="save-profile-name-helper">
+                  <HelperTextItem variant="error">{nameProblem}</HelperTextItem>
+                </HelperText>
+              </FormHelperText>
+            )}
+          </FormGroup>
+          <FormGroup label={t("Description")} fieldId="save-profile-description">
+            <TextArea
+              id="save-profile-description"
+              value={description}
+              onChange={(_event, value) => setDescription(value)}
+              rows={2}
+              resizeOrientation="vertical"
+            />
+          </FormGroup>
+        </Form>
+      </ModalBody>
+      <ModalFooter>
+        <Button type="submit" form="save-profile-form" isDisabled={nameProblem !== undefined}>
+          {t("Save")}
+        </Button>
+        <Button variant="link" onClick={onClose}>
           {t("Cancel")}
         </Button>
       </ModalFooter>

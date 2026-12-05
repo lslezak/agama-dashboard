@@ -47,7 +47,8 @@ the hardware and the addresses of the instance; the dashboard switches to its IP
 `.local` name is shown only while the [discovery server](#finding-instances-automatically)
 announces it, because the name can change while the instance runs. The details drawer (click the
 name) has the Overview, Hardware and Configuration tabs. The Configuration tab shows
-the instance's current configuration, read-only, and can save it as a profile.
+the instance's current configuration, read-only, and can save it as a profile: **Save as
+profile…** asks for a name, which must not be used by another profile, and a description.
 
 When the [discovery server](#finding-instances-automatically) runs, the Agama instances it finds
 in your network are added to the list automatically. They cannot be removed while the server
