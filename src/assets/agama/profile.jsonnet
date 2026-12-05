@@ -50,6 +50,12 @@ local memory = agama.findByID(agama.lshw, 'memory').size;
       {
         search: disk.logicalname,
         alias: 'boot',
+        partitions: [
+          // Allow deleting existing partitions if needed to make space
+          { search: '*', deleteIfNeeded: true },
+          // The default file systems of the product: / and swap.
+          { generate: 'default' },
+        ],
       },
     ],
   },

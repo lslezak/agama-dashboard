@@ -1045,8 +1045,10 @@ Load into… (M4), Delete).
   * *Minimal Tumbleweed example* and *Jsonnet example*, copied from
     `agama/rust/share/examples/profile_tw_minimal.json` and `profile.jsonnet` and bundled with the
     app. The Jsonnet example is changed to choose MicroOS only below 1 GB of memory (8 GB in
-    Agama's), and the `base` pattern instead of `gnome` when the biggest disk is smaller than 5 GB
-    (`src/assets/agama/README.md`);
+    Agama's), the `base` pattern instead of `gnome` when the biggest disk is smaller than 5 GB, and
+    partitions for the disk (`{"search": "*", "deleteIfNeeded": true}` and
+    `{"generate": "default"}`): without them Agama reports that `/` is missing and that no storage
+    setup can be calculated (`src/assets/agama/README.md`);
   * *From instance*: `GET /api/config` of a connected instance, pretty-printed. This lets the user
     configure one machine in the Agama UI and clone the result.
 * **Upload**: a file picker, or drag & drop of files onto the Profiles page (multiple files
