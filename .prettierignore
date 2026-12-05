@@ -1,6 +1,8 @@
 agama/
 dist/
 coverage/
+# Written by npm run demo
+demo/out/
 playwright-report/
 test-results/
 package-lock.json

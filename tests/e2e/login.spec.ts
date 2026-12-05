@@ -78,7 +78,7 @@ test("5. login: wrong password, then the right one; the password is never stored
   // Known passwords live in memory only: after a reload they are gone, the tab session is not.
   await page.reload();
   await expect(rowWith(page, "9449").getByText("Product not selected")).toBeVisible();
-  const banner = page.getByText("Enter the known passwords to log in to 1 instance automatically");
+  const banner = page.getByText("Enter the known passwords to log in automatically");
   await expect(banner).toBeVisible();
   await page.getByRole("button", { name: "Enter passwords" }).click();
   // It opens the Add dialog in the settings, ready for typing.

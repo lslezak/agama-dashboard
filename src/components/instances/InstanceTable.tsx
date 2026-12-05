@@ -426,7 +426,12 @@ function InstanceRow(props: RowProps) {
         {hardware ? <HardwareSummaryList hardware={hardware} /> : DASH}
       </Td>
       <Td isActionCell>
-        <ActionsColumn popperProps={{ position: "right" }} items={actions} />
+        {/* Beside the toggle, moved up as far as needed: the menu is taller than the space below
+            a row on a small screen. */}
+        <ActionsColumn
+          popperProps={{ placement: "left-start", preventOverflow: true }}
+          items={actions}
+        />
       </Td>
     </Tr>
   );
@@ -521,16 +526,6 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           </ToolbarItem>
           <ToolbarItem>
             <ScanButton />
-          </ToolbarItem>
-          <ToolbarItem>
-            <Button
-              variant="secondary"
-              icon={<FileCodeIcon />}
-              isDisabled={selection.length === 0}
-              onClick={() => setDialog({ kind: "load", targets: selection })}
-            >
-              {t("Load profile…")}
-            </Button>
           </ToolbarItem>
           <ToolbarItem>
             <Button

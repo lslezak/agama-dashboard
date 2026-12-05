@@ -45,7 +45,8 @@ function LocalNetworkBanner() {
 
 /**
  * Known passwords live in memory only, so after a reload they are gone (SPECIFICATION.md §7.3.2):
- * "Enter the known passwords to log in to n instances automatically".
+ * "Enter the known passwords to log in to n instances automatically" ("… to log in automatically"
+ * for one).
  */
 function KnownPasswordsBanner() {
   const navigate = useNavigate();
@@ -67,7 +68,7 @@ function KnownPasswordsBanner() {
       className="pf-v6-u-mb-md"
       title={
         waiting === 1
-          ? t("Enter the known passwords to log in to 1 instance automatically")
+          ? t("Enter the known passwords to log in automatically")
           : t("Enter the known passwords to log in to %s instances automatically", waiting)
       }
       actionLinks={

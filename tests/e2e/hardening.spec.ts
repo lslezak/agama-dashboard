@@ -282,12 +282,15 @@ test("keyboard only: add, log in, open the details and load a profile (§1.3)", 
   await page.keyboard.press("Enter");
   await expect(page.getByRole("tab", { name: "Hardware" })).toBeHidden();
 
-  // Selecting the row and loading a profile from the toolbar, the keyboard alternative to dragging.
-  await tabTo(page, row.getByRole("checkbox"), { backwards: true });
-  await page.keyboard.press("Space");
-  await expect(row.getByRole("checkbox")).toBeChecked();
-  // Back to the toolbar: headless Firefox does not wrap from the end of the page to its start.
-  await tabTo(page, page.getByRole("button", { name: "Load profile…" }), { backwards: true });
+  // Loading a profile from the row menu, the keyboard alternative to dragging.
+  await tabTo(page, row.getByRole("button", { name: "Kebab toggle" }));
+  await page.keyboard.press("Enter");
+  const item = page.getByRole("menuitem", { name: "Load profile…" });
+  for (let i = 0; i < 20; i++) {
+    if (await item.evaluate((element) => element === document.activeElement)) break;
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect(item).toBeFocused();
   await page.keyboard.press("Enter");
   const load = page.getByRole("dialog", { name: "Load profile" });
   await expect(load.getByRole("checkbox")).toBeChecked();

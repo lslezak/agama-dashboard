@@ -773,8 +773,8 @@ the ones the discovery server announces now (§7.9.2) and does not derive one it
   dialog, and a saved secret is never shown again.
 * Known passwords are kept **in memory only** and are lost when the page is reloaded or closed
   (§9.2). If the list is empty and some instances need login, for example after a reload, a banner
-  appears: "Enter the known passwords to log in to n instances automatically" → **Enter
-  passwords**, which opens the settings with the Add password dialog.
+  appears: "Enter the known passwords to log in to n instances automatically" (for one instance:
+  "Enter the known passwords to log in automatically") → **Enter passwords**, which opens the settings with the Add password dialog.
 * When an instance needs login and `autoLogin` is on, the dashboard tries the known passwords:
   1. first the one that last worked for this instance (in-memory `PasswordHints`), if any;
   2. then the rest in list order.
@@ -1102,7 +1102,7 @@ before it is sent (§7.8.5, step 2).
 Entry points:
 
 * **Load into…** on a profile (choose instances);
-* **Load profile…** on an instance or a selection (choose a profile);
+* **Load profile…** in the row menu of an instance (choose a profile);
 * **drag & drop**: drag a profile row or card onto an instance row (or onto the selected rows).
   Drop targets are highlighted while dragging. Keyboard alternative: the menu actions above.
 
@@ -1404,7 +1404,7 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 
 ```
 ┌ Instances ─────────────────────────────────────────────────────────────────────────────┐
-│ [Add] [Scan] [Load profile…] [Install] [⋮]                           🔎 filter  │ 2 installing │
+│ [Add] [Scan] [Install] [⋮]                                           🔎 filter  │ 2 installing │
 ├──┬──────────────────────────┬────────────────────┬──────────────┬──────────┬─────┬──────┬───┤
 │☐ │ Instance                 │ Status             │ Hardware                               │   │
 ├──┼──────────────────────────┼────────────────────┼────────────────────────────────────────┼───┤
@@ -1422,7 +1422,7 @@ a menu, so the groups are reachable with Tab; Escape closes it.
 ```
 
 * The toolbar buttons and the items of the row menu have icons. An action has the same icon
-  everywhere (Load profile…, Install…, Remove, and Reboot…, Power off…, Halt… in the row menu, the
+  everywhere (Install…, Remove, and Reboot…, Power off…, Halt… in the row menu, the
   toolbar's bulk menu and the Installed menu of the Status column).
 * Selecting a row opens the **details drawer** with these tabs: Overview (addresses, status, issues,
   questions), Hardware, and Configuration (read-only `GET /api/config` viewer and "Save as
@@ -1433,7 +1433,8 @@ a menu, so the groups are reachable with Tab; Escape closes it.
   loading in a menu, §7.8.5). When the table and the panel do not fit side by side, the panel
   moves below the table instead of making the page scroll sideways. Hovering an entry shows the
   profile's description in a tooltip on its left (hidden when the drag starts). Without a mouse,
-  "Load profile…" in the toolbar (for the selected instances) or in the row menu does the same.
+  "Load profile…" in the row menu does the same, and "Load into…" on the Profiles page for several
+  instances. The toolbar has no "Load profile…" button.
 * **Filter:** the search field above the table matches the label, the host name and the addresses
   (case-insensitive substring). While filtering, "Displaying X of Y instances" is shown right of
   the field (a status, so screen readers announce it). "Select all" and the bulk actions apply to
@@ -1756,8 +1757,8 @@ runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa
 and fails on any serious or critical violation. Monaco's internals are excluded. This test runs in
 Chromium only: the rules check the DOM, which is the same in both browsers, and Firefox's content
 process crashes when axe runs next to Monaco. A keyboard-only test adds and logs in to an
-instance, opens the details drawer and opens "Load profile…" for the selected row with Tab, Enter,
-Space and Escape only.
+instance, opens the details drawer and opens "Load profile…" from the row menu with Tab, Enter,
+the arrow keys and Escape only.
 
 ### 13.3 Mock Agama server (`tests/mock-agama/`)
 

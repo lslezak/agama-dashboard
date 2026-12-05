@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { addInstance, addWithoutLogin, ORIGIN, recorded, stubBrowserApis } from "./helpers.ts";
-import { control, MOCKS } from "./mocks.ts";
+import {
+  addAndLogIn,
+  addInstance,
+  addWithoutLogin,
+  ORIGIN,
+  recorded,
+  rowWith,
+  stubBrowserApis,
+} from "./helpers.ts";
+import { control, MOCKS, PASSWORD } from "./mocks.ts";
 
 /** E2E 1–4 of SPECIFICATION.md §13.2, plus the registry actions of §7.1.5. */
 
@@ -144,4 +152,21 @@ test("rename, edit the address and remove", async ({ page }) => {
   const confirm = page.getByRole("dialog", { name: "Remove 2 instances?" });
   await confirm.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "No instances yet" })).toBeVisible();
+});
+
+test.describe("on a small screen", () => {
+  // A 1280×800 screen, less the browser's toolbars
+  test.use({ viewport: { width: 1280, height: 680 } });
+
+  test("the row menu fits on the screen", async ({ page, request }) => {
+    await control(request, MOCKS.current, "reset", { preset: "initial" });
+    await page.goto("./");
+    await addAndLogIn(page, MOCKS.current, PASSWORD);
+    const row = rowWith(page, "127.0.0.1:9443");
+    await expect(row).toContainText("Product not selected");
+    await row.getByRole("button", { name: "Kebab toggle" }).click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Open UI" })).toBeInViewport({ ratio: 1 });
+    await expect(menu.getByRole("menuitem", { name: "Remove" })).toBeInViewport({ ratio: 1 });
+  });
 });

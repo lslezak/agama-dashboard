@@ -59,8 +59,7 @@ through Agama's own terminal endpoint. Each time it is a new shell; `exit` close
 closing the dialog ends the shell. The terminal takes almost every key, Tab and Escape included:
 **Ctrl+Shift+L** moves the focus to the dialog's buttons.
 
-Select rows with the checkboxes to act on several instances at once: **Load profile…**,
-**Install…**, **Remove** and, under **More actions**, the finish actions. There is no bulk login:
+Select rows with the checkboxes to act on several instances at once: **Install…**, **Remove** and, under **More actions**, the finish actions. There is no bulk login:
 a password you enter for one instance is added to the known passwords (unless you uncheck that)
 and logs in the other instances that use it automatically. The filter
 above the table matches the name, the host name and the addresses; bulk actions apply only to the
@@ -101,7 +100,7 @@ Drag a profile from the **Profiles** list next to the instance table onto an ins
 menu opens there: **Merge** or **Replace** loads the profile at once (a notification reports the
 result), **Edit before loading…** opens the Load dialog at its editing step. Dropped onto one of
 the selected rows, the profile goes to all of them through the Load dialog. You can also use
-**Load into…** on the Profiles page, or **Load profile…** in the toolbar or in a row's menu. The
+**Load into…** on the Profiles page (for several instances), or **Load profile…** in a row's menu. The
 Load dialog shows the profile, lets you edit a temporary copy before loading, and asks whether to
 **merge** it into the current configuration (the default) or **replace** the configuration.
 Loading is refused while an installation is running or after it has finished.

@@ -57,7 +57,8 @@ function QuickListEntry({
 
 /**
  * The "Profiles" quick list next to the instance table (§8.2). Hovering a profile shows its
- * description. A profile is loaded by dragging it onto an instance row; without a mouse, "Load profile…" in the toolbar or the row menu does it.
+ * description. A profile is loaded by dragging it onto an instance row; without a mouse,
+ * "Load profile…" in the row menu does it.
  */
 export function ProfilesQuickList({ onDragChange }: { onDragChange: (dragging: boolean) => void }) {
   const profiles = useProfiles((state) => state.profiles);

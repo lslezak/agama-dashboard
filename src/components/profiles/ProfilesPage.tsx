@@ -12,8 +12,11 @@ import {
   ToolbarContent,
   ToolbarItem,
 } from "@patternfly/react-core";
+import CloneIcon from "@patternfly/react-icons/dist/esm/icons/clone-icon";
+import FileCodeIcon from "@patternfly/react-icons/dist/esm/icons/file-code-icon";
 import FileExportIcon from "@patternfly/react-icons/dist/esm/icons/file-export-icon";
 import FileImportIcon from "@patternfly/react-icons/dist/esm/icons/file-import-icon";
+import PencilAltIcon from "@patternfly/react-icons/dist/esm/icons/pencil-alt-icon";
 import PlusCircleIcon from "@patternfly/react-icons/dist/esm/icons/plus-circle-icon";
 import TrashIcon from "@patternfly/react-icons/dist/esm/icons/trash-icon";
 import UploadIcon from "@patternfly/react-icons/dist/esm/icons/upload-icon";
@@ -350,16 +353,30 @@ export function ProfilesPage() {
                         items={[
                           {
                             title: t("Edit"),
+                            icon: <PencilAltIcon />,
                             onClick: () => void navigate(`/profiles/${profile.id}`),
                           },
-                          { title: t("Load into…"), onClick: () => setLoadingId(profile.id) },
+                          {
+                            title: t("Load into…"),
+                            icon: <FileCodeIcon />,
+                            onClick: () => setLoadingId(profile.id),
+                          },
                           {
                             title: t("Duplicate"),
+                            icon: <CloneIcon />,
                             onClick: () => store.getState().duplicate(profile.id),
                           },
-                          { title: t("Export"), onClick: () => exportProfile(profile) },
+                          {
+                            title: t("Export"),
+                            icon: <FileExportIcon />,
+                            onClick: () => exportProfile(profile),
+                          },
                           { isSeparator: true },
-                          { title: t("Delete"), onClick: () => setDeleting([profile]) },
+                          {
+                            title: t("Delete"),
+                            icon: <TrashIcon />,
+                            onClick: () => setDeleting([profile]),
+                          },
                         ]}
                       />
                     </Td>

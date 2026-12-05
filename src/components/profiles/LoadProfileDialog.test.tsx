@@ -145,9 +145,13 @@ describe("Load dialog (§7.8.5)", () => {
     );
     await user.keyboard("{Escape}");
 
-    // Toolbar "Load profile…" for the selection
-    await user.click(screen.getByRole("checkbox", { name: "Select row 0" }));
-    await user.click(screen.getByRole("button", { name: "Load profile…" }));
+    // "Load profile…" in the row menu: the instance is pre-selected.
+    const labRow = screen.getByRole("row", { name: /^agama\.local/ });
+    const loadFromRow = async () => {
+      await user.click(within(labRow).getByRole("button", { name: "Kebab toggle" }));
+      await user.click(screen.getByRole("menuitem", { name: "Load profile…" }));
+    };
+    await loadFromRow();
     let dialog = screen.getByRole("dialog", { name: "Load profile" });
     await user.selectOptions(within(dialog).getByRole("combobox", { name: /Profile/ }), "Broken");
     expect(within(dialog).getByRole("checkbox", { name: /^agama\.local/ })).toBeChecked();
@@ -159,8 +163,8 @@ describe("Load dialog (§7.8.5)", () => {
     expect(within(dialog).getByText("Loaded into 0 of 1 instances.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
 
-    // Another profile for the same selection; merged as stored.
-    await user.click(screen.getByRole("button", { name: "Load profile…" }));
+    // Another profile for the same instance; merged as stored.
+    await loadFromRow();
     dialog = screen.getByRole("dialog", { name: "Load profile" });
     await user.selectOptions(within(dialog).getByRole("combobox", { name: /Profile/ }), "Base");
     await next(dialog);
