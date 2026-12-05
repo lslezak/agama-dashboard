@@ -134,7 +134,7 @@ export function AboutPage() {
                 <p>
                   <strong>{t("Load and install.")}</strong>{" "}
                   {t(
-                    "Drag a profile onto an instance, or use Load profile… in its menu. When an instance is Ready to install, start the installation, follow its progress in the table, and reboot it when it has finished.",
+                    "Drag a profile, or a JSON or Jsonnet file from your desktop, onto an instance, or use Load profile… in its menu. When an instance is Ready to install, start the installation, follow its progress in the table, and reboot it when it has finished.",
                   )}
                 </p>
               </li>

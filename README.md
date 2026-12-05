@@ -99,7 +99,9 @@ between browsers.
 Drag a profile from the **Profiles** list next to the instance table onto an instance row. A small
 menu opens there: **Merge** or **Replace** loads the profile at once (a notification reports the
 result), **Edit before loading…** opens the Load dialog at its editing step. Dropped onto one of
-the selected rows, the profile goes to all of them through the Load dialog. You can also use
+the selected rows, the profile goes to all of them through the Load dialog. A JSON or Jsonnet
+file dragged from your desktop onto a row works the same way; it is loaded but not added to the
+profile library (upload it on the Profiles page to keep it). You can also use
 **Load into…** on the Profiles page (for several instances), or **Load profile…** in a row's menu. The
 Load dialog shows the profile, lets you edit a temporary copy before loading, and asks whether to
 **merge** it into the current configuration (the default) or **replace** the configuration.

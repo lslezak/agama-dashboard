@@ -37,7 +37,7 @@ import type { InstanceManager } from "../../api/instanceManager";
 import { loadProfile, type LoadResult } from "../../api/profileCheck";
 import type { LoadMode } from "../../api/types";
 import { displayName, type Instance } from "../../model/instance";
-import { sizeError, type Profile, type ProfileFormat } from "../../model/profile";
+import { DROPPED_FILE_ID, sizeError, type Profile, type ProfileFormat } from "../../model/profile";
 import { useInstances, useProfiles, useServices } from "../../services";
 import { createLimiter } from "../../utils/limiter";
 import { t } from "../../utils/i18n";
@@ -74,6 +74,8 @@ type TargetResult =
 export interface LoadProfileDialogProps {
   /** Pre-selected profile ("Load into…", drag & drop) */
   profileId?: string | undefined;
+  /** A file dropped onto an instance row: offered first and pre-selected, but not stored */
+  file?: Profile | undefined;
   /** Pre-selected instances ("Load profile…", drag & drop); blocked ones are not checked */
   targetIds?: readonly string[] | undefined;
   /** Start at the review step with "Edit before loading" on (the drop menu, §7.8.5) */
@@ -110,7 +112,15 @@ function TargetsStep({
           >
             <FormSelectOption value="" label={t("Choose a profile")} isPlaceholder isDisabled />
             {profiles.map((profile) => (
-              <FormSelectOption key={profile.id} value={profile.id} label={profile.name} />
+              <FormSelectOption
+                key={profile.id}
+                value={profile.id}
+                label={
+                  profile.id === DROPPED_FILE_ID
+                    ? t("%s (dropped file)", profile.name)
+                    : profile.name
+                }
+              />
             ))}
           </FormSelect>
         )}
@@ -161,7 +171,8 @@ function ReviewStep({
   onEditing: (on: boolean) => void;
   draft: string;
   onDraft: (value: string) => void;
-  saveBack: boolean;
+  /** Not for a dropped file: there is no stored profile */
+  saveBack: boolean | undefined;
   onSaveBack: (on: boolean) => void;
 }) {
   const [markers, setMarkers] = useState<EditorMarker[]>([]);
@@ -177,9 +188,13 @@ function ReviewStep({
         />
         <HelperText>
           <HelperTextItem>
-            {editing
-              ? t("You are editing a temporary copy. The stored profile stays unchanged.")
-              : t("The profile is loaded as stored. You can skip this step.")}
+            {saveBack === undefined
+              ? editing
+                ? t("You are editing a temporary copy. The file stays unchanged.")
+                : t("The file is loaded as it is. You can skip this step.")
+              : editing
+                ? t("You are editing a temporary copy. The stored profile stays unchanged.")
+                : t("The profile is loaded as stored. You can skip this step.")}
           </HelperTextItem>
         </HelperText>
       </StackItem>
@@ -206,7 +221,7 @@ function ReviewStep({
           <Alert isInline variant="danger" title={tooLarge} />
         </StackItem>
       )}
-      {editing && (
+      {editing && saveBack !== undefined && (
         <StackItem>
           <Checkbox
             id="load-save-back"
@@ -343,18 +358,21 @@ function ResultsStep({
 
 export function LoadProfileDialog({
   profileId,
+  file,
   targetIds = [],
   edit = false,
   onClose,
 }: LoadProfileDialogProps) {
   const { manager, profiles: store, notifications } = useServices();
-  const profiles = useProfiles((state) => state.profiles);
+  const stored = useProfiles((state) => state.profiles);
   const instances = useInstances((state) => state.instances);
   const blockers = useLoadBlockers(instances);
-  const sorted = [...profiles].sort((a, b) => a.name.localeCompare(b.name));
+  const sortedStored = [...stored].sort((a, b) => a.name.localeCompare(b.name));
+  const profiles = file ? [file, ...stored] : stored;
+  const sorted = file ? [file, ...sortedStored] : sortedStored;
 
   const [chosenId, setChosenId] = useState(
-    profileId && profiles.some((p) => p.id === profileId) ? profileId : "",
+    file ? file.id : profileId && stored.some((p) => p.id === profileId) ? profileId : "",
   );
   const [checked, setChecked] = useState<ReadonlySet<string>>(
     () => new Set(targetIds.filter((id) => blockers[id] === undefined)),
@@ -391,7 +409,7 @@ export function LoadProfileDialog({
     if (!profile || content === undefined) return;
     const format = profile.format;
     const ids = targets.map((i) => i.id);
-    if (edited && saveBack) store.getState().update(profile.id, { content });
+    if (edited && saveBack && profile !== file) store.getState().update(profile.id, { content });
     const state = new Map<string, TargetResult>(ids.map((id) => [id, { state: "waiting" }]));
     const publish = () => setResults([...state.entries()]);
     const set = (id: string, result: TargetResult) => {
@@ -508,7 +526,7 @@ export function LoadProfileDialog({
               }}
               draft={draft ?? profile.content}
               onDraft={setDraft}
-              saveBack={saveBack}
+              saveBack={profile === file ? undefined : saveBack}
               onSaveBack={setSaveBack}
             />
           )}

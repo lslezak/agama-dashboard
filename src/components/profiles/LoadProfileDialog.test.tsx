@@ -269,16 +269,126 @@ describe("Load dialog (§7.8.5)", () => {
     expect(within(dialog).getByRole("checkbox", { name: /^agama\.local/ })).toBeChecked();
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
+
+  describe("a file dropped from the desktop", () => {
+    const labFile = () =>
+      new File(['{"product": {"id": "Tumbleweed"}}'], "lab.json", { type: "application/json" });
+
+    it("is loaded without being stored in the library", async () => {
+      const user = userEvent.setup();
+      await renderApp("/instances");
+      fake.get(LAB).config = { root: { password: "kept" } };
+      const row = screen.getByRole("row", { name: /^agama\.local/ });
+      const busyRow = screen.getByRole("row", { name: /agama-2\.local/ });
+
+      // Files over the page: the rows that can take them are highlighted.
+      const dataTransfer = dragData(undefined, [labFile()]);
+      fireEvent.dragEnter(document.body, { dataTransfer });
+      expect(row).toHaveAttribute("data-drop-target", "candidate");
+      expect(busyRow).not.toHaveAttribute("data-drop-target");
+      fireEvent.dragOver(row, { dataTransfer });
+      expect(row).toHaveAttribute("data-drop-target", "active");
+      fireEvent.drop(row, { dataTransfer, clientX: 300, clientY: 200 });
+      expect(row).not.toHaveAttribute("data-drop-target");
+
+      // The same menu as for a profile; Merge loads it at once.
+      const menu = await screen.findByRole("menu", { name: "Load lab.json into agama.local" });
+      await user.click(within(menu).getByRole("menuitem", { name: /^Merge/ }));
+      expect(await screen.findByText("Loaded lab.json into agama.local")).toBeInTheDocument();
+      expect(fake.get(LAB).config).toEqual({
+        root: { password: "kept" },
+        product: { id: "Tumbleweed" },
+      });
+      expect(services.profiles.getState().profiles).toEqual([]);
+    });
+
+    it("can be edited before loading, but not saved back", async () => {
+      const user = userEvent.setup();
+      await renderApp("/instances");
+      services.profiles.getState().create({ name: "Base", format: "json", content: "{}" });
+      dropFilesOn(screen.getByRole("row", { name: /^agama\.local/ }), [labFile()]);
+      const menu = await screen.findByRole("menu", { name: "Load lab.json into agama.local" });
+      await user.click(within(menu).getByRole("menuitem", { name: "Edit before loading…" }));
+
+      const dialog = screen.getByRole("dialog", { name: "Load profile" });
+      expect(await within(dialog).findByRole("textbox", { name: "Profile content" })).toHaveValue(
+        '{"product": {"id": "Tumbleweed"}}',
+      );
+      expect(within(dialog).getByText(/The file stays unchanged/)).toBeInTheDocument();
+      expect(within(dialog).queryByRole("checkbox", { name: /Save changes back/ })).toBeNull();
+      await user.click(within(dialog).getByRole("button", { name: "Back" }));
+      const select = within(dialog).getByRole("combobox", { name: /Profile/ });
+      expect(
+        within(select)
+          .getAllByRole("option")
+          .map((o) => o.textContent),
+      ).toEqual(["Choose a profile", "lab.json (dropped file)", "Base"]);
+      expect(select).toHaveDisplayValue("lab.json (dropped file)");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      expect(services.profiles.getState().profiles.map((p) => p.name)).toEqual(["Base"]);
+    });
+
+    it("opens the Load dialog for the selection when dropped onto a selected row", async () => {
+      const user = userEvent.setup();
+      await renderApp("/instances");
+      const row = screen.getByRole("row", { name: /^agama\.local/ });
+      await user.click(within(row).getByRole("checkbox"));
+      dropFilesOn(row, [labFile()]);
+
+      const dialog = await screen.findByRole("dialog", { name: "Load profile" });
+      expect(within(dialog).getByRole("combobox", { name: /Profile/ })).toHaveDisplayValue(
+        "lab.json (dropped file)",
+      );
+      expect(within(dialog).getByRole("checkbox", { name: /^agama\.local/ })).toBeChecked();
+    });
+
+    it("is refused elsewhere on the page, so that the browser does not open it", async () => {
+      await renderApp("/instances");
+      const dataTransfer = dragData(undefined, [labFile()]);
+      const heading = screen.getByRole("heading", { level: 1 });
+      // fireEvent returns false when the default action was prevented.
+      expect(fireEvent.dragOver(heading, { dataTransfer })).toBe(false);
+      expect(dataTransfer.dropEffect).toBe("none");
+      expect(fireEvent.drop(heading, { dataTransfer })).toBe(false);
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      // A profile dragged from the list is not affected.
+      expect(fireEvent.dragOver(heading, { dataTransfer: dragData("p1") })).toBe(true);
+    });
+
+    it.each([
+      ["two files", () => [labFile(), labFile()], "Drop one file at a time", undefined],
+      [
+        "a profile bundle",
+        () => [new File([JSON.stringify({ version: 1, profiles: [] })], "bundle.json")],
+        "Cannot load bundle.json",
+        "This is a bundle of profiles. Import it on the Profiles page.",
+      ],
+      [
+        "an AutoYaST profile",
+        () => [new File(["<?xml version='1.0'?><profile/>"], "autoinst.xml")],
+        "Cannot load autoinst.xml",
+        /AutoYaST profiles are not supported/,
+      ],
+    ])("refuses %s", async (_name, files, title, detail) => {
+      await renderApp("/instances");
+      dropFilesOn(screen.getByRole("row", { name: /^agama\.local/ }), files());
+      expect(await screen.findByText(title)).toBeInTheDocument();
+      if (detail) expect(screen.getByText(detail)).toBeInTheDocument();
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
 });
 
-/** A DataTransfer stand-in: jsdom has none. */
-function dragData(profileId?: string) {
+/** A DataTransfer stand-in: jsdom has none. Files as dragged from the desktop. */
+function dragData(profileId?: string, files: File[] = []) {
   const data = new Map<string, string>();
   const transfer = {
+    files,
     setData: (type: string, value: string) => data.set(type, value),
     getData: (type: string) => data.get(type) ?? "",
     get types() {
-      return [...data.keys()];
+      return [...data.keys(), ...(files.length > 0 ? ["Files"] : [])];
     },
     effectAllowed: "",
     dropEffect: "",
@@ -290,6 +400,13 @@ function dragData(profileId?: string) {
 /** Drops the profile onto the row, as a finished drag from the quick list. */
 function dropOn(row: HTMLElement, profileId: string) {
   const dataTransfer = dragData(profileId);
+  fireEvent.dragOver(row, { dataTransfer });
+  fireEvent.drop(row, { dataTransfer, clientX: 300, clientY: 200 });
+}
+
+/** Drops files onto the row, as dragged from the desktop. */
+function dropFilesOn(row: HTMLElement, files: File[]) {
+  const dataTransfer = dragData(undefined, files);
   fireEvent.dragOver(row, { dataTransfer });
   fireEvent.drop(row, { dataTransfer, clientX: 300, clientY: 200 });
 }

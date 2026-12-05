@@ -129,3 +129,36 @@ test("10. load a profile: edited JSON merged, Jsonnet error shown", async ({ pag
   };
   expect(after.config).toEqual({});
 });
+
+test("a JSON file dropped from the desktop onto a row is loaded, not stored", async ({
+  page,
+  request,
+}) => {
+  await control(request, MOCKS.current, "reset", { preset: "initial" });
+  await page.goto("./");
+  await addAndLogIn(page, MOCKS.current, PASSWORD);
+  const row = rowWith(page, "9443");
+  await expect(row.getByText("Product not selected")).toBeVisible();
+
+  // The browser's own DataTransfer, with a file in it, as the desktop gives it
+  const files = await page.evaluateHandle((content) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([content], "lab.json", { type: "application/json" }));
+    return transfer;
+  }, STORED);
+  await page.locator("body").dispatchEvent("dragenter", { dataTransfer: files });
+  await expect(row).toHaveAttribute("data-drop-target", "candidate");
+  await row.dispatchEvent("dragover", { dataTransfer: files });
+  await expect(row).toHaveAttribute("data-drop-target", "active");
+  await row.dispatchEvent("drop", { dataTransfer: files });
+
+  const menu = page.getByRole("menu", { name: /^Load lab\.json into / });
+  const [patch] = await Promise.all([
+    page.waitForRequest((r) => r.method() === "PATCH" && r.url().endsWith("/api/config")),
+    menu.getByRole("menuitem", { name: /^Merge/ }).click(),
+  ]);
+  expect(patch.postDataJSON()).toEqual({ update: JSON.parse(STORED) as unknown });
+  await expect(page.getByRole("heading", { name: /Loaded lab\.json into / })).toBeVisible();
+  await expect(row.getByText("Product not selected")).toBeHidden();
+  expect(await page.evaluate((key) => localStorage.getItem(key), PROFILES_KEY)).toBeNull();
+});

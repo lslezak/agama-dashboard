@@ -214,3 +214,43 @@ export function isBundleText(text: string): boolean {
     return false;
   }
 }
+
+/** The id of a profile read from a dropped file: it is not in the library (§7.8.5). */
+export const DROPPED_FILE_ID = "dropped-file";
+
+export type DroppedFileResult = { ok: true; profile: Profile } | { ok: false; error: string };
+
+/**
+ * A file dropped onto an instance row (§7.8.5), as a profile that is loaded but not stored: the
+ * format as for an upload, and the same size limit. A profile bundle is refused; it belongs to
+ * the Profiles page.
+ */
+export function droppedFileProfile(
+  fileName: string,
+  content: string,
+  lastModified: Date,
+): DroppedFileResult {
+  if (isBundleText(content)) {
+    return {
+      ok: false,
+      error: t("This is a bundle of profiles. Import it on the Profiles page."),
+    };
+  }
+  const format = detectFormat(fileName, content);
+  if (!format.ok) return format;
+  const error = sizeError(content);
+  if (error) return { ok: false, error };
+  const date = Number.isNaN(lastModified.getTime()) ? new Date() : lastModified;
+  return {
+    ok: true,
+    profile: {
+      id: DROPPED_FILE_ID,
+      name: uploadedName(fileName),
+      format: format.format,
+      content,
+      createdAt: date.toISOString(),
+      updatedAt: date.toISOString(),
+      source: { fileName },
+    },
+  };
+}

@@ -48,6 +48,7 @@ import {
   Fragment,
   lazy,
   Suspense,
+  useEffect,
   useMemo,
   useState,
   type CSSProperties,
@@ -66,7 +67,7 @@ import {
   statusSummaryText,
 } from "../../model/installation";
 import { displayName, matchesFilter, rowAddresses, type Instance } from "../../model/instance";
-import type { Profile } from "../../model/profile";
+import { DROPPED_FILE_ID, droppedFileProfile, type Profile } from "../../model/profile";
 import { loadBlocker } from "../../model/status";
 import {
   useConnection,
@@ -123,8 +124,8 @@ type Dialog =
   | { kind: "resetConfig"; instance: Instance }
   | { kind: "terminal"; instance: Instance }
   | { kind: "login"; instance: Instance }
-  | { kind: "load"; targets: Instance[]; profileId?: string; edit?: boolean }
-  /** A profile dropped onto a row that is not selected, at the drop point (§7.8.5) */
+  | { kind: "load"; targets: Instance[]; profileId?: string; file?: Profile; edit?: boolean }
+  /** A profile or a file dropped onto a row that is not selected, at the drop point (§7.8.5) */
   | { kind: "dropMenu"; instance: Instance; profile: Profile; x: number; y: number }
   | { kind: "install"; targets: Instance[] }
   | { kind: "finish"; targets: Instance[]; action: FinishAction };
@@ -259,16 +260,21 @@ interface RowProps {
   onDialog: (dialog: Dialog) => void;
   onDetails: () => void;
   isDetailsOpen: boolean;
-  /** A profile is being dragged (§7.8.5): rows that can take it are highlighted */
+  /** A profile or a file is being dragged (§7.8.5): rows that can take it are highlighted */
   isDragging: boolean;
   isDropTarget: boolean;
   onDropTarget: (on: boolean) => void;
   /** At the drop point, in viewport coordinates */
   onDropProfile: (profileId: string, x: number, y: number) => void;
+  /** Files dragged from the desktop, at the drop point */
+  onDropFiles: (files: File[], x: number, y: number) => void;
   onFinish: (targets: Instance[], action: FinishAction) => void;
   /** Listed by the discovery server: it cannot be removed (§7.9.2) */
   isDiscovered: boolean;
 }
+
+/** What browsers put in `dataTransfer.types` for files dragged from the desktop */
+const FILES_DRAG_TYPE = "Files";
 
 const dropStyle = (active: boolean) => ({
   outline: `2px ${active ? "solid" : "dashed"} var(--pf-t--global--border--color--clicked)`,
@@ -277,7 +283,8 @@ const dropStyle = (active: boolean) => ({
 
 function InstanceRow(props: RowProps) {
   const { instance, rowIndex, selected, onSelect, onDialog, onDetails, isDetailsOpen } = props;
-  const { isDragging, isDropTarget, onDropTarget, onDropProfile, onFinish, isDiscovered } = props;
+  const { isDragging, isDropTarget, onDropTarget, onDropProfile, onDropFiles } = props;
+  const { onFinish, isDiscovered } = props;
   const { manager } = useServices();
   const { state } = useConnection(instance.id);
   const session = useSession(instance.id);
@@ -388,7 +395,8 @@ function InstanceRow(props: RowProps) {
         })}
       {...(droppable && {
         onDragOver: (event: DragEvent) => {
-          if (!event.dataTransfer.types.includes(PROFILE_DRAG_TYPE)) return;
+          const types = event.dataTransfer.types;
+          if (!types.includes(PROFILE_DRAG_TYPE) && !types.includes(FILES_DRAG_TYPE)) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = "copy";
           if (!isDropTarget) onDropTarget(true);
@@ -401,7 +409,9 @@ function InstanceRow(props: RowProps) {
           event.preventDefault();
           onDropTarget(false);
           const profileId = event.dataTransfer.getData(PROFILE_DRAG_TYPE);
+          const files = [...event.dataTransfer.files];
           if (profileId) onDropProfile(profileId, event.clientX, event.clientY);
+          else if (files.length > 0) onDropFiles(files, event.clientX, event.clientY);
         },
       })}
     >
@@ -437,6 +447,59 @@ function InstanceRow(props: RowProps) {
   );
 }
 
+/** The Load dialog's profile: a stored one by its id, a dropped file as it is */
+const source = (profile: Profile) =>
+  profile.id === DROPPED_FILE_ID ? { file: profile } : { profileId: profile.id };
+
+/**
+ * Whether files are being dragged over the page from the desktop: the rows that can take one are
+ * highlighted. Files dropped anywhere else are refused, so that the browser does not open them in
+ * place of the dashboard.
+ */
+function useDraggingFiles(): boolean {
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    const hasFiles = (event: globalThis.DragEvent) =>
+      event.dataTransfer?.types.includes(FILES_DRAG_TYPE) ?? false;
+    // dragenter and dragleave come for every element on the way: counted, to know when the
+    // files leave the window.
+    let depth = 0;
+    const enter = (event: globalThis.DragEvent) => {
+      if (!hasFiles(event)) return;
+      depth += 1;
+      setDragging(true);
+    };
+    const leave = (event: globalThis.DragEvent) => {
+      if (!hasFiles(event)) return;
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) setDragging(false);
+    };
+    const over = (event: globalThis.DragEvent) => {
+      // A row that takes the files has accepted them already.
+      if (!hasFiles(event) || event.defaultPrevented) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
+    };
+    const drop = (event: globalThis.DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      depth = 0;
+      setDragging(false);
+    };
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("dragover", over);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("dragover", over);
+      window.removeEventListener("drop", drop);
+    };
+  }, []);
+  return dragging;
+}
+
 /** The instance list (SPECIFICATION.md §8.2) with the details drawer. */
 export function InstanceTable({ onAdd }: { onAdd: () => void }) {
   const instances = useInstances((state) => state.instances);
@@ -446,6 +509,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
   const hasProfiles = useProfiles((state) => state.profiles.length > 0);
   const [showProfiles, setShowProfiles] = useState(true);
   const [dragging, setDragging] = useState(false);
+  const draggingFiles = useDraggingFiles();
   const [dropTargetId, setDropTargetId] = useState<string>();
   const [moreOpen, setMoreOpen] = useState(false);
   const [filter, setFilter] = useState("");
@@ -494,6 +558,39 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               detail: failureText(result),
             },
       ),
+    );
+  };
+
+  /**
+   * A profile or a file dropped onto a row: onto a selected row, the Load dialog for the whole
+   * selection; onto another row, the drop menu for that instance (§7.8.5).
+   */
+  const openDropped = (instance: Instance, profile: Profile, x: number, y: number) => {
+    if (selected.has(instance.id))
+      setDialog({ kind: "load", targets: selection, ...source(profile) });
+    else setDialog({ kind: "dropMenu", instance, profile, x, y });
+  };
+
+  /** One JSON or Jsonnet file from the desktop, loaded without being stored (§7.8.5) */
+  const dropFiles = (instance: Instance, files: File[], x: number, y: number) => {
+    const notify = services.notifications.getState().notify;
+    const [file, ...more] = files;
+    if (!file || more.length > 0) {
+      notify({ variant: "danger", title: t("Drop one file at a time") });
+      return;
+    }
+    file.text().then(
+      (content) => {
+        const result = droppedFileProfile(file.name, content, new Date(file.lastModified));
+        if (result.ok) openDropped(instance, result.profile, x, y);
+        else
+          notify({
+            variant: "danger",
+            title: t("Cannot load %s", file.name),
+            detail: result.error,
+          });
+      },
+      () => notify({ variant: "danger", title: t("Cannot read %s", file.name) }),
     );
   };
 
@@ -665,7 +762,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               onDetails={() => setDetailsId(instance.id)}
               isDetailsOpen={instance.id === detailsId}
               isDiscovered={discoveredIds.has(instance.id)}
-              isDragging={dragging}
+              isDragging={dragging || draggingFiles}
               isDropTarget={instance.id === dropTargetId}
               onDropTarget={(on) =>
                 setDropTargetId((current) =>
@@ -674,18 +771,13 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
               }
               onDropProfile={(profileId, x, y) => {
                 setDragging(false);
-                // Dropped onto a selected row: the Load dialog for the whole selection; onto
-                // another row: the drop menu for that instance (§7.8.5).
                 const profile = services.profiles
                   .getState()
                   .profiles.find((p) => p.id === profileId);
-                if (profile && !selected.has(instance.id))
-                  setDialog({ kind: "dropMenu", instance, profile, x, y });
-                else {
-                  const targets = selected.has(instance.id) ? selection : [instance];
-                  setDialog({ kind: "load", targets, profileId });
-                }
+                if (profile) openDropped(instance, profile, x, y);
+                else setDialog({ kind: "load", targets: [instance], profileId });
               }}
+              onDropFiles={(files, x, y) => dropFiles(instance, files, x, y)}
               onFinish={requestFinish}
             />
           ))}
@@ -742,6 +834,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
       {dialog?.kind === "load" && (
         <LoadProfileDialog
           profileId={dialog.profileId}
+          file={dialog.file}
           targetIds={dialog.targets.map((i) => i.id)}
           edit={dialog.edit}
           onClose={closeDialog}
@@ -756,7 +849,7 @@ export function InstanceTable({ onAdd }: { onAdd: () => void }) {
           onChoose={(choice) => {
             const { instance, profile } = dialog;
             if (choice === "edit") {
-              setDialog({ kind: "load", targets: [instance], profileId: profile.id, edit: true });
+              setDialog({ kind: "load", targets: [instance], ...source(profile), edit: true });
             } else {
               closeDialog();
               quickLoad(instance, profile, choice);

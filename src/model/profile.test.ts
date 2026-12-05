@@ -4,6 +4,7 @@ import {
   uploadedName,
   createBundle,
   detectFormat,
+  droppedFileProfile,
   formatJson,
   isBundleText,
   loadProfiles,
@@ -117,5 +118,38 @@ describe("bundles (§7.8.2)", () => {
       loadProfiles([valid, { ...valid, format: "yaml" }, null, { ...valid, source: 1 }]),
     ).toEqual([valid]);
     expect(loadProfiles(undefined)).toEqual([]);
+  });
+});
+
+describe("droppedFileProfile (§7.8.5)", () => {
+  const date = new Date("2026-12-05T10:00:00.000Z");
+
+  it.each([
+    ["lab.json", '{"product": {"id": "Tumbleweed"}}', "json"],
+    ["lab.jsonnet", "{ product: { id: 'Tumbleweed' } }", "jsonnet"],
+    ["lab", "{}", "json"],
+  ] as const)("reads %s as a %s profile that is not stored", (fileName, content, format) => {
+    expect(droppedFileProfile(fileName, content, date)).toEqual({
+      ok: true,
+      profile: {
+        id: "dropped-file",
+        name: fileName,
+        format,
+        content,
+        createdAt: "2026-12-05T10:00:00.000Z",
+        updatedAt: "2026-12-05T10:00:00.000Z",
+        source: { fileName },
+      },
+    });
+  });
+
+  it.each([
+    ["bundle.json", JSON.stringify({ version: 1, profiles: [] }), /bundle of profiles/],
+    ["autoinst.xml", "<?xml version='1.0'?><profile/>", /AutoYaST profiles are not supported/],
+    ["big.json", `"${"x".repeat(MAX_PROFILE_BYTES)}"`, /larger than 1 MiB/],
+  ])("refuses %s", (fileName, content, error) => {
+    const result = droppedFileProfile(fileName, content, date);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toMatch(error);
   });
 });

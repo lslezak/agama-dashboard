@@ -1107,6 +1107,15 @@ Entry points:
 * **Load profile…** in the row menu of an instance (choose a profile);
 * **drag & drop**: drag a profile row or card onto an instance row (or onto the selected rows).
   Drop targets are highlighted while dragging. Keyboard alternative: the menu actions above.
+* **a file from the desktop**: one JSON or Jsonnet file dropped onto an instance row is handled
+  like a dropped profile, but it is **not stored** in the library (upload it on the Profiles page
+  to keep it). The format is detected as for an upload (§7.8.2), with the same 1 MiB limit; a
+  profile bundle, an AutoYaST file or several files at once are refused with a toast ("Cannot
+  load …", "Drop one file at a time"). The rows that can take it are highlighted while files are
+  dragged over the page, and files dropped anywhere else on the Instances page are refused, so
+  that the browser does not open them in place of the dashboard. In the Load dialog the file is
+  the first choice, "<file name> (dropped file)", and "Save changes back to the profile" is not
+  offered for it.
 
 The menu actions, and a drop onto a selected row (for the whole selection), open the **Load
 dialog**. A drop onto a row that is not selected opens a small menu at the drop point instead,
