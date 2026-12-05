@@ -1,0 +1,9 @@
+/*
+ * Monaco's context menu is in the page, not in a shadow DOM (see ProfileCodeEditor.tsx), so the
+ * page's styles reach it: PatternFly underlines links, and the menu items are links.
+ */
+.monaco-menu a.action-menu-item,
+.monaco-menu a.action-menu-item:hover,
+.monaco-menu a.action-menu-item:focus {
+  text-decoration: none;
+}

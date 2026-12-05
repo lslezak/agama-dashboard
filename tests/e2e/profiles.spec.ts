@@ -187,3 +187,46 @@ test("validate a profile on an instance (§7.8.3)", async ({ page, request }) =>
   await validate.getByRole("button", { name: "Validate", exact: true }).click();
   await expect(validate.getByText("The profile is valid")).toBeVisible();
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`the editor's context menu is opaque (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("./");
+    await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+      PROFILES_KEY,
+      JSON.stringify([
+        {
+          id: "p1",
+          name: "Lab",
+          format: "json",
+          content: '{\n  "product": { "id": "Tumbleweed" }\n}\n',
+          createdAt: "2026-12-04T10:00:00.000Z",
+          updatedAt: "2026-12-04T10:00:00.000Z",
+        },
+      ]),
+    ] as const);
+    // The profiles are read when the page loads.
+    await page.goto("./#/profiles/p1");
+    await page.reload();
+    const lines = page.locator(".monaco-editor .view-lines");
+    await expect(lines).toContainText("Tumbleweed");
+    await lines.click({ button: "right" });
+
+    // Monaco's menu takes the theme's colors (CSS variables of the page): not transparent, and
+    // without PatternFly's link underline.
+    const menu = page.locator(".monaco-menu-container");
+    const item = menu.getByRole("menuitem", { name: /^Command Palette/ });
+    await expect(item).toBeVisible();
+    await expect(menu).not.toHaveCSS("box-shadow", "none");
+    await expect(menu.locator(".monaco-scrollable-element").first()).not.toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)",
+    );
+    await expect(item.locator("a, .action-label").first()).toHaveCSS(
+      "text-decoration-line",
+      "none",
+    );
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+  });
+}

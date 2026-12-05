@@ -8,6 +8,7 @@ import type { ProfileFormat } from "../../../model/profile";
 import { t } from "../../../utils/i18n";
 import { JSONNET } from "./jsonnet";
 import { monaco } from "./monaco";
+import "./ProfileCodeEditor.css";
 
 export interface EditorMarker {
   severity: "error" | "warning" | "info";
@@ -76,7 +77,15 @@ export function ProfileCodeEditor({
       {...(format === "json"
         ? { language: Language.json }
         : { editorProps: { language: JSONNET } })}
-      options={{ ariaLabel, tabSize: 2, automaticLayout: true, fixedOverflowWidgets: true }}
+      options={{
+        ariaLabel,
+        tabSize: 2,
+        automaticLayout: true,
+        fixedOverflowWidgets: true,
+        // In a shadow DOM the context menu misses the theme's colors (CSS variables set by the
+        // page's styles): it would be transparent.
+        useShadowDOM: false,
+      }}
       onEditorDidMount={(editor) => {
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () =>
           callbacks.current.onSave?.(),

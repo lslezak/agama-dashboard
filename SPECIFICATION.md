@@ -1076,7 +1076,10 @@ Load into… (M4), Delete).
 * A full-page editor (`@patternfly/react-code-editor`) with:
   * JSON or Jsonnet syntax highlighting;
   * for JSON, Monaco JSON-schema validation and completion from the bundled `config.schema.json`;
-  * an inline markers list.
+  * an inline markers list;
+  * Monaco's context menu in the page rather than in a shadow DOM (`useShadowDOM: false`), so that
+    it gets the theme's colors (CSS variables of the page, light or dark) instead of being
+    transparent; PatternFly's link underline is removed from its items.
 * Editable metadata: name, description, format.
 * **Save** (Ctrl+S) and **Revert**. An unsaved-changes guard runs on navigation (`beforeunload` and
   router blocker).
