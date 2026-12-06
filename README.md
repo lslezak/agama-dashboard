@@ -1,5 +1,8 @@
 # Agama Dashboard
 
+<img width="1280" height="800" alt="agama-dashboard" src="https://github.com/user-attachments/assets/1c52a60b-fedd-4cf4-adfc-1df854b6ed20" />
+
+
 A browser dashboard for monitoring and controlling several
 [Agama](https://github.com/agama-project/agama) installer instances at once. It is a static web
 app: no backend, no account. It talks directly from your browser to each Agama instance's HTTP
