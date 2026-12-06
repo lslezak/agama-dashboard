@@ -508,7 +508,7 @@ type InstanceStatus =
   | { kind: "unknownStage"; stage: string };
 
 interface OverallProgress {
-  percent: number | null;        // manager index/size; null if unknown
+  percent: number | null;        // manager index/size, advanced within the step; null if unknown
   step: string;                  // manager step (translated by Agama)
   detail?: string;               // software or storage step, if present
 }
@@ -807,10 +807,13 @@ this order:
 | 9 | anything else | Unknown stage "x" | grey |
 
 **Overall progress** while installing: take `progresses.find(p => p.scope === "manager")`, then
-`percent = round((index - 1) / size * 100)` (and 100 % when finished), `step = manager.step`. The
-`detail` is the `step` of the `software` or `storage` progress, if present. This mirrors the Agama
-UI (`agama/web/src/components/core/ProgressReport.tsx`). If there is no manager progress, use an
-indeterminate progress bar.
+`step = manager.step`. The `detail` is the `step` of the `software` or `storage` progress, if
+present (`software` first). This mirrors the Agama UI
+(`agama/web/src/components/core/ProgressReport.tsx`), except the percentage: that progress also
+advances it within the manager step, so it rises steadily while the packages are installed instead
+of standing at 33 % until the step ends: `percent = round((index - 1 + f) / size * 100)` with
+`f = (sub.index - 1) / sub.size` of the `software` or `storage` progress (0 without one, clamped to
+0…1), and 100 % when finished. If there is no manager progress, use an indeterminate progress bar.
 
 #### 7.4.1 API version
 

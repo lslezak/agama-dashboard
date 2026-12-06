@@ -7,6 +7,7 @@ import {
   isTask,
   type AgamaEvent,
   type Issue,
+  type Progress,
   type Question,
   type Status,
   type Task,
@@ -15,7 +16,7 @@ import { t } from "../utils/i18n";
 import type { ConnectionState } from "./instance";
 
 export interface OverallProgress {
-  /** manager index/size; null if unknown */
+  /** The manager step, advanced by the progress within it; null if unknown */
   percent: number | null;
   /** manager step (translated by Agama) */
   step: string;
@@ -34,25 +35,35 @@ export type InstanceStatus =
   | { kind: "failed" }
   | { kind: "unknownStage"; stage: string };
 
-/** Like the Agama UI (web/src/components/core/ProgressReport.tsx). */
+/**
+ * Like the Agama UI (web/src/components/core/ProgressReport.tsx), but within a manager step the
+ * percentage also follows the software or storage progress (e.g. the packages while "Install
+ * software"), so it does not stand still for the longest step (SPECIFICATION.md §7.4).
+ */
 export function overallProgress(status: Status): OverallProgress {
   const manager = status.progresses.find((p) => p.scope === "manager");
-  const detail =
-    status.progresses.find((p) => p.scope === "software")?.step ??
-    status.progresses.find((p) => p.scope === "storage")?.step;
+  const sub =
+    status.progresses.find((p) => p.scope === "software") ??
+    status.progresses.find((p) => p.scope === "storage");
   const progress: OverallProgress = manager
     ? {
         percent:
           status.stage === "finished"
             ? 100
             : manager.size > 0
-              ? Math.round(((manager.index - 1) / manager.size) * 100)
+              ? Math.round(((manager.index - 1 + fraction(sub)) / manager.size) * 100)
               : null,
         step: manager.step,
       }
     : { percent: status.stage === "finished" ? 100 : null, step: "" };
-  if (detail) progress.detail = detail;
+  if (sub?.step) progress.detail = sub.step;
   return progress;
+}
+
+/** The completed part of a progress, 0 to 1: its steps before the current one */
+function fraction(progress: Progress | undefined): number {
+  if (!progress || progress.size <= 0) return 0;
+  return Math.min(Math.max((progress.index - 1) / progress.size, 0), 1);
 }
 
 export const pendingQuestions = (questions: readonly Question[]) =>

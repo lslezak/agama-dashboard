@@ -65,12 +65,35 @@ describe("deriveInstanceStatus (§7.4)", () => {
         { scope: "software", size: 980, index: 412, step: "Installing kernel" },
       ],
     };
+    // Step 2 of 3, and 411 of 980 packages done in it: (1 + 411/980) / 3
     expect(overallProgress(status)).toEqual({
-      percent: 33,
+      percent: 47,
       step: "Install software",
       detail: "Installing kernel",
     });
     expect(overallProgress({ ...status, progresses: [] }).percent).toBeNull();
+    const manager = { scope: "manager", size: 3, index: 2, step: "Install software" };
+    const software = (index: number) => ({
+      stage: "installing" as const,
+      tasks: [],
+      progresses: [manager, { scope: "software", size: 1738, index, step: "" }],
+    });
+    // From 33 % to 67 %, linearly with the packages
+    expect(overallProgress({ ...status, progresses: [manager] }).percent).toBe(33);
+    expect(overallProgress(software(1)).percent).toBe(33);
+    expect(overallProgress(software(870)).percent).toBe(50);
+    expect(overallProgress(software(1738)).percent).toBe(67);
+    expect(overallProgress(software(1739)).percent).toBe(67);
+    // Storage within the first step; an empty one counts as not started
+    const storage = (index: number, size: number) => ({
+      ...status,
+      progresses: [
+        { scope: "manager", size: 3, index: 1, step: "Prepare the system" },
+        { scope: "storage", size, index, step: "Preparing the storage devices" },
+      ],
+    });
+    expect(overallProgress(storage(2, 3)).percent).toBe(11);
+    expect(overallProgress(storage(1, 0)).percent).toBe(0);
     expect(overallProgress({ ...status, stage: "finished" }).percent).toBe(100);
   });
 });
