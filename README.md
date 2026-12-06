@@ -8,11 +8,7 @@ API and its WebSocket event stream. Instance addresses and settings are stored i
 
 The full design is in [SPECIFICATION.md](SPECIFICATION.md).
 
-> **Status:** feature complete for the first iteration. All milestones are done: M0 (project
-> scaffold, CI, mock Agama server), M1 (adding instances, connection diagnosis, certificate flow),
-> M2 (login, known passwords, live status over WebSocket, hardware, address resolution, Open UI),
-> M3 (profiles library and editor), M4 (loading profiles into instances), M5 (installation: start,
-> progress, reboot) and M6 (hardening: accessibility, privacy, docs).
+[agama-dashboard.webm](https://github.com/user-attachments/assets/beafc17c-874d-4cce-8a76-219ef050ac54)
 
 ## Quick start
 
