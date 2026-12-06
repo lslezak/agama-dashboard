@@ -66,6 +66,8 @@ function renderAt(path: string) {
         state: results[instance.activeAddress] ?? "unreachableOrUntrusted",
       }),
   });
+  // Switched on by the user: the discovery server need not answer at start (§7.9.1)
+  services.settings.getState().update({ discovery: true, discoveryChosen: true });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
   render(<App router={router} services={services} storage={localStorage} />);
 }
@@ -121,11 +123,31 @@ describe("Discovery status and automatic adding (§7.9)", () => {
     expect(screen.getByRole("button", { name: "Scan" })).toHaveAttribute("aria-disabled", "true");
 
     expect(discoverySwitch()).toHaveAccessibleDescription(
-      "The discovery server is not running. The warning icon next to the switch tells how to fix it.",
+      "The discovery server is not running. Start it on this computer to find the Agama instances.",
     );
+    // One popover: the switch shows the same details as the icon.
+    await user.unhover(screen.getByRole("button", { name: "Discovery server problem" }));
+    await waitFor(() => expect(popover).not.toBeInTheDocument());
+    const details = await hoverStatus(user);
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    expect(
+      within(details).getByRole("heading", { name: /The discovery server is not running/ }),
+    ).toBeInTheDocument();
+    // The keyboard reaches its buttons: the switch, the icon, then the popover.
+    await user.unhover(discoverySwitch());
+    await waitFor(() => expect(details).not.toBeInTheDocument());
+    discoverySwitch().focus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Discovery server problem" })).toHaveFocus();
+    await user.tab();
+    const focused = await screen.findByRole("dialog", { name: /discovery server/i });
+    expect(focused).toContainElement(document.activeElement as HTMLElement);
+    const checkAgain = within(focused).getByRole("button", { name: "Check again" });
+    while (document.activeElement !== checkAgain) await user.tab();
+    expect(focused).toBeInTheDocument();
 
     running = true;
-    await user.click(within(popover).getByRole("button", { name: "Check again" }));
+    await user.click(checkAgain);
     await hello([]);
     // Connected: no icon; the status is in the popover of the switch.
     await waitFor(() =>
@@ -249,7 +271,10 @@ describe("Discovery status and automatic adding (§7.9)", () => {
     ).toBeVisible();
 
     await user.click(discoverySwitch());
-    expect(services.settings.getState().settings.discovery).toBe(false);
+    expect(services.settings.getState().settings).toMatchObject({
+      discovery: false,
+      discoveryChosen: true,
+    });
     expect(screen.queryByRole("button", { name: "Scan" })).not.toBeInTheDocument();
     expect(discoverySwitch()).toHaveAccessibleDescription(/^Discovery is off\./);
     await user.click(screen.getByRole("checkbox", { name: "Select all rows" }));
@@ -322,7 +347,10 @@ describe("Discovery status and automatic adding (§7.9)", () => {
   });
 
   it("is hidden when switched off", async () => {
-    localStorage.setItem("agama-dashboard:v1:settings", JSON.stringify({ discovery: false }));
+    localStorage.setItem(
+      "agama-dashboard:v1:settings",
+      JSON.stringify({ discovery: false, discoveryChosen: true }),
+    );
     services = createServices({
       storage: localStorage,
       sessionStorage: null,

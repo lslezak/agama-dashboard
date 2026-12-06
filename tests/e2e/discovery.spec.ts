@@ -158,14 +158,23 @@ test("13. removes discovered instances once discovery is switched off at the top
 test("13. explains how to start the discovery server, and finds it once started", async ({
   page,
 }) => {
-  // Nothing listens on the default address in the tests.
+  // Nothing listens on the default address in the tests: discovery stays off (§7.9.1).
   await page.goto("./");
+  const discovery = page.getByRole("switch", { name: "mDNS discovery", exact: true });
+  await expect(discovery).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "Scan", exact: true })).toBeHidden();
+  await page.getByText("mDNS discovery", { exact: true }).click();
+  await expect(discovery).toBeChecked();
+  // Away from the switch: its status popover closes
+  const problem = page.getByRole("dialog", { name: /discovery server/i });
+  await discovery.blur();
+  await page.mouse.move(0, 0);
+  await expect(problem).toBeHidden();
   await expect(page.getByRole("button", { name: "Scan", exact: true })).toHaveAttribute(
     "aria-disabled",
     "true",
   );
   await page.getByRole("button", { name: "Discovery server problem" }).click();
-  const problem = page.getByRole("dialog", { name: /discovery server/i });
   await expect(
     problem.getByRole("heading", { name: /The discovery server is not running/ }),
   ).toBeVisible();

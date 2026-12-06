@@ -543,7 +543,8 @@ interface Settings {
   confirmBulkActions: boolean;        // default true
   colorScheme: "system" | "light" | "dark";    // default "system": follow the OS (§8.1)
   contrast: "system" | "standard" | "high";    // default "system": follow the OS (§8.1)
-  discovery: boolean;                 // default true: look for the discovery server (§7.9)
+  discovery: boolean;                 // default false: look for the discovery server (§7.9.1)
+  discoveryChosen: boolean;           // default false: the user switched `discovery` (§7.9.1)
   discoveryAddress: string;           // default "http://localhost:9580"; localhost or 127.0.0.1 only
 }
 ```
@@ -1190,10 +1191,18 @@ spec" below). The dashboard works without it: manual adding stays.
 
 #### 7.9.1 Finding the server
 
-* Settings (§7.10): `discovery` (default on) and `discoveryAddress` (default
+* Settings (§7.10): `discovery` (default off) and `discoveryAddress` (default
   `http://localhost:9580`). Only `http://localhost:<port>` and `http://127.0.0.1:<port>` are
   accepted (the scheme may be left out, the port may not), because the CSP allows only these
   (§9.1). IPv6 literals cannot be written reliably in CSP sources.
+* **Switched on by itself:** until the user switches discovery on or off, it starts off, and the
+  dashboard reads `GET /api/v1/info` once at start, in the background (no `no-cors` request, no
+  retries). If a discovery server (`service` `agama-discovery-server`) answers within 3 s,
+  discovery is switched on for this page load; otherwise it stays off. This is not remembered: the
+  next load looks again. Once the user switches it (the masthead switch or Settings),
+  `discoveryChosen` is set and their choice is kept on the next loads, without the check. A choice
+  made while the check runs wins. In another tab a stored state that is not the user's choice
+  does not change the tab's own.
 * While the dashboard is open and discovery is on, it reads `GET /api/v1/info` (server spec §5.3):
   at start, every 30 s while not connected, at once when the dashboard tab becomes visible again,
   on **Check again**, and when the settings change.
@@ -1252,20 +1261,22 @@ spec" below). The dashboard works without it: manual adding stays.
   removed.
 * **Masthead** (§8.1): an **mDNS discovery** switch turns discovery on and off (the `discovery`
   setting). Hovering or focusing it shows a popover with the state and a **Settings** link
-  (`#/settings#discovery`); it stays while the pointer moves into it. The same text is the
-  switch's accessible description. The popover says:
+  (`#/settings#discovery`); it stays while the pointer or the focus moves into it. It is rendered
+  right after the switch, so the keyboard reaches its buttons and links. Its title and a short
+  summary are the switch's accessible description. The popover says:
   * off: "Discovery is off", and what switching it on does;
   * connected: "Discovery server 1.0.0", and "n instances found in the network, added to the
     list." (or "No Agama instances found in the network yet."), or "Searching the network…" during
     a scan. The title is a link with an external-link icon that opens the server's status page
     (`<address>/`, server spec §5.6) in a new tab. No icon is shown next to the switch;
   * connecting: the address; a spinner is shown next to the switch;
-  * a problem: the problem, as a warning. A warning icon ("Discovery server problem") next to the
-    switch opens a popover with the details and the **Settings** link. When the server cannot use
+  * a problem: the problem with the details, as a warning. There is one popover: a warning icon
+    ("Discovery server problem") next to the switch marks the problem, and hovering, focusing or
+    clicking it opens the same popover as the switch. When the server cannot use
     mDNS (`mdnsReady: false`), "The discovery server cannot search the network" with its
     `problem`, or else a hint about the firewall (multicast DNS, UDP port 5353). When the server
     refuses the origin or is incompatible, what to do, with the command.
-* **Not running** (also a problem): "The discovery server is not running". The warning popover
+* **Not running** (also a problem): "The discovery server is not running". The popover
   explains how to start the server, with the command and a copy button
   (`npx agama-discovery-server@latest`, plus `--port <n>` for another port; without `-y`, so npm asks the
   user to confirm the installation). It names the address it looks at and offers **Check again**.

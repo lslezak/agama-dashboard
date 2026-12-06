@@ -43,10 +43,18 @@ async function tour(page: Page, visit: (screen: string) => Promise<void>): Promi
   await page.reload();
   await expect(page.getByRole("heading", { name: "No instances yet" })).toBeVisible();
   await visit("instances, empty");
-  // Nothing listens on the default discovery server address: a warning in the masthead, with the
-  // hint how to start it in its popover.
-  await page.getByRole("button", { name: "Discovery server problem" }).click();
+  // Nothing listens on the default discovery server address, so discovery stays off (§7.9.1).
+  // Switched on, a warning in the masthead, with the hint how to start it in its popover.
+  const discoverySwitch = page.getByRole("switch", { name: "mDNS discovery", exact: true });
+  await expect(discoverySwitch).not.toBeChecked();
+  await page.getByText("mDNS discovery", { exact: true }).click();
+  await expect(discoverySwitch).toBeChecked();
+  // Away from the switch: its status popover closes
   let discovery = page.getByRole("dialog", { name: /discovery server/i });
+  await discoverySwitch.blur();
+  await page.mouse.move(0, 0);
+  await expect(discovery).toBeHidden();
+  await page.getByRole("button", { name: "Discovery server problem" }).click();
   await expect(discovery.getByRole("textbox", { name: "Command" })).toBeVisible();
   // The popover fades in; axe would measure the contrast of the half-transparent text.
   await expect(discovery).toHaveCSS("opacity", "1");

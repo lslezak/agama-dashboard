@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSettingsStore } from "../store/settings";
 import {
+  AUTO_ENABLE_TIMEOUT_MS,
   DETECT_INTERVAL_MS,
   DiscoveryClient,
   HELLO_TIMEOUT_MS,
@@ -103,6 +104,7 @@ beforeEach(() => {
   sockets = [];
   fetches = [];
   settings = createSettingsStore();
+  settings.getState().update({ discovery: true, discoveryChosen: true });
 });
 
 afterEach(() => {
@@ -320,5 +322,90 @@ describe("DiscoveryClient (§7.9)", () => {
     await settle();
     client.scan();
     expect(state().scanning).toBe(false);
+  });
+});
+
+describe("DiscoveryClient switching discovery on by itself (§7.9.1)", () => {
+  /** Answers like `transport`, but only after `delay` ms, unless the request is aborted first */
+  const slow = (delay: number): DiscoveryTransport => ({
+    ...transport,
+    fetch: (input, init) =>
+      new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve(transport.fetch(input, init)), delay);
+        init?.signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(new DOMException("Aborted", "AbortError"));
+        });
+      }),
+  });
+
+  beforeEach(() => {
+    settings = createSettingsStore();
+  });
+
+  it("is off by default and switches on when a discovery server answers", async () => {
+    expect(settings.getState().settings).toMatchObject({
+      discovery: false,
+      discoveryChosen: false,
+    });
+    start();
+    expect(state().status).toBe("off");
+    await settle();
+    expect(settings.getState().settings).toMatchObject({ discovery: true, discoveryChosen: false });
+    expect(fetches[0]).toEqual({ url: "http://localhost:9580/api/v1/info", mode: undefined });
+    await settle();
+    expect(lastSocket().url).toBe("ws://localhost:9580/api/v1/events");
+  });
+
+  it.each([
+    ["down", "down" as const],
+    ["refuses this origin", "noCors" as const],
+    ["is another program", { status: 200, body: { service: "other" } }],
+  ])("stays off when the server %s, without looking again", async (_name, answer) => {
+    server = answer;
+    start();
+    await settle();
+    await vi.advanceTimersByTimeAsync(DETECT_INTERVAL_MS * 2);
+    expect(settings.getState().settings.discovery).toBe(false);
+    expect(state().status).toBe("off");
+    // Only the one request: no opaque one, no retries
+    expect(fetches).toEqual([{ url: "http://localhost:9580/api/v1/info", mode: undefined }]);
+  });
+
+  it("stays off when the server answers later than 3 s", async () => {
+    start({ transport: slow(AUTO_ENABLE_TIMEOUT_MS + 1_000) });
+    await vi.advanceTimersByTimeAsync(AUTO_ENABLE_TIMEOUT_MS + 2_000);
+    expect(settings.getState().settings.discovery).toBe(false);
+  });
+
+  it("switches on when the server answers within 3 s", async () => {
+    start({ transport: slow(AUTO_ENABLE_TIMEOUT_MS - 500) });
+    await vi.advanceTimersByTimeAsync(AUTO_ENABLE_TIMEOUT_MS - 1_000);
+    expect(settings.getState().settings.discovery).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(settings.getState().settings.discovery).toBe(true);
+  });
+
+  it("leaves the user's choice alone, also one made while it looks", async () => {
+    settings.getState().update({ discoveryChosen: true });
+    start();
+    await settle();
+    expect(fetches).toEqual([]);
+    expect(settings.getState().settings.discovery).toBe(false);
+    stop?.();
+
+    settings = createSettingsStore();
+    start({ transport: slow(1_000) });
+    settings.getState().update({ discovery: false, discoveryChosen: true });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(settings.getState().settings.discovery).toBe(false);
+  });
+
+  it("does nothing after it was stopped", async () => {
+    start({ transport: slow(1_000) });
+    stop?.();
+    stop = undefined;
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(settings.getState().settings.discovery).toBe(false);
   });
 });

@@ -24,8 +24,14 @@ export interface Settings {
   colorScheme: ColorScheme;
   /** Standard or high contrast, or the OS preference (default "system", §8.1) */
   contrast: Contrast;
-  /** Look for the discovery server and list the instances it finds (default true, §7.9) */
+  /**
+   * Look for the discovery server and list the instances it finds (§7.9.1). Default false; until
+   * the user switches it (`discoveryChosen`), it is switched on when a discovery server answers at
+   * start, and not remembered as on.
+   */
   discovery: boolean;
+  /** The user switched `discovery` on or off: their choice is kept on the next loads (§7.9.1) */
+  discoveryChosen: boolean;
   /** The discovery server, `http://localhost:<port>` or `http://127.0.0.1:<port>` (§7.9) */
   discoveryAddress: string;
 }
@@ -37,7 +43,8 @@ export const DEFAULT_SETTINGS: Settings = {
   confirmBulkActions: true,
   colorScheme: "system",
   contrast: "system",
-  discovery: true,
+  discovery: false,
+  discoveryChosen: false,
   discoveryAddress: DEFAULT_DISCOVERY_ADDRESS,
 };
 
@@ -51,8 +58,13 @@ export function loadSettings(stored: unknown): Settings {
   const settings = { ...DEFAULT_SETTINGS };
   if (typeof stored !== "object" || stored === null) return settings;
   const s = stored as Record<string, unknown>;
-  for (const key of ["autoLogin", "preferIpAddress", "confirmBulkActions", "discovery"] as const) {
+  for (const key of ["autoLogin", "preferIpAddress", "confirmBulkActions"] as const) {
     if (typeof s[key] === "boolean") settings[key] = s[key];
+  }
+  // Only the user's choice is kept: discovery switched on automatically is looked for again.
+  if (s["discoveryChosen"] === true && typeof s["discovery"] === "boolean") {
+    settings.discoveryChosen = true;
+    settings.discovery = s["discovery"];
   }
   if (s["rememberSessions"] === "tab" || s["rememberSessions"] === "browser") {
     settings.rememberSessions = s["rememberSessions"];

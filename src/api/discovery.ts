@@ -19,6 +19,8 @@ export const DISCOVERY_API_VERSION = 1;
 /** How often the dashboard looks for a server that is not running (§7.9) */
 export const DETECT_INTERVAL_MS = 30_000;
 export const INFO_TIMEOUT_MS = 3_000;
+/** Discovery switched on automatically: a discovery server must answer at start within this time */
+export const AUTO_ENABLE_TIMEOUT_MS = 3_000;
 /** The `hello` must arrive within this time after the socket was created */
 export const HELLO_TIMEOUT_MS = 5_000;
 /** The server sends a keepalive every 25 s: this long without a message means a dead connection */
@@ -111,6 +113,7 @@ export class DiscoveryClient {
     };
     doc?.addEventListener("visibilitychange", onVisibility);
     this.restart();
+    void this.autoEnable();
     return () => {
       this.running = false;
       unsubscribe();
@@ -137,6 +140,28 @@ export class DiscoveryClient {
       this.store.setState({ scanning: true });
     } catch (error) {
       logger.warn("Cannot start a scan on the discovery server", error);
+    }
+  }
+
+  /**
+   * Discovery is off but the user never switched it (§7.9.1): looks once, in the background, for
+   * a discovery server at the configured address and switches discovery on if one answers within
+   * AUTO_ENABLE_TIMEOUT_MS. A choice of the user meanwhile wins.
+   */
+  private async autoEnable(): Promise<void> {
+    const transport = this.o.transport;
+    const before = this.o.settings.getState().settings;
+    if (!transport || before.discovery || before.discoveryChosen) return;
+    const info = await this.fetchInfo(transport, before.discoveryAddress, {
+      timeout: AUTO_ENABLE_TIMEOUT_MS,
+      opaque: false,
+    });
+    const now = this.o.settings.getState().settings;
+    if (!this.running || now.discovery || now.discoveryChosen) return;
+    if (now.discoveryAddress !== before.discoveryAddress) return;
+    if (typeof info === "object" && info["service"] === DISCOVERY_SERVICE) {
+      logger.info("A discovery server answers: switching discovery on");
+      this.o.settings.getState().update({ discovery: true });
     }
   }
 
@@ -216,11 +241,18 @@ export class DiscoveryClient {
     this.scheduleRetry();
   }
 
-  /** `GET /api/v1/info` (agama-discovery-server §5.3) */
-  private async fetchInfo(transport: DiscoveryTransport, address: string): Promise<InfoResult> {
+  /**
+   * `GET /api/v1/info` (agama-discovery-server §5.3). `opaque: false` skips the `no-cors` request
+   * that tells a refused origin from no server: a failure is then "unreachable".
+   */
+  private async fetchInfo(
+    transport: DiscoveryTransport,
+    address: string,
+    { timeout = INFO_TIMEOUT_MS, opaque = true }: { timeout?: number; opaque?: boolean } = {},
+  ): Promise<InfoResult> {
     const url = `${address}/api/v1/info`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), INFO_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeout);
     try {
       let response: Response;
       try {
@@ -232,6 +264,7 @@ export class DiscoveryClient {
       } catch {
         // CORS failures and connection errors look the same. An opaque request tells them apart,
         // like the instance probe (§7.2.3).
+        if (!opaque) return "unreachable";
         try {
           await transport.fetch(url, {
             mode: "no-cors",

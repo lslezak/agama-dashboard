@@ -55,7 +55,7 @@ export function DiscoverySettings() {
         id="setting-discovery"
         label={t("Find instances with the discovery server")}
         isChecked={enabled}
-        onChange={(_event, on) => store.getState().update({ discovery: on })}
+        onChange={(_event, on) => store.getState().update({ discovery: on, discoveryChosen: true })}
       />
       <FormGroup label={t("Server address")} fieldId={ADDRESS_ID}>
         <TextInput

@@ -76,13 +76,16 @@ needs [Node.js](https://nodejs.org/):
 npx agama-discovery-server@latest
 ```
 
-npm asks before it installs the package (also when a newer version is released): answer `y`. The
-dashboard looks for it at `http://localhost:9580` while it is open, every 30 seconds and when you
+npm asks before it installs the package (also when a newer version is released): answer `y`.
+Discovery starts off: when the dashboard loads, it checks once whether the server answers at
+`http://localhost:9580`, and switches discovery on if it does within 3 seconds. Once you switch
+it on or off yourself, the dashboard keeps your choice. While discovery is on, the
+dashboard looks for the server while it is open, every 30 seconds and when you
 come back to its tab, and adds the instances it finds to the list, named after their mDNS names
 (`agama-2`, `agama-3`, …). **Scan**, next to **Add**,
 searches again at once. The **mDNS discovery** switch at the top turns discovery on and off; point at it
-to see the server's state. When the server is not available, a warning icon appears next to it; a
-click shows how to start the server. If you start the server on another port (`--port`),
+to see the server's state. When the server is not available, a warning icon appears next to it,
+and the same popover shows how to start the server. If you start the server on another port (`--port`),
 change the address in **Settings → Discovery server**. Without the server, the
 dashboard works as before: add instances by address.
 

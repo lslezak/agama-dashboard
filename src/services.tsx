@@ -161,7 +161,12 @@ export function createServices(options: ServicesOptions = {}): Services {
           storage,
           key: SETTINGS_KEY,
           select: (state) => state.settings,
-          load: (stored) => ({ settings: loadSettings(stored) }),
+          load: (stored) => {
+            const next = loadSettings(stored);
+            // Not chosen by the user: whether discovery is on is this tab's own finding (§7.9.1).
+            if (!next.discoveryChosen) next.discovery = settings.getState().settings.discovery;
+            return { settings: next };
+          },
           target: win,
           onWriteError: saveError(t("Cannot save the settings")),
         }),

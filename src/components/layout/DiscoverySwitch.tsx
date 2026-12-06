@@ -1,7 +1,7 @@
 import { Button, Content, Popover, Spinner, Switch } from "@patternfly/react-core";
 import ExclamationTriangleIcon from "@patternfly/react-icons/dist/esm/icons/exclamation-triangle-icon";
 import ExternalLinkAltIcon from "@patternfly/react-icons/dist/esm/icons/external-link-alt-icon";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import type { DiscoveryState } from "../../api/discovery";
 import { useDiscovery, useServices, useSettings } from "../../services";
@@ -16,14 +16,10 @@ import {
 /** How long the status popover stays after the pointer or the focus left: time to reach it */
 const CLOSE_DELAY_MS = 300;
 
-/** The warning look of a popover */
-const warning = () => ({
-  alertSeverityVariant: "warning" as const,
-  alertSeverityScreenReaderText: t("Warning:"),
-  headerIcon: <ExclamationTriangleIcon />,
-});
-
-/** What the status popover of the switch says (§7.9.1); `page`: the server's status page */
+/**
+ * What the popover of the switch says (§7.9.1); `page`: the server's status page. `body` is also
+ * the switch's accessible description; for a problem the popover shows the details instead.
+ */
 function statusText(
   state: DiscoveryState,
   enabled: boolean,
@@ -50,78 +46,92 @@ function statusText(
       };
     case "connecting":
       return { title, body: t("Connecting to the discovery server at %s…", state.address) };
+    case "notRunning":
+      return { title, body: t("Start it on this computer to find the Agama instances.") };
+    case "originNotAllowed":
+      return { title, body: t("Restart it with this dashboard's origin, then check again.") };
     default:
-      return { title, body: t("The warning icon next to the switch tells how to fix it.") };
+      return { title, body: t("Start the latest version, then check again.") };
   }
-}
-
-/** The link to the discovery settings, at the foot of both popovers */
-function SettingsLink({ onClick }: { onClick: () => void }): ReactNode {
-  return (
-    <Link to="/settings#discovery" onClick={onClick}>
-      {t("Settings")}
-    </Link>
-  );
 }
 
 /**
  * Discovery in the masthead (SPECIFICATION.md §8.1, §7.9): the on/off switch with a popover that
- * shows the discovery server's state on hover and focus. A warning icon while it is unavailable or
- * cannot search opens the details, how to fix it, in a popover of its own.
+ * shows the discovery server's state on hover and focus. While the server is unavailable or cannot
+ * search, a warning icon next to the switch marks it, and the popover, a warning then, also opens
+ * from the icon and tells how to fix it. The popover is rendered right after them, so that the
+ * keyboard reaches its buttons and links (the command's copy button, Check again, Settings).
  */
 export function DiscoverySwitch() {
   const { settings } = useServices();
   const enabled = useSettings((state) => state.settings.discovery);
   const state = useDiscovery((s) => s);
-  const [statusOpen, setStatusOpen] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
-  const switchRef = useRef<HTMLDivElement>(null);
-  const warningRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const statusId = useId();
   const problem = enabled && discoveryHasProblem(state);
   const status = statusText(state, enabled);
-  // The problem is gone, and with it the warning icon: its popover does not come back with the next.
-  if (!problem && detailsOpen) setDetailsOpen(false);
+  const details = problem && state.status !== "connected";
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
-  const showStatus = () => {
+  const show = () => {
     clearTimeout(closeTimer.current);
-    if (!detailsOpen) setStatusOpen(true);
+    setOpen(true);
   };
-  const hideStatus = () => {
+  const hide = () => {
     clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setStatusOpen(false), CLOSE_DELAY_MS);
+    closeTimer.current = setTimeout(() => setOpen(false), CLOSE_DELAY_MS);
   };
-  const closeAll = () => {
+  const close = () => {
     clearTimeout(closeTimer.current);
-    setStatusOpen(false);
-    setDetailsOpen(false);
+    setOpen(false);
   };
 
   return (
-    // The masthead toolbar stretches its items: centre them.
-    <div style={{ display: "flex", alignItems: "center", gap: "var(--pf-t--global--spacer--sm)" }}>
-      {/* The input inside gets the focus: its focus events bubble here, not to Popper's listener. */}
-      <div ref={switchRef} onFocus={showStatus} onBlur={hideStatus}>
+    // The masthead toolbar stretches its items: centre them. Focus events of the switch, the icon
+    // and the popover (also while moving between them) bubble here, not to Popper's listener.
+    <div
+      style={{ display: "flex", alignItems: "center", gap: "var(--pf-t--global--spacer--sm)" }}
+      onFocus={show}
+      onBlur={hide}
+    >
+      <div
+        ref={triggerRef}
+        style={{ display: "flex", alignItems: "center", gap: "var(--pf-t--global--spacer--sm)" }}
+      >
         <Switch
           id="masthead-discovery"
           label={t("mDNS discovery")}
           isChecked={enabled}
           aria-describedby={statusId}
-          onChange={(_event, on) => settings.getState().update({ discovery: on })}
+          onChange={(_event, on) =>
+            settings.getState().update({ discovery: on, discoveryChosen: true })
+          }
         />
         {/* The status for screen readers, which do not get the hover popover */}
         <span id={statusId} className="pf-v6-screen-reader">
           {`${status.title}. ${status.body}`}
         </span>
+        {enabled && state.status === "connecting" && <Spinner size="md" aria-hidden />}
+        {problem && (
+          <Button
+            variant="plain"
+            aria-label={t("Discovery server problem")}
+            aria-describedby={statusId}
+            onClick={show}
+            icon={
+              <ExclamationTriangleIcon color="var(--pf-t--global--icon--color--status--warning--default)" />
+            }
+          />
+        )}
       </div>
       <Popover
-        triggerRef={switchRef}
+        triggerRef={triggerRef}
         triggerAction="hover"
-        isVisible={statusOpen}
-        shouldOpen={showStatus}
-        shouldClose={hideStatus}
+        isVisible={open}
+        shouldOpen={show}
+        shouldClose={hide}
         aria-label={t("Discovery server")}
         headerContent={
           status.page ? (
@@ -133,50 +143,30 @@ export function DiscoverySwitch() {
             status.title
           )
         }
-        {...(problem ? warning() : {})}
-        bodyContent={<Content component="p">{status.body}</Content>}
-        footerContent={<SettingsLink onClick={closeAll} />}
-        maxWidth="24rem"
+        {...(problem
+          ? {
+              alertSeverityVariant: "warning" as const,
+              alertSeverityScreenReaderText: t("Warning:"),
+              headerIcon: <ExclamationTriangleIcon />,
+            }
+          : {})}
+        bodyContent={
+          details ? (
+            <DiscoveryProblem state={state} titled={false} />
+          ) : (
+            <Content component="p">{status.body}</Content>
+          )
+        }
+        footerContent={
+          <Link to="/settings#discovery" onClick={close}>
+            {t("Settings")}
+          </Link>
+        }
+        maxWidth={details ? "30rem" : "24rem"}
         distance={12}
         position="bottom"
-        appendTo={() => document.body}
+        appendTo="inline"
       />
-      {enabled && state.status === "connecting" && <Spinner size="md" aria-hidden />}
-      {problem && (
-        <>
-          <Button
-            ref={warningRef}
-            variant="plain"
-            aria-label={t("Discovery server problem")}
-            icon={
-              <ExclamationTriangleIcon color="var(--pf-t--global--icon--color--status--warning--default)" />
-            }
-          />
-          <Popover
-            triggerRef={warningRef}
-            isVisible={detailsOpen}
-            shouldOpen={() => {
-              closeAll();
-              setDetailsOpen(true);
-            }}
-            shouldClose={() => setDetailsOpen(false)}
-            aria-label={t("Discovery server")}
-            headerContent={discoveryTitle(state)}
-            {...warning()}
-            bodyContent={
-              state.status === "connected" ? (
-                <Content component="p">{status.body}</Content>
-              ) : (
-                <DiscoveryProblem state={state} titled={false} />
-              )
-            }
-            footerContent={<SettingsLink onClick={closeAll} />}
-            maxWidth="30rem"
-            position="bottom-end"
-            appendTo={() => document.body}
-          />
-        </>
-      )}
     </div>
   );
 }
