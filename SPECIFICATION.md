@@ -774,8 +774,7 @@ the ones the discovery server announces now (§7.9.2) and does not derive one it
   dialog, and a saved secret is never shown again.
 * Known passwords are kept **in memory only** and are lost when the page is reloaded or closed
   (§9.2). If the list is empty and some instances need login, for example after a reload, a banner
-  appears: "Enter the known passwords to log in to n instances automatically" (for one instance:
-  "Enter the known passwords to log in automatically") → **Enter passwords**, which opens the settings with the Add password dialog.
+  appears: "Enter the known passwords to log in automatically" → **Enter passwords**, which opens the settings with the Add password dialog.
 * When an instance needs login and `autoLogin` is on, the dashboard tries the known passwords:
   1. first the one that last worked for this instance (in-memory `PasswordHints`), if any;
   2. then the rest in list order.

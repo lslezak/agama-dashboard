@@ -45,32 +45,25 @@ function LocalNetworkBanner() {
 
 /**
  * Known passwords live in memory only, so after a reload they are gone (SPECIFICATION.md §7.3.2):
- * "Enter the known passwords to log in to n instances automatically" ("… to log in automatically"
- * for one).
+ * "Enter the known passwords to log in automatically" while instances wait for a login.
  */
 function KnownPasswordsBanner() {
   const navigate = useNavigate();
   const { connections } = useServices();
   const autoLogin = useSettings((state) => state.settings.autoLogin);
   const empty = useCredentials((state) => state.knownPasswords.length === 0);
-  const waiting = useStore(
-    connections,
-    (state) =>
-      Object.values(state.connections).filter(
-        (c) => c.state === "needsLogin" || c.state === "loginFailed",
-      ).length,
+  const waiting = useStore(connections, (state) =>
+    Object.values(state.connections).some(
+      (c) => c.state === "needsLogin" || c.state === "loginFailed",
+    ),
   );
-  if (!autoLogin || !empty || waiting === 0) return null;
+  if (!autoLogin || !empty || !waiting) return null;
   return (
     <Alert
       isInline
       variant="info"
       className="pf-v6-u-mb-md"
-      title={
-        waiting === 1
-          ? t("Enter the known passwords to log in automatically")
-          : t("Enter the known passwords to log in to %s instances automatically", waiting)
-      }
+      title={t("Enter the known passwords to log in automatically")}
       actionLinks={
         <AlertActionLink onClick={() => void navigate("/settings#known-passwords")}>
           {t("Enter passwords")}
