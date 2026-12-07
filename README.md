@@ -2,7 +2,6 @@
 
 <img width="1280" height="800" alt="agama-dashboard" src="https://github.com/user-attachments/assets/1c52a60b-fedd-4cf4-adfc-1df854b6ed20" />
 
-
 A browser dashboard for monitoring and controlling several
 [Agama](https://github.com/agama-project/agama) installer instances at once. It is a static web
 app: no backend, no account. It talks directly from your browser to each Agama instance's HTTP
@@ -87,6 +86,24 @@ to see the server's state. When the server is not available, a warning icon appe
 and the same popover shows how to start the server. If you start the server on another port (`--port`),
 change the address in **Settings → Discovery server**. Without the server, the
 dashboard works as before: add instances by address.
+
+#### Allowing mDNS in the firewall
+
+The discovery server receives the instances' answers on UDP port 5353 (multicast DNS). If your
+computer's firewall blocks it, the server runs but finds nothing, and the popover of the
+**mDNS discovery** switch says to check the firewall. With firewalld (the default on openSUSE,
+SUSE Linux Enterprise and Fedora), allow its predefined `mdns` service:
+
+```sh
+# Open the port now, until the next reboot or firewalld reload
+sudo firewall-cmd --add-service=mdns
+# Keep it open permanently
+sudo firewall-cmd --permanent --add-service=mdns
+```
+
+Both commands change the default zone. If the network interface that reaches the instances is in
+another zone (`firewall-cmd --get-active-zones` lists them), add `--zone=<zone>` to both commands.
+`firewall-cmd --list-services` (with the same `--zone`) shows whether `mdns` is allowed.
 
 ### Profiles
 
