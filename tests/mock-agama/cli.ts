@@ -9,6 +9,7 @@
  *   --cors <value>      inst.cors value: an exact origin, "*" (default) or "none"
  *   --password <p>      root password (default "agama")
  *   --legacy            an Agama build without A1 and A2
+ *   --no-auth           treat every request as logged in (no login needed)
  *   --advertise-ip <ip> report this IPv4 address for the NICs in /api/system
  *   --preset <name>     initial state: initial (default), product, ready, finished
  *   --time-scale <f>    speed of recorded timelines, 1 = real time (default), 0.01 = 100× faster
@@ -33,6 +34,7 @@ const { values } = parseArgs({
     cors: { type: "string", default: "*" },
     password: { type: "string" },
     legacy: { type: "boolean", default: false },
+    "no-auth": { type: "boolean", default: false },
     "advertise-ip": { type: "string" },
     preset: { type: "string" },
     "time-scale": { type: "string" },
@@ -51,6 +53,7 @@ function specFromFlags(): InstanceSpec {
     port: Number(values.port),
     cors: values.cors === "none" ? null : (values.cors ?? "*"),
     legacy: values.legacy ?? false,
+    noAuth: values["no-auth"] ?? false,
   };
   if (values.name) spec.name = values.name;
   if (values.host) spec.host = values.host;
@@ -72,6 +75,7 @@ for (const [index, { scenario, ...options }] of specs.entries()) {
   const url = await mock.start();
   instances.push(mock);
   const flags = [mock.legacy ? "legacy (no A1/A2)" : "A1+A2", `cors=${mock.cors ?? "none"}`];
+  if (mock.noAuth) flags.push("no auth");
   console.log(`mock-agama ${mock.name} listening on ${url} [${flags.join(", ")}]`);
   if (scenario) mock.runScenario(scenario);
 }

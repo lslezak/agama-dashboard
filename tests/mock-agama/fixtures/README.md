@@ -10,6 +10,7 @@ except that every root password value is replaced by `fixture-root-password`.
 | `extended_config.initial.json` | `GET /api/extended_config` of a freshly booted instance: no `product`, no `storage` |
 | `system.product.json` | `GET /api/system` after selecting the Tumbleweed product. The disk has a leftover encrypted partition from earlier tests. Used by every preset except `initial` |
 | `extended_config.product.json` | `GET /api/extended_config` after selecting the product. Used by every preset except `initial` |
+| `storage_model.json` | `GET /api/private/storage_model`: the default storage model of the product, `/` on Btrfs with snapshots plus swap on `/dev/sda`. Used by every preset except `initial`, which serves `null` like an instance without a product |
 | `preset-initial.json` | `status`, `config`, `issues`, `questions`, `proposal` of a freshly booted instance: no product, issues `noProduct` and `noAuth` |
 | `preset-product.json` | the same after `PATCH /api/config {"update":{"product":{"id":"Tumbleweed"}}}`. Only `noAuth` remains, and the proposal includes `storage.actions` |
 | `preset-ready.json` | the same after also setting the root password. No issues, so the instance is ready to install |
@@ -27,6 +28,7 @@ Facts observed while recording, which the mock reproduces:
 * `GET /api/proposal` echoes the root password in plain text (`users.root.password`), and
   `GET /api/config` returns it as configured (`root.password`, `hashedPassword: false`).
 * `GET /api/system` has no `storage` and no `bootloader` until a product is selected.
+* `GET /api/private/storage_model` returns `null` until a product is selected.
 * The status events carry the full change: applying `install.events.json` in order reproduces
   every snapshot in `install.status.json`. The order of `tasks[]` in `GET /api/status` is
   arbitrary; progresses keep the position of their first event.

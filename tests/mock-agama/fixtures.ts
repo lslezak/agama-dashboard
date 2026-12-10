@@ -29,12 +29,14 @@ interface PresetFile {
 /** A complete, independent copy of a recorded state. */
 export function loadPreset(name: PresetName): MockState {
   const preset = readJson<PresetFile>(`preset-${name}.json`);
-  // Selecting a product changes /api/system (adds storage, bootloader) and the extended config.
+  // Selecting a product changes /api/system (adds storage, bootloader), the extended config and
+  // the storage model (null before).
   const stage = name === "initial" ? "initial" : "product";
   return {
     ...preset,
     system: readJson<JsonObject>(`system.${stage}.json`),
     extendedConfig: readJson<JsonObject>(`extended_config.${stage}.json`),
+    storageModel: stage === "initial" ? null : readJson<JsonObject>("storage_model.json"),
   };
 }
 

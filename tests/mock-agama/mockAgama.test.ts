@@ -129,6 +129,31 @@ describe("REST API", () => {
     expect((await api("/api/auth", token)).status).toBe(200);
   });
 
+  it("logs in with the agamaToken cookie, like the Agama web UI", async () => {
+    const response = await api("/api/auth", undefined, {
+      method: "POST",
+      body: JSON.stringify({ password: "agama" }),
+    });
+    const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect(cookie).toMatch(/^agamaToken=./);
+    const check = await api("/api/auth", undefined, { headers: { cookie } });
+    expect(check.status).toBe(200);
+    expect(await check.text()).toBe("");
+    expect((await api("/api/status", undefined, { headers: { cookie } })).status).toBe(200);
+  });
+
+  it("treats every request as logged in with noAuth", async () => {
+    await mock.stop();
+    await startMock({ noAuth: true });
+    const check = await api("/api/auth");
+    expect(check.status).toBe(200);
+    expect(await check.text()).toBe("");
+    expect((await api("/api/status")).status).toBe(200);
+    const events = openEvents();
+    await events.opened;
+    events.socket.close();
+  });
+
   it("rejects an expired token", async () => {
     await mock.stop();
     await startMock({ tokenTtlSeconds: 1 });
@@ -221,6 +246,19 @@ describe("REST API", () => {
 
     const page = await fetch(`${mock.url}/`, { headers: { cookie: `agamaToken=${token}` } });
     expect(await page.text()).toContain("logged in");
+  });
+
+  it("serves a null storage model until a product is selected", async () => {
+    const token = await login();
+    expect(await getJson("/api/private/storage_model", token)).toBeNull();
+    expect((await api("/api/private/storage_model")).status).toBe(401);
+
+    mock.setState({ preset: "product" });
+    const model = await getJson<{ drives: { name: string }[] }>(
+      "/api/private/storage_model",
+      token,
+    );
+    expect(model.drives[0]?.name).toBe("/dev/sda");
   });
 
   it("serves the logs as a gzip download", async () => {
@@ -396,6 +434,7 @@ describe("recorded flows", () => {
     expect(stream.events.some((e) => e.type === "ProposalChanged")).toBe(true);
     expect(await getJson("/api/system", token)).toHaveProperty("storage.devices");
     expect(await getJson("/api/extended_config", token)).toHaveProperty("product.id", "Tumbleweed");
+    expect(await getJson("/api/private/storage_model", token)).toHaveProperty("drives");
     // The recorded LUKS question is left out by default.
     expect(stream.events.some((e) => e.type === "QuestionAdded")).toBe(false);
 

@@ -55,6 +55,11 @@ export interface MockAgamaOptions {
   password?: string;
   /** an Agama build without A1 and A2 */
   legacy?: boolean;
+  /**
+   * Treat every request as logged in: protected endpoints and the WebSockets need no token, and
+   * `GET /api/auth` answers 200, so a client such as the Agama web UI starts logged in.
+   */
+  noAuth?: boolean;
   /** initial state; default "initial" (freshly booted, nothing configured) */
   preset?: PresetName;
   /** speed of recorded timelines: 1 = real time, 0.01 = 100× faster; default 1 */
@@ -157,6 +162,7 @@ export class MockAgama {
   readonly name: string;
   readonly cors: string | null;
   readonly legacy: boolean;
+  readonly noAuth: boolean;
   readonly password: string;
   readonly advertiseIp: string | undefined;
   /** Real time per recorded time; a reset may change it for one test (`/__control/reset`) */
@@ -188,6 +194,7 @@ export class MockAgama {
     this.requestedPort = options.port ?? 0;
     this.cors = options.cors === undefined ? "*" : options.cors;
     this.legacy = options.legacy ?? false;
+    this.noAuth = options.noAuth ?? false;
     this.password = options.password ?? "agama";
     this.timeScale = options.timeScale ?? 1;
     this.defaultTimeScale = this.timeScale;
@@ -372,6 +379,7 @@ export class MockAgama {
           this.state.proposal = clone(target.proposal);
           this.state.system = clone(target.system);
           this.state.extendedConfig = clone(target.extendedConfig);
+          this.state.storageModel = clone(target.storageModel);
           this.activeReplays--;
           onDone?.();
         }
@@ -564,13 +572,20 @@ export class MockAgama {
     return token ? verifyToken(token, this.secret) : null;
   }
 
-  private unauthorizedDetail(result: VerifyResult | null): string | null {
+  /** Why the request is not authenticated, or null when it is (always, with `noAuth`). */
+  private unauthorizedDetail(
+    req: IncomingMessage,
+    url: URL,
+    allowQueryToken: boolean,
+  ): string | null {
+    if (this.noAuth) return null;
+    const result = this.authenticate(req, url, allowQueryToken);
     if (result === null) return "Authentication token is missing";
     return result.ok ? null : `Invalid authentication token: ${result.reason}`;
   }
 
   private requireAuth(req: IncomingMessage, url: URL): void {
-    const detail = this.unauthorizedDetail(this.authenticate(req, url, false));
+    const detail = this.unauthorizedDetail(req, url, false);
     if (detail) throw new HttpError(401, "unauthorized", "Unauthorized", detail);
   }
 
@@ -630,6 +645,8 @@ export class MockAgama {
           : this.send(res, 400, "Connection header did not include 'upgrade'", {
               "content-type": "text/plain; charset=utf-8",
             });
+      case "GET /api/private/storage_model":
+        return this.send(res, 200, state.storageModel);
       case "GET /api/private/download_logs":
         return this.send(res, 200, gzipSync(`mock-agama ${this.name} logs\n`), {
           "content-type": "application/gzip",
@@ -681,7 +698,7 @@ export class MockAgama {
     const issues = computeIssues(config, loadPreset("initial").issues);
     const hasProduct = !issues.some((issue) => issue.class === "noProduct");
     const hasAuth = !issues.some((issue) => issue.class === "noAuth");
-    const { proposal, system, extendedConfig } = loadPreset(
+    const { proposal, system, extendedConfig, storageModel } = loadPreset(
       hasProduct ? (hasAuth ? "ready" : "product") : "initial",
     );
     return {
@@ -691,6 +708,7 @@ export class MockAgama {
       proposal,
       system,
       extendedConfig,
+      storageModel,
     };
   }
 
@@ -807,7 +825,7 @@ export class MockAgama {
       this.held.add(socket);
       return;
     }
-    const detail = this.unauthorizedDetail(this.authenticate(req, url, true));
+    const detail = this.unauthorizedDetail(req, url, true);
     if (detail) {
       const body = JSON.stringify({
         type: `${PROBLEM_BASE}unauthorized`,
@@ -853,6 +871,7 @@ export class MockAgama {
             url: this.url,
             cors: this.cors,
             legacy: this.legacy,
+            noAuth: this.noAuth,
             mode: this.mode,
             clients: this.clients.size,
             presets: PRESET_NAMES,

@@ -59,6 +59,8 @@ export interface MockState {
   system: JsonObject;
   config: JsonObject;
   extendedConfig: JsonObject;
+  /** `GET /api/private/storage_model`; `null` until a product is selected, like Agama */
+  storageModel: JsonObject | null;
   issues: Issue[];
   questions: Question[];
   /** `null` → `GET /api/proposal` answers 404 */

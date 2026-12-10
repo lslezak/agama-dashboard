@@ -1,0 +1,53 @@
+{
+  "boot": {
+    "bootloader": "systemd-boot",
+    "configure": true,
+    "device": {
+      "default": true,
+      "name": "/dev/sda"
+    }
+  },
+  "drives": [
+    {
+      "name": "/dev/sda",
+      "partitions": [
+        {
+          "delete": false,
+          "deleteIfNeeded": false,
+          "filesystem": {
+            "default": true,
+            "reuse": false,
+            "type": "btrfsSnapshots"
+          },
+          "mountPath": "/",
+          "resize": false,
+          "resizeIfNeeded": false,
+          "size": {
+            "default": true,
+            "min": 18790481920
+          }
+        },
+        {
+          "delete": false,
+          "deleteIfNeeded": false,
+          "filesystem": {
+            "default": true,
+            "reuse": false,
+            "type": "swap"
+          },
+          "mountPath": "swap",
+          "resize": false,
+          "resizeIfNeeded": false,
+          "size": {
+            "default": true,
+            "max": 2147483648,
+            "min": 1073741824
+          }
+        }
+      ],
+      "spacePolicy": "delete"
+    }
+  ],
+  "mdRaids": [],
+  "volumeGroups": []
+}

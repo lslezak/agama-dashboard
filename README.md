@@ -310,12 +310,18 @@ npm run mock-agama -- [options]
   --cors <value>      inst.cors value: an exact origin, "*" (default) or "none"
   --password <p>      root password (default "agama")
   --legacy            an Agama build without A1 and A2
+  --no-auth           treat every request as logged in (no login needed)
   --advertise-ip <ip> report this IPv4 address for the NICs in /api/system
   --preset <name>     initial state: initial (default), product, ready, finished
   --time-scale <f>    speed of recorded timelines, 1 = real time, 0.01 = 100× faster
   --scenario <file>   JSON scenario to run after start
   --instances <file>  JSON array of instance options; starts several instances
 ```
+
+Login works like Agama: `POST /api/auth` returns the token and sets the `agamaToken` HttpOnly
+cookie, which the mock accepts on every endpoint, so the Agama web UI can log in to it too (password
+`agama`). With `--no-auth` it needs no login at all: `GET /api/auth` answers 200 and every
+endpoint answers without a token, so the web UI starts logged in.
 
 Tests drive the mock through its control API under `/__control/`, which is reachable only from
 loopback: change the state, add or answer questions, drop WebSocket connections, simulate a hung
